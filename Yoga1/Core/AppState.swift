@@ -12,7 +12,6 @@ final class AppState {
 
     // MARK: Persisted progress
     var hasCompletedOnboarding: Bool = false
-    var isPremiumActivated: Bool = false
     var earnedAchievements: [String] = []          // achievement keys
     var completedMinutes: Int = 0
     var streakDays: Int = 0
@@ -24,6 +23,8 @@ final class AppState {
     var lastSessionScore: Int = 0          // 0...100, from the most recent AI session
     var onboardingLevelKey: String = "onb.level.beginner"
     var onboardingGoalKey: String = "onb.goal.flexibility"
+    /// Stable quest keyPrefixes marked done after a real practiced session.
+    var completedQuestKeys: [String] = []
 
     // MARK: Personalization profile (captured during onboarding)
     /// Focus areas / pain points the user wants to work on (e.g. "onb.focus.back").
@@ -137,13 +138,7 @@ final class AppState {
         if let weeklyTarget { weeklyTargetDays = weeklyTarget }
         if let preferredTime { preferredTimeKey = preferredTime }
         if let sessionLength { sessionLengthMinutes = sessionLength }
-        unlockAchievement("achievement.first_step")
-        persist()
-    }
-
-    func activatePremium() {
-        isPremiumActivated = true
-        unlockAchievement("achievement.vip")
+        // first_step unlocks on the first real practice session, not onboarding alone.
         persist()
     }
 
@@ -155,18 +150,34 @@ final class AppState {
         persist()
     }
 
+    func isQuestCompleted(_ keyPrefix: String) -> Bool {
+        completedQuestKeys.contains(keyPrefix)
+    }
+
+    /// Persists quest completion after a real GuidedSession finish (no XP by itself).
+    func markQuestCompleted(_ keyPrefix: String) {
+        guard !completedQuestKeys.contains(keyPrefix) else { return }
+        completedQuestKeys.append(keyPrefix)
+        persist()
+    }
+
     /// Records a completed practice session and updates streak + totals.
     func completeSession(minutes: Int, poseKey: String? = nil, accuracy: Double? = nil) {
-        completedMinutes += minutes
-        sessions.append(SessionRecord(durationMinutes: minutes, poseKey: poseKey, accuracy: accuracy))
+        let awarded = max(0, minutes)
+        guard awarded > 0 else { return }
+        completedMinutes += awarded
+        sessions.append(SessionRecord(durationMinutes: awarded, poseKey: poseKey, accuracy: accuracy))
 
         // Award XP: time practiced plus an accuracy bonus from the AI coach.
         let accuracyBonus = Int((accuracy ?? 0) * 20)
-        totalXP += minutes * 10 + accuracyBonus
+        totalXP += awarded * 10 + accuracyBonus
         lastSessionScore = accuracy != nil ? Int((accuracy ?? 0) * 100) : 0
 
         updateStreak()
         pulseAnimation.toggle()
+
+        // First real practice — not onboarding alone.
+        unlockAchievement("achievement.first_step")
 
         // 1. Mastery of 5 poses:
         let uniquePoses = Set(sessions.compactMap { $0.poseKey })
@@ -181,7 +192,7 @@ final class AppState {
         }
 
         AnalyticsManager.shared.log(event: "session_complete",
-                                    parameters: ["minutes": minutes,
+                                    parameters: ["minutes": awarded,
                                                  "pose": poseKey ?? "free",
                                                  "accuracy": Int((accuracy ?? 0) * 100)])
         FirebaseManager.shared.saveUserStats(userId: currentUserId,
@@ -192,8 +203,8 @@ final class AppState {
                                              level: level)
         Task {
             let end = Date()
-            let start = end.addingTimeInterval(TimeInterval(-minutes * 60))
-            await HealthKitManager.shared.saveMindfulMinutes(minutes: minutes, startDate: start, endDate: end)
+            let start = end.addingTimeInterval(TimeInterval(-awarded * 60))
+            await HealthKitManager.shared.saveMindfulMinutes(minutes: awarded, startDate: start, endDate: end)
         }
         persist()
     }
@@ -246,7 +257,6 @@ final class AppState {
 
     func reset() {
         hasCompletedOnboarding = false
-        isPremiumActivated = false
         earnedAchievements = []
         completedMinutes = 0
         streakDays = 0
@@ -257,6 +267,7 @@ final class AppState {
         lastSessionScore = 0
         onboardingLevelKey = "onb.level.beginner"
         onboardingGoalKey = "onb.goal.flexibility"
+        completedQuestKeys = []
         focusAreaKeys = []
         weeklyTargetDays = 3
         preferredTimeKey = "onb.time.morning"
@@ -271,7 +282,6 @@ final class AppState {
 
     private struct Snapshot: Codable {
         var hasCompletedOnboarding: Bool
-        var isPremiumActivated: Bool
         var earnedAchievements: [String]
         var completedMinutes: Int
         var streakDays: Int
@@ -289,12 +299,12 @@ final class AppState {
         var sessionLengthMinutes: Int?
         var avatarData: Data?
         var avatarPresetIndex: Int?
+        var completedQuestKeys: [String]?
     }
 
     private func persist() {
         let snapshot = Snapshot(
             hasCompletedOnboarding: hasCompletedOnboarding,
-            isPremiumActivated: isPremiumActivated,
             earnedAchievements: earnedAchievements,
             completedMinutes: completedMinutes,
             streakDays: streakDays,
@@ -311,7 +321,8 @@ final class AppState {
             preferredTimeKey: preferredTimeKey,
             sessionLengthMinutes: sessionLengthMinutes,
             avatarData: avatarData,
-            avatarPresetIndex: avatarPresetIndex
+            avatarPresetIndex: avatarPresetIndex,
+            completedQuestKeys: completedQuestKeys
         )
         if let data = try? JSONEncoder().encode(snapshot) {
             UserDefaults.standard.set(data, forKey: storageKey)
@@ -326,7 +337,6 @@ final class AppState {
             return
         }
         hasCompletedOnboarding = snapshot.hasCompletedOnboarding
-        isPremiumActivated = snapshot.isPremiumActivated
         earnedAchievements = snapshot.earnedAchievements
         completedMinutes = snapshot.completedMinutes
         streakDays = snapshot.streakDays
@@ -344,5 +354,6 @@ final class AppState {
         sessionLengthMinutes = snapshot.sessionLengthMinutes ?? 10
         avatarData = snapshot.avatarData
         avatarPresetIndex = snapshot.avatarPresetIndex ?? 0
+        completedQuestKeys = snapshot.completedQuestKeys ?? []
     }
 }

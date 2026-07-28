@@ -14,12 +14,11 @@ enum PoseCategory: String, CaseIterable, Identifiable, Hashable {
     var id: String { rawValue }
 
     var title: String {
-        let isRussian = Locale.current.language.languageCode?.identifier == "ru"
         switch self {
-        case .strength:    return isRussian ? "Сила" : "Strength"
-        case .flexibility: return isRussian ? "Гибкость" : "Flexibility"
-        case .balance:     return isRussian ? "Баланс" : "Balance"
-        case .restorative: return isRussian ? "Восстановление" : "Restorative"
+        case .strength:    return L("category.strength")
+        case .flexibility: return L("category.flexibility")
+        case .balance:     return L("category.balance")
+        case .restorative: return L("category.restorative")
         }
     }
 

@@ -42,7 +42,6 @@ struct YogaEpicApp: App {
                     if !app.hasCompletedOnboarding {
                         authManager.signInAnonymously()
                     }
-                    NotificationManager.shared.requestAuthorization()
                     app.refreshReminders()
                 }
                 .onChange(of: authManager.currentUserId) { _, newValue in
