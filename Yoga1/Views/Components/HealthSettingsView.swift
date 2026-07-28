@@ -2,33 +2,28 @@ internal import SwiftUI
 
 struct HealthSettingsView: View {
     @Environment(AppState.self) private var app
+    @State private var healthManager = HealthKitManager.shared
     @State private var animateBackground = false
     @State private var isSyncing = false
-    
-    // We observe HealthKitManager.shared's properties
-    private var healthManager: HealthKitManager {
-        HealthKitManager.shared
-    }
 
     init() {}
 
     var body: some View {
         ZStack {
             AnimatedGradientBackground(animate: $animateBackground)
-            
+
             ScrollView {
                 VStack(spacing: 24) {
-                    // Header Card
                     VStack(spacing: 12) {
                         Image(systemName: "heart.text.square.fill")
                             .font(.system(size: 60))
                             .foregroundStyle(.pink)
                             .shadow(color: .pink.opacity(0.35), radius: 10)
-                        
+
                         Text("Apple Health")
                             .font(.title2.bold())
                             .foregroundStyle(.white)
-                        
+
                         Text("Sync your mindfulness sessions and yoga workouts directly with the Apple Health app.")
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.65))
@@ -37,12 +32,11 @@ struct HealthSettingsView: View {
                     }
                     .padding(.vertical, 10)
 
-                    // Status Indicator Card
                     HStack(spacing: 16) {
                         Image(systemName: healthManager.isAuthorized ? "checkmark.shield.fill" : "lock.shield.fill")
                             .font(.title)
                             .foregroundStyle(healthManager.isAuthorized ? .green : .orange)
-                        
+
                         VStack(alignment: .leading, spacing: 4) {
                             Text(healthManager.isAuthorized ? "Synchronization Active" : "Access Required")
                                 .font(.headline)
@@ -61,12 +55,11 @@ struct HealthSettingsView: View {
                             .strokeBorder(healthManager.isAuthorized ? Color.green.opacity(0.2) : Color.white.opacity(0.08), lineWidth: 1)
                     )
 
-                    // Sync Categories
                     VStack(alignment: .leading, spacing: 16) {
                         Text("Sync details")
                             .font(.subheadline.bold())
                             .foregroundStyle(.white.opacity(0.7))
-                        
+
                         SyncRow(icon: "figure.yoga", title: "Yoga Workouts", desc: "Saves exercise times to your fitness ring.")
                         Divider().background(Color.white.opacity(0.08))
                         SyncRow(icon: "flame.fill", title: "Active Energy", desc: "Logs estimated active calories burnt.")
@@ -83,7 +76,6 @@ struct HealthSettingsView: View {
 
                     Spacer()
 
-                    // Action Button
                     if !healthManager.isAuthorized {
                         Button {
                             requestAccess()
@@ -109,18 +101,26 @@ struct HealthSettingsView: View {
                         Button {
                             triggerManualSync()
                         } label: {
-                            Label("Sync now", systemImage: "arrow.triangle.2.circlepath")
-                                .font(.headline.bold())
-                                .foregroundStyle(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 16)
-                                .background(Color.white.opacity(0.08), in: Capsule())
-                                .overlay(
-                                    Capsule()
-                                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-                                )
+                            HStack {
+                                if isSyncing {
+                                    ProgressView()
+                                        .tint(.white)
+                                        .padding(.trailing, 8)
+                                }
+                                Label(isSyncing ? "Syncing..." : "Sync now", systemImage: "arrow.triangle.2.circlepath")
+                                    .font(.headline.bold())
+                            }
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(Color.white.opacity(0.08), in: Capsule())
+                            .overlay(
+                                Capsule()
+                                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                            )
                         }
                         .buttonStyle(.tactile)
+                        .disabled(isSyncing)
                     }
                 }
                 .padding()
@@ -130,6 +130,8 @@ struct HealthSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             animateBackground = true
+            // Honest status on every visit (FoodTracker / HK skill).
+            healthManager.refreshAuthorizationStatus()
         }
     }
 
@@ -140,17 +142,29 @@ struct HealthSettingsView: View {
             await healthManager.requestAuthorization()
             await MainActor.run {
                 isSyncing = false
-                HapticsManager.shared.playSuccess()
+                if healthManager.isAuthorized {
+                    HapticsManager.shared.playSuccess()
+                }
             }
         }
     }
-    
+
+    /// Real sync: re-check HK auth, then replay latest session (no fake sleep).
     private func triggerManualSync() {
-        HapticsManager.shared.playSuccess()
-        // Mock sync visual loop
         isSyncing = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-            isSyncing = false
+        HapticsManager.shared.playLightImpact()
+        let latest = app.sessions.last
+        Task {
+            await healthManager.syncNow(
+                replayMinutes: latest?.durationMinutes,
+                endDate: latest?.date
+            )
+            await MainActor.run {
+                isSyncing = false
+                if healthManager.isAuthorized {
+                    HapticsManager.shared.playSuccess()
+                }
+            }
         }
     }
 }
