@@ -19,6 +19,8 @@ struct MeditationPlayerView: View {
     @State private var lastSegmentIndex = -1
     @State private var lastBellMinute = 0
     @State private var timer: Timer?
+    @State private var showLeaveConfirm = false
+    @State private var showAmbientUnavailable = false
 
     init(meditation: Meditation, minutes: Int) {
         self.meditation = meditation
@@ -67,6 +69,22 @@ struct MeditationPlayerView: View {
         .onDisappear {
             timer?.invalidate()
             AudioManager.shared.stop()
+            soundOn = false
+        }
+        .alert(L("ambient.unavailable.title"), isPresented: $showAmbientUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(L("ambient.unavailable.meditation"))
+        }
+        .confirmationDialog("Leave Session?", isPresented: $showLeaveConfirm, titleVisibility: .visible) {
+            Button("Discard", role: .destructive) {
+                timer?.invalidate()
+                AudioManager.shared.stop()
+                dismiss()
+            }
+            Button("Keep Training", role: .cancel) {}
+        } message: {
+            Text("Are you sure you want to discard this session?")
         }
     }
 
@@ -75,7 +93,13 @@ struct MeditationPlayerView: View {
     private var playerContent: some View {
         VStack(spacing: 24) {
             HStack {
-                Button { dismiss() } label: {
+                Button {
+                    if !finished && elapsed > 1 {
+                        showLeaveConfirm = true
+                    } else {
+                        dismiss()
+                    }
+                } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.title)
                         .foregroundStyle(.white.opacity(0.9))
@@ -86,13 +110,23 @@ struct MeditationPlayerView: View {
                     .foregroundStyle(.white.opacity(0.9))
                 Spacer()
                 Button {
-                    soundOn = AudioManager.shared.toggleAmbientSound()
-                    HapticsManager.shared.playLightImpact()
+                    if soundOn {
+                        AudioManager.shared.pauseAmbient()
+                        soundOn = false
+                    } else {
+                        soundOn = AudioManager.shared.playAmbient()
+                        if soundOn {
+                            HapticsManager.shared.playLightImpact()
+                        } else {
+                            showAmbientUnavailable = true
+                        }
+                    }
                 } label: {
                     Image(systemName: soundOn ? "speaker.wave.3.fill" : "speaker.slash.fill")
                         .font(.title3)
                         .foregroundStyle(.white.opacity(0.9))
                 }
+                .accessibilityLabel(soundOn ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
             }
 
             Spacer()

@@ -1,5 +1,7 @@
 internal import SwiftUI
 
+/// Legacy / unused home dashboard kept for reference. Active tabs own Reduce Motion handling;
+/// revive this screen carefully and wire `accessibilityReduceMotion` before shipping animations.
 struct HomeDashboardView: View {
     @Environment(AppState.self) private var app
     @State private var animateBackground = false

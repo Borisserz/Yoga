@@ -21,7 +21,7 @@ final class AuthManager {
             self.currentUserId = user?.uid ?? "Unknown"
         }
         #else
-        // Mock state if Firebase is not yet imported
+        // Local-only build without FirebaseAuth — stay anonymous, never invent a signed-in account.
         self.isAnonymous = true
         self.isAuthenticated = false
         self.currentUserId = "local_user"
@@ -36,9 +36,12 @@ final class AuthManager {
             }
         }
         #else
-        print("Firebase not configured. Mocking anonymous sign in.")
-        self.isAuthenticated = true
+        #if DEBUG
+        print("FirebaseAuth not linked — staying on local_user (no remote auth).")
+        #endif
+        self.isAuthenticated = false
         self.isAnonymous = true
+        self.currentUserId = "local_user"
         #endif
     }
     
@@ -52,6 +55,31 @@ final class AuthManager {
         #else
         self.isAuthenticated = false
         self.isAnonymous = true
+        #endif
+    }
+
+    /// Replaces only this device's Firebase session. The shared Firebase Auth user is not deleted.
+    func startFreshAnonymousSession() async {
+        #if canImport(FirebaseAuth)
+        do {
+            try Auth.auth().signOut()
+        } catch {
+            print("Error signing out before anonymous reset: \(error)")
+            return
+        }
+
+        await withCheckedContinuation { continuation in
+            Auth.auth().signInAnonymously { _, error in
+                if let error {
+                    print("Error creating fresh anonymous session: \(error.localizedDescription)")
+                }
+                continuation.resume()
+            }
+        }
+        #else
+        self.isAuthenticated = false
+        self.isAnonymous = true
+        self.currentUserId = "local_user"
         #endif
     }
 }

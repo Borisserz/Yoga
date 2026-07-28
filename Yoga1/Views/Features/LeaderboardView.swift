@@ -1,20 +1,17 @@
 internal import SwiftUI
 
-/// Community leaderboard backed by Firestore (with a sample fallback). Players
-/// compete on practice minutes, streak length or total XP, and a rotating
-/// community challenge highlights the current leader.
+/// Community leaderboard backed by Firestore. Players compete on practice
+/// minutes, streak length or total XP; load failures surface as explicit UI states.
 struct LeaderboardView: View {
     @Environment(AppState.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var scope: LeaderboardScope = .minutes
     @State private var entries: [LeaderboardEntry] = []
     @State private var isLoading = true
+    @State private var fetchStatus: LeaderboardFetchResult.Status = .success
     @State private var selectedAchievement: AchievementDefinition? = nil
     @State private var showingShareSheet = false
-
-    private var isRussian: Bool {
-        Locale.current.language.languageCode?.identifier == "ru"
-    }
 
     private var me: LeaderboardEntry {
         LeaderboardEntry(
@@ -55,8 +52,12 @@ struct LeaderboardView: View {
                         ForEach(LeaderboardScope.allCases) { s in
                             let isSelected = (scope == s)
                             Button {
-                                withAnimation(.spring(response: 0.38, dampingFraction: 0.76)) {
+                                if reduceMotion {
                                     scope = s
+                                } else {
+                                    withAnimation(.spring(response: 0.38, dampingFraction: 0.76)) {
+                                        scope = s
+                                    }
                                 }
                                 HapticsManager.shared.playLightImpact()
                             } label: {
@@ -86,7 +87,7 @@ struct LeaderboardView: View {
 
                     // --- ACHIEVEMENTS BENTO GRID SECTION ---
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(isRussian ? "Сетка достижений" : "Achievements Bento Grid")
+                        Text("Achievements Bento Grid")
                             .font(.system(size: 14, weight: .bold, design: .rounded))
                             .foregroundStyle(.white.opacity(0.6))
                             .padding(.horizontal, 4)
@@ -107,8 +108,7 @@ struct LeaderboardView: View {
                             
                             // Row 3
                             HStack(spacing: 12) {
-                                achievementBentoCell(forKey: "achievement.vip", isLarge: false)
-                                achievementBentoCell(forKey: "achievement.mastery_5", isLarge: false)
+                                achievementBentoCell(forKey: "achievement.mastery_5", isLarge: true)
                                 achievementBentoCell(forKey: "achievement.breath_guru", isLarge: false)
                             }
                             
@@ -122,37 +122,60 @@ struct LeaderboardView: View {
 
                     // --- LEADERBOARD ENTRIES SECTION ---
                     VStack(alignment: .leading, spacing: 14) {
-                        Text(isRussian ? "Рейтинг Сообщества" : "Community Standings")
+                        Text("Community Standings")
                             .font(.system(size: 14, weight: .bold, design: .rounded))
                             .foregroundStyle(.white.opacity(0.6))
                             .padding(.horizontal, 4)
 
                         if isLoading {
-                            HStack {
-                                Spacer()
-                                ProgressView()
-                                    .tint(.mint)
-                                    .padding(.vertical, 30)
-                                Spacer()
-                            }
+                            FeatureLoadingStateView(label: "Loading leaderboard")
+                        } else if case .failed = fetchStatus {
+                            leaderboardErrorState
                         } else {
-                            VStack(spacing: 10) {
-                                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                                    LeaderboardRow(
-                                        rank: index + 1,
-                                        entry: entry,
-                                        scope: scope,
-                                        isCurrentUser: entry.id == app.currentUserId
-                                    )
-                                }
+                            if case .unavailable = fetchStatus {
+                                FeatureStatusBanner(
+                                    text: "Offline: showing only your standings",
+                                    systemImage: "wifi.slash",
+                                    tint: .orange
+                                )
                             }
 
-                            if let rank = myRank {
-                                Text(isRussian ? "Ваш ранг: #\(rank)" : "You're ranked #\(rank)")
-                                    .font(.system(size: 12, weight: .bold, design: .rounded))
-                                    .foregroundStyle(.white.opacity(0.4))
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .padding(.top, 4)
+                            if entries.isEmpty {
+                                FeatureEmptyStateView(
+                                    systemImage: "person.3",
+                                    title: "Leaderboard is empty",
+                                    description: "Finish a practice to appear here. Community standings show up once other players sync.",
+                                    accent: .mint
+                                )
+                                .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 18))
+                            } else {
+                                VStack(spacing: 10) {
+                                    ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                                        LeaderboardRow(
+                                            rank: index + 1,
+                                            entry: entry,
+                                            scope: scope,
+                                            isCurrentUser: entry.id == app.currentUserId
+                                        )
+                                    }
+                                }
+
+                                if case .empty = fetchStatus, entries.count <= 1 {
+                                    Text("You're first on the board. Keep practicing — the community will catch up.")
+                                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                                        .foregroundStyle(.white.opacity(0.45))
+                                        .multilineTextAlignment(.center)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.top, 8)
+                                }
+
+                                if let rank = myRank {
+                                    Text(L("You're ranked #%lld", rank))
+                                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                                        .foregroundStyle(.white.opacity(0.4))
+                                        .frame(maxWidth: .infinity, alignment: .center)
+                                        .padding(.top, 4)
+                                }
                             }
                         }
                     }
@@ -160,7 +183,7 @@ struct LeaderboardView: View {
                 .padding()
             }
         }
-        .navigationTitle(isRussian ? "Лига и испытания" : "Leaderboard")
+        .navigationTitle("Leaderboard")
         .navigationBarTitleDisplayMode(.large)
         .task(id: scope) { await load() }
         .sheet(item: $selectedAchievement) { achievement in
@@ -170,8 +193,27 @@ struct LeaderboardView: View {
 
     private func load() async {
         isLoading = true
-        entries = await FirebaseManager.shared.fetchLeaderboard(scope: scope, currentUser: me)
+        let result = await FirebaseManager.shared.fetchLeaderboard(scope: scope, currentUser: me)
+        entries = result.entries
+        fetchStatus = result.status
         isLoading = false
+    }
+
+    private var leaderboardErrorState: some View {
+        let detail: String? = {
+            if case .failed(let message) = fetchStatus { return message }
+            return nil
+        }()
+        return FeatureErrorStateView(
+            title: "Couldn't load the leaderboard",
+            message: detail,
+            retryTitle: "Try Again",
+            retryAccessibilityHint: "Retry loading the leaderboard"
+        ) {
+            HapticsManager.shared.playLightImpact()
+            Task { await load() }
+        }
+        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 18))
     }
 
     // --- CELL RENDERER ---
@@ -268,36 +310,26 @@ private struct ChallengeBanner: View {
     let scope: LeaderboardScope
     let leader: LeaderboardEntry?
 
-    private var isRussian: Bool {
-        Locale.current.language.languageCode?.identifier == "ru"
-    }
-
     private var title: String {
         switch scope {
-        case .minutes: return isRussian ? "Испытание: Время Практики" : "Practice Challenge"
-        case .streak:  return isRussian ? "Испытание: Регулярность" : "Streak Challenge"
-        case .xp:      return isRussian ? "Испытание: Лидеры XP" : "XP Mastery Challenge"
+        case .minutes: return L("challenge.minutes")
+        case .streak:  return L("challenge.streak")
+        case .xp:      return L("challenge.xp")
         }
     }
 
     private var leaderLine: String {
         guard let leader else {
-            return isRussian ? "Испытание активно. Станьте первым!" : "Challenge active. Take the lead!"
+            return L("challenge.active")
         }
         
         switch scope {
-        case .minutes: 
-            return isRussian 
-                ? "\(leader.name) лидирует с \(leader.minutes) мин" 
-                : "\(leader.name) leads with \(leader.minutes) min"
-        case .streak:  
-            return isRussian 
-                ? "\(leader.name) лидирует с серией в \(leader.streak) дн." 
-                : "\(leader.name) leads with a \(leader.streak)-day streak"
-        case .xp:      
-            return isRussian 
-                ? "\(leader.name) лидирует с \(leader.xp) XP" 
-                : "\(leader.name) leads with \(leader.xp) XP"
+        case .minutes:
+            return L("challenge.leads.minutes", leader.name, leader.minutes)
+        case .streak:
+            return L("challenge.leads.streak", leader.name, leader.streak)
+        case .xp:
+            return L("challenge.leads.xp", leader.name, leader.xp)
         }
     }
 
@@ -343,17 +375,13 @@ private struct LeaderboardRow: View {
     let scope: LeaderboardScope
     let isCurrentUser: Bool
 
-    private var isRussian: Bool {
-        Locale.current.language.languageCode?.identifier == "ru"
-    }
-
     private var metric: String {
         switch scope {
-        case .minutes: 
-            return isRussian ? "\(entry.minutes) мин" : "\(entry.minutes) min"
-        case .streak:  
+        case .minutes:
+            return L("metric.minutes", entry.minutes)
+        case .streak:
             return "\(entry.streak) 🔥"
-        case .xp:      
+        case .xp:
             return "\(entry.xp) XP"
         }
     }
@@ -399,7 +427,7 @@ private struct LeaderboardRow: View {
                 .lineLimit(1)
             
             if isCurrentUser {
-                Text(isRussian ? "Вы" : "You")
+                Text("You")
                     .font(.system(size: 8, weight: .bold, design: .rounded))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
@@ -435,10 +463,6 @@ private struct AchievementDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     let achievement: AchievementDefinition
     let isUnlocked: Bool
-
-    private var isRussian: Bool {
-        Locale.current.language.languageCode?.identifier == "ru"
-    }
 
     var body: some View {
         ZStack {
@@ -521,7 +545,7 @@ private struct AchievementDetailSheet: View {
 
                 // Info text
                 VStack(spacing: 8) {
-                    Text(isUnlocked ? (isRussian ? "ДОСТИЖЕНИЕ РАЗБЛОКИРОВАНО" : "ACHIEVEMENT UNLOCKED") : (isRussian ? "ДОСТИЖЕНИЕ ЗАБЛОКИРОВАНО" : "ACHIEVEMENT LOCKED"))
+                    Text(isUnlocked ? L("achievement.badge.unlocked") : L("achievement.badge.locked"))
                         .font(.system(size: 10, weight: .bold, design: .rounded))
                         .foregroundStyle(isUnlocked ? achievement.gradient.first ?? .yellow : .white.opacity(0.3))
                         .tracking(1.5)
@@ -550,7 +574,7 @@ private struct AchievementDetailSheet: View {
                         HStack(spacing: 8) {
                             Image(systemName: "square.and.arrow.up")
                                 .font(.system(size: 15, weight: .bold))
-                            Text(isRussian ? "Поделиться Достижением" : "Share Achievement")
+                            Text("Share Achievement")
                                 .font(.system(size: 15, weight: .bold, design: .rounded))
                         }
                         .foregroundStyle(.black)
@@ -568,7 +592,7 @@ private struct AchievementDetailSheet: View {
                     HStack(spacing: 8) {
                         Image(systemName: "lock.fill")
                             .font(.system(size: 12))
-                        Text(isRussian ? "Продолжайте практику для открытия" : "Keep practicing to unlock")
+                        Text("Keep practicing to unlock")
                             .font(.system(size: 13, weight: .bold, design: .rounded))
                     }
                     .foregroundStyle(.white.opacity(0.4))

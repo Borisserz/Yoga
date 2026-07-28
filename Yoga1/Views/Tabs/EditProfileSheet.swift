@@ -25,10 +25,6 @@ struct EditProfileSheet: View {
     @State private var selectedPhotoData: Data?
     @State private var selectedPhotoItem: PhotosPickerItem? = nil
     
-    private var isRussian: Bool {
-        Locale.current.language.languageCode?.identifier == "ru"
-    }
-    
     init(app: AppState) {
         self.app = app
         _profileName = State(initialValue: app.displayName)
@@ -57,7 +53,7 @@ struct EditProfileSheet: View {
                     
                     // --- HEADER ---
                     HStack {
-                        Text(isRussian ? "Редактировать профиль" : "Edit Profile")
+                        Text("Edit Profile")
                             .font(.system(size: 24, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                         Spacer()
@@ -147,7 +143,7 @@ struct EditProfileSheet: View {
                                 selectedPhotoData = nil
                                 selectedPhotoItem = nil
                             } label: {
-                                Text(isRussian ? "Удалить фото" : "Remove Photo")
+                                Text("Remove Photo")
                                     .font(.system(size: 11, weight: .bold, design: .rounded))
                                     .foregroundStyle(.red.opacity(0.8))
                                     .padding(.horizontal, 12)
@@ -161,7 +157,7 @@ struct EditProfileSheet: View {
                     
                     // --- PRESET AVATARS SELECTOR ---
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(isRussian ? "Выберите аватар" : "Choose Avatar Preset")
+                        Text("Choose Avatar Preset")
                             .font(.system(size: 13, weight: .bold, design: .rounded))
                             .foregroundStyle(.white.opacity(0.6))
                             .padding(.horizontal, 4)
@@ -216,7 +212,7 @@ struct EditProfileSheet: View {
                     
                     // --- NAME INPUT FIELD ---
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(isRussian ? "Имя профиля" : "Profile Name")
+                        Text("Profile Name")
                             .font(.system(size: 13, weight: .bold, design: .rounded))
                             .foregroundStyle(.white.opacity(0.6))
                             .padding(.horizontal, 4)
@@ -226,7 +222,7 @@ struct EditProfileSheet: View {
                                 .foregroundStyle(.white.opacity(0.4))
                                 .frame(width: 24)
                             
-                            TextField(isRussian ? "Введите ваше имя" : "Enter your name", text: $profileName)
+                            TextField("Enter your name", text: $profileName)
                                 .font(.system(size: 15, weight: .bold, design: .rounded))
                                 .foregroundStyle(.white)
                                 .textInputAutocapitalization(.words)
@@ -262,7 +258,7 @@ struct EditProfileSheet: View {
                             )
                             dismiss()
                         } label: {
-                            Text(isRussian ? "Сохранить изменения" : "Save Changes")
+                            Text("Save Changes")
                                 .font(.system(size: 15, weight: .bold, design: .rounded))
                                 .foregroundStyle(.black)
                                 .frame(maxWidth: .infinity)
@@ -281,7 +277,7 @@ struct EditProfileSheet: View {
                             HapticsManager.shared.playLightImpact()
                             dismiss()
                         } label: {
-                            Text(isRussian ? "Отмена" : "Cancel")
+                            Text("Cancel")
                                 .font(.system(size: 15, weight: .bold, design: .rounded))
                                 .foregroundStyle(.white.opacity(0.6))
                                 .frame(maxWidth: .infinity)

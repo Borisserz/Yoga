@@ -3,6 +3,7 @@ internal import Charts
 
 struct JournalView: View {
     @Environment(AppState.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var text = ""
     @State private var animateBackground = false
     @FocusState private var isEditorFocused: Bool
@@ -10,10 +11,6 @@ struct JournalView: View {
     @State private var timelineNodePulse = false
     @State private var isChartAnimated = false
     @State private var selectedPose: YogaPose? = nil
-    
-    private var isRussian: Bool {
-        Locale.current.language.languageCode?.identifier == "ru"
-    }
 
     init() {}
 
@@ -80,8 +77,12 @@ struct JournalView: View {
                             .frame(height: 160)
                             .padding(.vertical, 4)
                             .onAppear {
-                                withAnimation(.spring(response: 0.8, dampingFraction: 0.72).delay(0.15)) {
+                                if reduceMotion {
                                     isChartAnimated = true
+                                } else {
+                                    withAnimation(.spring(response: 0.8, dampingFraction: 0.72).delay(0.15)) {
+                                        isChartAnimated = true
+                                    }
                                 }
                             }
 
@@ -114,10 +115,10 @@ struct JournalView: View {
                         VStack(alignment: .leading, spacing: 18) {
                             HStack {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(isRussian ? "Мастерство поз" : "Pose Mastery")
+                                    Text("Pose Mastery")
                                         .font(.system(size: 18, weight: .bold, design: .rounded))
                                         .foregroundStyle(.white)
-                                    Text(isRussian ? "Практикуйте позы, чтобы разблокировать их" : "Practice poses to unlock them all")
+                                    Text("Practice poses to unlock them all")
                                         .font(.system(size: 11))
                                         .foregroundStyle(.white.opacity(0.5))
                                 }
@@ -285,7 +286,21 @@ struct JournalView: View {
                         .shadow(color: .black.opacity(0.1), radius: 8)
 
                         // History Timeline
-                        if !app.journalEntries.isEmpty {
+                        if app.journalEntries.isEmpty {
+                            FeatureEmptyStateView(
+                                systemImage: "book.closed",
+                                title: "Your journal is empty",
+                                description: "Save your first reflection above — it will show up here as the start of your practice story.",
+                                accent: .mint,
+                                compact: true
+                            )
+                            .background(Color.white.opacity(0.02), in: RoundedRectangle(cornerRadius: 22))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 22)
+                                    .strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
+                            )
+                            .padding(.top, 10)
+                        } else {
                             VStack(alignment: .leading, spacing: 20) {
                                 Text("Journal History")
                                     .font(.system(size: 18, weight: .bold, design: .rounded))
@@ -315,14 +330,22 @@ struct JournalView: View {
             }
             .onAppear {
                 animateBackground = true
-                withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
-                    timelineNodePulse = true
+                if reduceMotion {
+                    timelineNodePulse = false
+                } else {
+                    withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
+                        timelineNodePulse = true
+                    }
                 }
             }
         }
     }
 
     private func resetEditorPulse() {
+        guard !reduceMotion else {
+            editorPulse = false
+            return
+        }
         withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
             editorPulse = true
         }
@@ -334,6 +357,7 @@ private struct StatBadge: View {
     let value: String
     let icon: String
     let gradientColors: [Color]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shineOffset: CGFloat = -100
 
     var body: some View {
@@ -385,6 +409,7 @@ private struct StatBadge: View {
         .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
         .card3DTilt(maxTilt: 12.0, cornerRadius: 22.0)
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: false)) {
                 shineOffset = 220
             }

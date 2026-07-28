@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 internal struct Card3DTiltModifier: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dragOffset: CGSize = .zero
     internal let maxTilt: Double
     internal let cornerRadius: CGFloat
@@ -11,37 +12,42 @@ internal struct Card3DTiltModifier: ViewModifier {
     }
 
     internal func body(content: Content) -> some View {
-        content
-            // 3D rotation based on drag offset
-            .rotation3DEffect(
-                .degrees(Double(dragOffset.width / maxTilt)),
-                axis: (x: 0.0, y: 1.0, z: 0.0),
-                anchor: .center,
-                perspective: 0.5
-            )
-            .rotation3DEffect(
-                .degrees(Double(-dragOffset.height / maxTilt)),
-                axis: (x: 1.0, y: 0.0, z: 0.0),
-                anchor: .center,
-                perspective: 0.5
-            )
-            // Touch gesture to track displacement without blocking scrolling
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 20)
-                    .onChanged { value in
-                        let width = value.translation.width
-                        let height = value.translation.height
-                        dragOffset = CGSize(
-                            width: min(max(width, -60), 60),
-                            height: min(max(height, -60), 60)
-                        )
-                    }
-                    .onEnded { _ in
-                        withAnimation(.spring(response: 0.45, dampingFraction: 0.65)) {
-                            dragOffset = .zero
+        if reduceMotion {
+            content
+        } else {
+            content
+                .rotation3DEffect(
+                    .degrees(Double(dragOffset.width / maxTilt)),
+                    axis: (x: 0.0, y: 1.0, z: 0.0),
+                    anchor: .center,
+                    perspective: 0.5
+                )
+                .rotation3DEffect(
+                    .degrees(Double(-dragOffset.height / maxTilt)),
+                    axis: (x: 1.0, y: 0.0, z: 0.0),
+                    anchor: .center,
+                    perspective: 0.5
+                )
+                // Higher minimumDistance + vertical bias gate so ScrollView wins vertical pans.
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 28)
+                        .onChanged { value in
+                            let width = value.translation.width
+                            let height = value.translation.height
+                            // Let predominantly-vertical drags pass through to scroll.
+                            guard abs(width) >= abs(height) * 0.55 else { return }
+                            dragOffset = CGSize(
+                                width: min(max(width, -60), 60),
+                                height: min(max(height * 0.35, -24), 24)
+                            )
                         }
-                    }
-            )
+                        .onEnded { _ in
+                            withAnimation(.spring(response: 0.45, dampingFraction: 0.65)) {
+                                dragOffset = .zero
+                            }
+                        }
+                )
+        }
     }
 }
 

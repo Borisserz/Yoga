@@ -2,8 +2,8 @@ internal import SwiftUI
 
 struct ChallengeArenaView: View {
     @Environment(AppState.self) private var app
-    @State private var completed: Set<UUID> = []
     @State private var selectedQuest: ChallengeQuest?
+    @State private var practiceQuest: ChallengeQuest?
 
     init() {}
 
@@ -45,7 +45,7 @@ struct ChallengeArenaView: View {
                     // Quest cards stack
                     VStack(spacing: 16) {
                         ForEach(YogaLibrary.quests) { quest in
-                            let isDone = completed.contains(quest.id)
+                            let isDone = app.isQuestCompleted(quest.keyPrefix)
                             
                             Button {
                                 HapticsManager.shared.playLightImpact()
@@ -64,9 +64,69 @@ struct ChallengeArenaView: View {
         .navigationTitle("Quest Arena")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selectedQuest) { quest in
-            QuestDetailSheet(quest: quest, completed: $completed)
-                .environment(app)
+            QuestDetailSheet(
+                quest: quest,
+                isDone: app.isQuestCompleted(quest.keyPrefix),
+                onStartPractice: {
+                    let q = quest
+                    selectedQuest = nil
+                    DispatchQueue.main.async {
+                        practiceQuest = q
+                    }
+                }
+            )
+            .environment(app)
         }
+        .fullScreenCover(item: $practiceQuest) { quest in
+            GuidedSessionView(plan: Self.practicePlan(for: quest)) { minutes, _ in
+                if minutes >= 1 {
+                    app.markQuestCompleted(quest.keyPrefix)
+                }
+            }
+            .environment(app)
+        }
+    }
+
+    /// Builds a real guided flow sized to the quest duration from library poses.
+    private static func practicePlan(for quest: ChallengeQuest) -> DailyPlan {
+        let targetSeconds = max(60, quest.duration * 60)
+        let pool = YogaLibrary.poses
+        var poses: [YogaPose] = []
+        var seconds = 0
+        var i = 0
+        while seconds < targetSeconds && !pool.isEmpty && poses.count < 8 {
+            let pose = pool[i % pool.count]
+            poses.append(pose)
+            seconds += pose.holdSeconds
+            i += 1
+        }
+        if poses.isEmpty, let fallback = pool.first {
+            poses = [fallback]
+            seconds = fallback.holdSeconds
+        }
+        if seconds < targetSeconds, let last = poses.last {
+            let extra = targetSeconds - seconds
+            poses[poses.count - 1] = YogaPose(
+                key: last.key,
+                sanskrit: last.sanskrit,
+                level: last.level,
+                holdSeconds: last.holdSeconds + extra,
+                gradient: last.gradient,
+                category: last.category,
+                stepCount: last.stepCount
+            )
+        }
+        return DailyPlan(
+            title: quest.title,
+            focusLabel: quest.subtitle,
+            poses: poses,
+            breath: nil,
+            totalMinutes: quest.duration,
+            rationaleChips: [],
+            isEaseBack: false,
+            intensity: .balanced,
+            gradient: quest.palette
+        )
     }
 }
 
@@ -158,8 +218,8 @@ private struct QuestRow: View {
 
 private struct QuestDetailSheet: View {
     let quest: ChallengeQuest
-    @Binding var completed: Set<UUID>
-    @Environment(AppState.self) private var app
+    let isDone: Bool
+    let onStartPractice: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -260,19 +320,14 @@ private struct QuestDetailSheet: View {
                 
                 Spacer()
                 
-                // Action Button
-                let isDone = completed.contains(quest.id)
+                // Start real practice — XP only via GuidedSession SessionRecord
                 Button {
                     if !isDone {
-                        withAnimation {
-                            completed.insert(quest.id)
-                        }
-                        app.completeSession(minutes: quest.duration)
-                        HapticsManager.shared.playSuccess()
-                        dismiss()
+                        HapticsManager.shared.playLightImpact()
+                        onStartPractice()
                     }
                 } label: {
-                    Text(isDone ? "Quest Completed" : "Claim & Complete")
+                    Text(isDone ? "Quest Completed" : "Start Practice")
                         .font(.headline.bold())
                         .foregroundStyle(isDone ? .white.opacity(0.6) : .black)
                         .frame(maxWidth: .infinity)

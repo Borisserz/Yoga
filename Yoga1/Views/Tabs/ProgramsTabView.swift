@@ -68,13 +68,13 @@ struct ProgramsTabView: View {
                                             
                                             VStack(alignment: .leading, spacing: 4) {
                                                 HStack(alignment: .firstTextBaseline) {
-                                                    Text(course.title)
+                                                    Text(localizedTitle(for: course))
                                                         .font(.system(size: 17, weight: .bold, design: .rounded))
                                                         .foregroundStyle(.white)
                                                     Spacer()
                                                     
                                                     // Level Badge
-                                                    Text(difficultyLabel(course.level))
+                                                    Text(LocalizedStringKey(difficultyLabel(course.level)))
                                                         .font(.system(size: 9, weight: .bold))
                                                         .padding(.horizontal, 8).padding(.vertical, 4)
                                                         .background(difficultyColor(course.level).opacity(0.15), in: Capsule())
@@ -85,7 +85,7 @@ struct ProgramsTabView: View {
                                                         )
                                                 }
                                                 
-                                                Text(course.desc)
+                                                Text(localizedDesc(for: course))
                                                     .font(.caption)
                                                     .foregroundStyle(.white.opacity(0.6))
                                                     .lineLimit(2)
@@ -150,12 +150,38 @@ struct ProgramsTabView: View {
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 animateBackground = true
+                migrateLegacyCourseTitlesIfNeeded()
                 generateAllDefaultCourses()
             }
         }
     }
 
     // MARK: - Pre-generation
+
+    /// Maps English titles stored by older builds to stable localization keys.
+    private func migrateLegacyCourseTitlesIfNeeded() {
+        let legacy: [String: (title: String, desc: String)] = [
+            "Flexibility Journey": ("program.flexibility.title", "program.flexibility.desc"),
+            "Core Strength Builder": ("program.strength.title", "program.strength.desc"),
+            "Calm & Restoration": ("program.calm.title", "program.calm.desc"),
+            "Adaptive Flexibility": ("course.adaptive.title.flexibility", "course.adaptive.desc"),
+            "Adaptive Strength": ("course.adaptive.title.strength", "course.adaptive.desc"),
+            "Adaptive Calm": ("course.adaptive.title.calm", "course.adaptive.desc"),
+            "Calm & Restore": ("course.adaptive.title.calm", "course.adaptive.desc"),
+            "Strength Builder": ("course.adaptive.title.strength", "course.adaptive.desc"),
+        ]
+        var changed = false
+        for course in courses {
+            if let mapped = legacy[course.title] {
+                course.title = mapped.title
+                course.desc = mapped.desc
+                changed = true
+            }
+        }
+        if changed {
+            try? modelContext.save()
+        }
+    }
 
     private func generateAllDefaultCourses() {
         // Only run pre-generation logic once if the DB is empty or needs populating
@@ -165,24 +191,24 @@ struct ProgramsTabView: View {
             
             // 2. Flexibility Journey (Level 1)
             generatePredefinedCourse(
-                title: "Flexibility Journey",
-                desc: "A 14-day progressive course designed to open your hips, stretch your hamstrings, and increase spinal mobility.",
+                title: "program.flexibility.title",
+                desc: "program.flexibility.desc",
                 level: 1,
                 poses: ["cat_cow", "downward_dog", "cobra", "seated_forward_bend", "seated_twist", "triangle", "pigeon"]
             )
             
             // 3. Core Strength Builder (Level 2)
             generatePredefinedCourse(
-                title: "Core Strength Builder",
-                desc: "A 14-day sequence focused on building deep core stability, shoulder power, and solid balancing stances.",
+                title: "program.strength.title",
+                desc: "program.strength.desc",
                 level: 2,
                 poses: ["warrior_i", "warrior_ii", "utkatasana", "plank", "boat", "half_moon", "bakasana"]
             )
             
             // 4. Calm & Restoration (Level 1)
             generatePredefinedCourse(
-                title: "Calm & Restoration",
-                desc: "A 14-day restorative program with slow holds to soothe the nervous system, release stress, and aid deep sleep.",
+                title: "program.calm.title",
+                desc: "program.calm.desc",
                 level: 1,
                 poses: ["balasana", "corpse", "cat_cow", "bridge", "seated_forward_bend"]
             )
@@ -190,17 +216,17 @@ struct ProgramsTabView: View {
     }
 
     private func generateAdaptiveCourse() {
-        // Avoid duplicating adaptive course
-        let adaptiveTitle = L(titleKey(for: app.onboardingGoalKey))
-        if courses.contains(where: { $0.title == adaptiveTitle }) { return }
+        // Avoid duplicating adaptive course — store stable keys, resolve at display.
+        let adaptiveTitleKey = titleKey(for: app.onboardingGoalKey)
+        if courses.contains(where: { $0.title == adaptiveTitleKey }) { return }
 
         let level = experienceLevel(for: app.onboardingLevelKey)
         let pool = posePool(for: app.onboardingGoalKey, level: level)
         let days = 30
 
         let course = YogaCourse(
-            title: adaptiveTitle,
-            desc: L("course.adaptive.desc", days),
+            title: adaptiveTitleKey,
+            desc: "course.adaptive.desc",
             level: level
         )
         modelContext.insert(course)
@@ -247,6 +273,64 @@ struct ProgramsTabView: View {
 
     // MARK: - Helper Methods
 
+    private func localizedTitle(for course: YogaCourse) -> String {
+        let resolved = L(course.title)
+        if resolved != course.title { return resolved }
+        return Self.fallbackCopy[course.title]?.title ?? course.title
+    }
+
+    private func localizedDesc(for course: YogaCourse) -> String {
+        if course.desc == "course.adaptive.desc" {
+            let format = L(course.desc, course.days.count)
+            if format != course.desc { return format }
+            return "A \(course.days.count)-day path tailored to your goal and level."
+        }
+        let resolved = L(course.desc)
+        if resolved != course.desc { return resolved }
+        return Self.fallbackCopy[course.title]?.desc ?? course.desc
+    }
+
+    /// Honest English fallbacks when String Catalog keys are missing (avoids raw `program.*.title` UI).
+    /// Also keyed by legacy English titles for pre-migration SwiftData rows.
+    private static let fallbackCopy: [String: (title: String, desc: String)] = [
+        "program.flexibility.title": (
+            "Flexibility Journey",
+            "Gentle mobility and lengthening over 14 days."
+        ),
+        "program.strength.title": (
+            "Core Strength Builder",
+            "Standing and core-focused strength over 14 days."
+        ),
+        "program.calm.title": (
+            "Calm & Restoration",
+            "Restorative poses to settle the nervous system."
+        ),
+        "course.adaptive.title.flexibility": (
+            "Adaptive Flexibility",
+            "Personalized daily sessions for mobility."
+        ),
+        "course.adaptive.title.strength": (
+            "Adaptive Strength",
+            "Personalized daily sessions for strength."
+        ),
+        "course.adaptive.title.calm": (
+            "Adaptive Calm",
+            "Personalized daily sessions for restoration."
+        ),
+        "Flexibility Journey": (
+            "Flexibility Journey",
+            "Gentle mobility and lengthening over 14 days."
+        ),
+        "Core Strength Builder": (
+            "Core Strength Builder",
+            "Standing and core-focused strength over 14 days."
+        ),
+        "Calm & Restoration": (
+            "Calm & Restoration",
+            "Restorative poses to settle the nervous system."
+        ),
+    ]
+
     private func experienceLevel(for key: String) -> Int {
         switch key {
         case "onb.level.advanced": return 3
@@ -279,11 +363,11 @@ struct ProgramsTabView: View {
     }
 
     private func paletteFor(_ course: YogaCourse) -> [Color] {
-        if course.title.contains("Flexibility") {
+        if course.title.contains("flexibility") {
             return [.orange, .pink]
-        } else if course.title.contains("Strength") {
+        } else if course.title.contains("strength") {
             return [.red, .purple]
-        } else if course.title.contains("Calm") {
+        } else if course.title.contains("calm") {
             return [.indigo, .cyan]
         } else {
             return [.mint, .teal]
@@ -291,11 +375,11 @@ struct ProgramsTabView: View {
     }
 
     private func iconFor(_ course: YogaCourse) -> String {
-        if course.title.contains("Flexibility") {
+        if course.title.contains("flexibility") {
             return "figure.stretch"
-        } else if course.title.contains("Strength") {
+        } else if course.title.contains("strength") {
             return "bolt.heart.fill"
-        } else if course.title.contains("Calm") {
+        } else if course.title.contains("calm") {
             return "heart.fill"
         } else {
             return "sparkles"

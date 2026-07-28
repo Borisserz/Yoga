@@ -7,17 +7,17 @@ struct MoodCheckInView: View {
     struct MoodOption: Identifiable {
         let id = UUID()
         let key: String
-        let emoji: String
+        let systemImage: String
         let color: Color
     }
 
     private let moodOptions = [
-        MoodOption(key: "mood.calm", emoji: "🧘", color: .mint),
-        MoodOption(key: "mood.energized", emoji: "⚡️", color: .orange),
-        MoodOption(key: "mood.focused", emoji: "🎯", color: .purple),
-        MoodOption(key: "mood.relaxed", emoji: "🍃", color: .teal),
-        MoodOption(key: "mood.tired", emoji: "💤", color: .indigo),
-        MoodOption(key: "mood.happy", emoji: "☀️", color: .pink)
+        MoodOption(key: "mood.calm", systemImage: "figure.mind.and.body", color: .mint),
+        MoodOption(key: "mood.energized", systemImage: "bolt.fill", color: .orange),
+        MoodOption(key: "mood.focused", systemImage: "target", color: .purple),
+        MoodOption(key: "mood.relaxed", systemImage: "leaf.fill", color: .teal),
+        MoodOption(key: "mood.tired", systemImage: "moon.zzz.fill", color: .indigo),
+        MoodOption(key: "mood.happy", systemImage: "sun.max.fill", color: .pink)
     ]
 
     var body: some View {
@@ -47,6 +47,7 @@ struct MoodCheckInView: View {
                             .font(.title2)
                             .foregroundStyle(.white.opacity(0.6))
                     }
+                    .accessibilityLabel("Close")
                 }
                 .padding(.top)
                 .padding(.horizontal)
@@ -75,8 +76,11 @@ struct MoodCheckInView: View {
                             }
                         } label: {
                             VStack(spacing: 12) {
-                                Text(option.emoji)
-                                    .font(.system(size: 36))
+                                Image(systemName: option.systemImage)
+                                    .font(.system(size: 28, weight: .semibold))
+                                    .foregroundStyle(isSelected ? option.color : .white.opacity(0.75))
+                                    .symbolRenderingMode(.hierarchical)
+                                    .accessibilityHidden(true)
                                 
                                 Text(L(option.key))
                                     .font(.system(size: 14, weight: .bold, design: .rounded))
@@ -103,6 +107,8 @@ struct MoodCheckInView: View {
                             .scaleEffect(isSelected ? 1.03 : 1.0)
                         }
                         .buttonStyle(.tactile)
+                        .accessibilityLabel(L(option.key))
+                        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
                     }
                 }
                 .padding(.horizontal)

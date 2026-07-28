@@ -2,6 +2,7 @@ internal import SwiftUI
 
 struct PoseDetailView: View {
     @Environment(AppState.self) private var app
+    @Environment(\.dismiss) private var dismiss
     let pose: YogaPose
     @State private var progress: Double = 0
     @State private var isPlaying = false
@@ -10,13 +11,14 @@ struct PoseDetailView: View {
     @State private var pulseOrb = false
     @State private var animateBackground = false
     @State private var showAIGuide = false
+    @State private var showLeaveConfirm = false
 
     init(pose: YogaPose) {
         self.pose = pose
     }
 
-    private var isRussian: Bool {
-        Locale.current.language.languageCode?.identifier == "ru"
+    private var sessionInProgress: Bool {
+        isPlaying || (progress > 0.02 && progress < 1)
     }
 
     var body: some View {
@@ -160,10 +162,10 @@ struct PoseDetailView: View {
                                 .foregroundStyle(pose.gradient.first ?? .mint)
                             
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(isRussian ? "Инструкция ИИ и Плюсы/Минусы" : "AI Technique & Benefits")
+                                Text("AI Technique & Benefits")
                                     .font(.system(size: 14, weight: .bold, design: .rounded))
                                     .foregroundStyle(.white)
-                                Text(isRussian ? "Подробный разбор выполнения от тренера" : "Detailed breakdown and precautions")
+                                Text("Detailed breakdown and precautions")
                                     .font(.system(size: 11, weight: .medium))
                                     .foregroundStyle(.white.opacity(0.5))
                             }
@@ -237,6 +239,27 @@ struct PoseDetailView: View {
         }
         .navigationTitle(pose.name)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(sessionInProgress)
+        .toolbar {
+            if sessionInProgress {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        showLeaveConfirm = true
+                    } label: {
+                        Image(systemName: "chevron.backward")
+                    }
+                }
+            }
+        }
+        .confirmationDialog("Leave Session?", isPresented: $showLeaveConfirm, titleVisibility: .visible) {
+            Button("Discard", role: .destructive) {
+                stop()
+                dismiss()
+            }
+            Button("Keep Training", role: .cancel) {}
+        } message: {
+            Text("Are you sure you want to discard this session?")
+        }
         .fullScreenCover(isPresented: $showAICamera) {
             AICameraSessionView(poseKey: pose.key)
         }

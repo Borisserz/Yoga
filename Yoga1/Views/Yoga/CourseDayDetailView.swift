@@ -8,6 +8,7 @@ struct CourseDayDetailView: View {
 
     @Bindable var day: CourseDay
     @State private var breathingPulse = false
+    @State private var showPractice = false
 
     init(day: CourseDay) {
         self.day = day
@@ -139,7 +140,7 @@ struct CourseDayDetailView: View {
                 
                 Spacer()
 
-                // Bottom Action Layout
+                // Bottom Action Layout — practice required; day completes only after real finish
                 if day.isCompleted {
                     HStack(spacing: 8) {
                         Image(systemName: "checkmark.seal.fill")
@@ -156,9 +157,10 @@ struct CourseDayDetailView: View {
                     .padding(.bottom, 24)
                 } else {
                     Button {
-                        completeDay()
+                        HapticsManager.shared.playLightImpact()
+                        showPractice = true
                     } label: {
-                        Text("Complete Session")
+                        Text("Start Practice")
                             .font(.headline.bold())
                             .foregroundStyle(.black)
                             .frame(maxWidth: .infinity)
@@ -177,32 +179,69 @@ struct CourseDayDetailView: View {
         }
         .navigationTitle("Session Focus")
         .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(isPresented: $showPractice) {
+            let plan = practicePlan(palette: palette)
+            GuidedSessionView(plan: plan) { minutes, completedPoses in
+                // Meaningful practice: majority of planned minutes, or every pose fully held.
+                let majority = max(1, (day.durationMinutes + 1) / 2)
+                let allPosesHeld = !plan.poses.isEmpty && completedPoses >= plan.poses.count
+                guard minutes >= majority || allPosesHeld else { return }
+                withAnimation {
+                    day.isCompleted = true
+                    try? modelContext.save()
+                }
+                HapticsManager.shared.playSuccess()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    dismiss()
+                }
+            }
+            .environment(app)
+        }
     }
 
-    private func completeDay() {
-        withAnimation {
-            day.isCompleted = true
-            try? modelContext.save()
+    /// Guided flow anchored on the day's pose, filled to the target duration.
+    private func practicePlan(palette: [Color]) -> DailyPlan {
+        let targetSeconds = max(60, day.durationMinutes * 60)
+        var poses: [YogaPose] = []
+        if let primary = YogaLibrary.poses.first(where: { $0.key == day.poseName }) {
+            poses.append(primary)
         }
-
-        HapticsManager.shared.playSuccess()
-
-        // Complete session in AppState to award minutes + XP
-        app.completeSession(minutes: day.durationMinutes, poseKey: day.poseName, accuracy: nil)
-
-        Task {
-            let startDate = Date().addingTimeInterval(Double(-day.durationMinutes * 60))
-            await HealthKitManager.shared.saveYogaWorkout(
-                durationMinutes: day.durationMinutes,
-                calories: Double(day.durationMinutes * 5),
-                startDate: startDate,
-                endDate: Date()
+        var seconds = poses.reduce(0) { $0 + $1.holdSeconds }
+        let pool = YogaLibrary.poses.filter { $0.key != day.poseName }
+        var i = 0
+        while seconds < targetSeconds && !pool.isEmpty && poses.count < 8 {
+            let next = pool[i % pool.count]
+            poses.append(next)
+            seconds += next.holdSeconds
+            i += 1
+        }
+        if poses.isEmpty, let fallback = YogaLibrary.poses.first {
+            poses = [fallback]
+            seconds = fallback.holdSeconds
+        }
+        if seconds < targetSeconds, let last = poses.last {
+            let extra = targetSeconds - seconds
+            poses[poses.count - 1] = YogaPose(
+                key: last.key,
+                sanskrit: last.sanskrit,
+                level: last.level,
+                holdSeconds: last.holdSeconds + extra,
+                gradient: last.gradient,
+                category: last.category,
+                stepCount: last.stepCount
             )
         }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-            dismiss()
-        }
+        return DailyPlan(
+            title: YogaLibrary.displayName(forKey: day.poseName),
+            focusLabel: L("Day %lld", day.dayNumber),
+            poses: poses,
+            breath: nil,
+            totalMinutes: day.durationMinutes,
+            rationaleChips: [],
+            isEaseBack: false,
+            intensity: .balanced,
+            gradient: palette
+        )
     }
 
     private func poseDifficulty(_ level: Int) -> String {

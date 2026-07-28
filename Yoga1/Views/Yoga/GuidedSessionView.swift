@@ -2,12 +2,14 @@ internal import SwiftUI
 
 /// Runs an adaptive `DailyPlan` as a guided, auto-advancing flow with a hold
 /// timer per pose, optional AI camera per pose, and a completion summary that
-/// logs the whole session at once.
+/// logs only the time actually practiced (skipped holds are not full credit).
 struct GuidedSessionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var app
 
     let plan: DailyPlan
+    /// Called after the flow finishes with awarded minutes and fully-held pose count.
+    var onFinished: ((Int, Int) -> Void)?
 
     @State private var index = 0
     @State private var progress: Double = 0
@@ -19,13 +21,37 @@ struct GuidedSessionView: View {
     @State private var pulseOrb = false
     @State private var flareRotation: Double = 0
     @State private var pulseStreak = false
+    @State private var creditedSeconds: Double = 0
+    @State private var practiceElapsedSeconds: Double = 0
+    @State private var completedPoseCount = 0
+    @State private var awardedMinutes = 0
+    @State private var showLeaveConfirm = false
+    @State private var showEmptyPracticeAlert = false
 
-    init(plan: DailyPlan) {
+    init(plan: DailyPlan, onFinished: ((Int, Int) -> Void)? = nil) {
         self.plan = plan
+        self.onFinished = onFinished
     }
 
     private var current: YogaPose? {
         plan.poses.indices.contains(index) ? plan.poses[index] : nil
+    }
+
+    private var sessionInProgress: Bool {
+        !finished && (index > 0 || progress > 0.02 || practiceElapsedSeconds > 0)
+    }
+
+    /// Projected hold credit including the in-progress pose (WorkoutTracker-style gate).
+    private var projectedCreditedSeconds: Double {
+        guard let pose = current, !finished else { return creditedSeconds }
+        let hold = Double(max(1, pose.holdSeconds))
+        let currentCredit = progress >= 0.98 ? hold : min(1, max(0, progress)) * hold
+        return creditedSeconds + currentCredit
+    }
+
+    /// Mirrors WorkoutTracker's "at least one completed set" before finish.
+    private var hasMeaningfulPractice: Bool {
+        projectedCreditedSeconds >= 30 || practiceElapsedSeconds >= 30
     }
 
     var body: some View {
@@ -64,6 +90,20 @@ struct GuidedSessionView: View {
                 AICameraSessionView(poseKey: pose.key)
             }
         }
+        .confirmationDialog("Leave Session?", isPresented: $showLeaveConfirm, titleVisibility: .visible) {
+            Button("Discard", role: .destructive) {
+                timer?.invalidate()
+                dismiss()
+            }
+            Button("Keep Training", role: .cancel) {}
+        } message: {
+            Text("Are you sure you want to discard this session?")
+        }
+        .alert("Empty Practice", isPresented: $showEmptyPracticeAlert) {
+            Button("Continue", role: .cancel) {}
+        } message: {
+            Text("Hold at least one pose before finishing. Skipping early won't count as a full session.")
+        }
     }
 
     // MARK: - Practice UI
@@ -74,7 +114,11 @@ struct GuidedSessionView: View {
             HStack {
                 Button {
                     HapticsManager.shared.playLightImpact()
-                    dismiss()
+                    if sessionInProgress {
+                        showLeaveConfirm = true
+                    } else {
+                        dismiss()
+                    }
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.title2)
@@ -219,9 +263,9 @@ struct GuidedSessionView: View {
                 .buttonStyle(.tactile)
             }
 
-            // Next / Finish Button
+            // Next / Finish Button — early skip only credits elapsed hold fraction
             Button {
-                advance(counting: true)
+                requestAdvance()
             } label: {
                 let currentColors = current?.gradient ?? plan.gradient
                 Text(index == plan.poses.count - 1 ? "Finish Session" : "Next Pose")
@@ -281,10 +325,10 @@ struct GuidedSessionView: View {
                         .foregroundStyle(.white.opacity(0.6))
                 }
 
-                // Statistics horizontal row
+                // Statistics horizontal row — actual credited practice
                 HStack(spacing: 12) {
-                    StatBox(title: "Poses Completed", value: "\(plan.poses.count)", icon: "figure.yoga", tint: plan.gradient.first ?? .mint)
-                    StatBox(title: "Time Spent", value: "\(plan.totalMinutes) min", icon: "clock.fill", tint: plan.gradient.last ?? .teal)
+                    StatBox(title: "Poses Completed", value: "\(completedPoseCount)", icon: "figure.yoga", tint: plan.gradient.first ?? .mint)
+                    StatBox(title: "Time Spent", value: "\(awardedMinutes) min", icon: "clock.fill", tint: plan.gradient.last ?? .teal)
                 }
 
                 // Streak milestone badge
@@ -337,17 +381,34 @@ struct GuidedSessionView: View {
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
             guard isPlaying, !finished, let pose = current else { return }
+            // Wall-clock practice time while playing (FoodTracker / WorkoutTracker elapsed pattern).
+            practiceElapsedSeconds += 0.1
             withAnimation(.linear(duration: 0.1)) {
                 progress += 0.1 / Double(max(1, pose.holdSeconds))
             }
             if progress >= 1 {
-                advance(counting: true)
+                advance(poseFullyHeld: true)
             }
         }
     }
 
-    private func advance(counting: Bool) {
+    /// Manual Next/Finish — block empty finish like WorkoutTracker's hasAnyCompletedSet.
+    private func requestAdvance() {
+        let isLast = index >= plan.poses.count - 1
+        if isLast && !hasMeaningfulPractice {
+            showEmptyPracticeAlert = true
+            HapticsManager.shared.playLightImpact()
+            return
+        }
+        advance(poseFullyHeld: false)
+    }
+
+    /// Credits hold time for the current pose, then advances or finishes.
+    /// Early "Next Pose" only gets the fraction already held — not full plan minutes.
+    private func advance(poseFullyHeld: Bool = false) {
+        guard !finished, !logged else { return }
         HapticsManager.shared.playLightImpact()
+        creditCurrentPose(fullyHeld: poseFullyHeld || progress >= 0.98)
         if index < plan.poses.count - 1 {
             index += 1
             progress = 0
@@ -356,12 +417,29 @@ struct GuidedSessionView: View {
         }
     }
 
+    private func creditCurrentPose(fullyHeld: Bool) {
+        guard let pose = current else { return }
+        let hold = Double(max(1, pose.holdSeconds))
+        if fullyHeld {
+            creditedSeconds += hold
+            completedPoseCount += 1
+        } else {
+            creditedSeconds += min(1, max(0, progress)) * hold
+        }
+    }
+
     private func finish() {
         timer?.invalidate()
         guard !logged else { return }
         logged = true
         HapticsManager.shared.playSuccess()
-        app.completeSession(minutes: plan.totalMinutes, poseKey: plan.poses.first?.key)
+        // Award from actual practiced elapsed time — never invent plan.totalMinutes.
+        let honestSeconds = max(practiceElapsedSeconds, creditedSeconds)
+        awardedMinutes = Int((honestSeconds / 60.0).rounded())
+        if awardedMinutes >= 1 {
+            app.completeSession(minutes: awardedMinutes, poseKey: plan.poses.first?.key)
+        }
+        onFinished?(awardedMinutes, completedPoseCount)
         withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { finished = true }
     }
 }

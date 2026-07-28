@@ -4,9 +4,15 @@ internal import Charts
 struct MinutesStatsDetailView: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @State private var ringProgress: Double = 0
     @State private var animateBackground = false
+
+    /// `weeklyActivity` always returns 7 day slots — treat all-zero as empty for new users.
+    private var hasWeeklyPractice: Bool {
+        app.weeklyActivity.contains { $0.minutes > 0 }
+    }
 
     var body: some View {
         ZStack {
@@ -133,11 +139,15 @@ struct MinutesStatsDetailView: View {
                                 .foregroundStyle(.mint)
                         }
                         
-                        if app.weeklyActivity.isEmpty {
-                            Text("No sessions recorded this week yet.")
-                                .font(.subheadline)
-                                .foregroundStyle(.white.opacity(0.5))
-                                .frame(maxWidth: .infinity, minHeight: 120, alignment: .center)
+                        if !hasWeeklyPractice {
+                            FeatureEmptyStateView(
+                                systemImage: "chart.bar.xaxis",
+                                title: "No sessions recorded this week yet.",
+                                description: "Complete a practice to see your weekly distribution.",
+                                accent: .mint,
+                                compact: true
+                            )
+                            .frame(minHeight: 120)
                         } else {
                             Chart(Array(app.weeklyActivity.enumerated()), id: \.offset) { item in
                                 BarMark(
@@ -168,6 +178,7 @@ struct MinutesStatsDetailView: View {
                             }
                             .frame(height: 160)
                             .padding(.vertical, 4)
+                            .accessibilityLabel("Weekly practice minutes chart")
                         }
                     }
                     .padding(20)
@@ -229,8 +240,13 @@ struct MinutesStatsDetailView: View {
         }
         .onAppear {
             animateBackground = true
-            withAnimation(.easeOut(duration: 1.5)) {
-                ringProgress = Double(app.completedMinutes) / 100.0
+            let target = Double(app.completedMinutes) / 100.0
+            if reduceMotion {
+                ringProgress = target
+            } else {
+                withAnimation(.easeOut(duration: 1.5)) {
+                    ringProgress = target
+                }
             }
         }
     }

@@ -9,6 +9,8 @@ struct BreathCoachView: View {
     @State private var running = false
     @State private var breathingTask: Task<Void, Never>?
     @State private var animateBackground = false
+    @State private var ambientPlaying = false
+    @State private var showAmbientUnavailable = false
 
     init() {}
 
@@ -34,10 +36,10 @@ struct BreathCoachView: View {
                 VStack(spacing: 26) {
                     // Title and Header
                     VStack(spacing: 6) {
-                        Text("Breathing Coach")
+                        Text(L("breath.coach.title"))
                             .font(.system(.title2, design: .rounded).bold())
                             .foregroundStyle(.white)
-                        Text("Tune your breath to align your energy and relax")
+                        Text(L("breath.coach.subtitle"))
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.6))
                             .multilineTextAlignment(.center)
@@ -162,7 +164,7 @@ struct BreathCoachView: View {
                         Button {
                             running ? reset() : runPattern()
                         } label: {
-                            Label(running ? "Reset Session" : "Start Breathing", systemImage: running ? "arrow.counterclockwise" : "play.fill")
+                            Label(running ? L("breath.coach.reset") : L("breath.coach.start"), systemImage: running ? "arrow.counterclockwise" : "play.fill")
                                 .font(.headline.bold())
                                 .foregroundStyle(running ? .white : .black)
                                 .frame(maxWidth: .infinity)
@@ -182,16 +184,23 @@ struct BreathCoachView: View {
                         .buttonStyle(.tactile)
                         
                         Button {
-                            let isPlaying = AudioManager.shared.toggleAmbientSound()
-                            if isPlaying {
-                                HapticsManager.shared.playLightImpact()
+                            if ambientPlaying {
+                                AudioManager.shared.pauseAmbient()
+                                ambientPlaying = false
+                            } else {
+                                ambientPlaying = AudioManager.shared.playAmbient()
+                                if ambientPlaying {
+                                    HapticsManager.shared.playLightImpact()
+                                } else {
+                                    showAmbientUnavailable = true
+                                }
                             }
                         } label: {
                             ZStack {
                                 Circle()
                                     .fill(Color.white.opacity(0.05))
                                     .frame(width: 52, height: 52)
-                                Image(systemName: "speaker.wave.3.fill")
+                                Image(systemName: ambientIconName)
                                     .font(.system(size: 16, weight: .bold))
                                     .foregroundStyle(.white)
                             }
@@ -201,6 +210,7 @@ struct BreathCoachView: View {
                             )
                         }
                         .buttonStyle(.tactile)
+                        .accessibilityLabel(ambientPlaying ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
                     }
                     .padding(.horizontal)
                     .padding(.bottom, 24)
@@ -209,48 +219,63 @@ struct BreathCoachView: View {
         }
         .navigationTitle("Breathing")
         .navigationBarTitleDisplayMode(.inline)
+        .alert(L("ambient.unavailable.title"), isPresented: $showAmbientUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(L("ambient.unavailable.breath"))
+        }
         .onAppear {
             animateBackground = true
+            ambientPlaying = AudioManager.shared.isPlaying
         }
         .onDisappear {
             reset()
             AudioManager.shared.stop()
+            ambientPlaying = false
         }
+    }
+
+    private var ambientIconName: String {
+        ambientPlaying ? "speaker.wave.3.fill" : "speaker.slash.fill"
     }
 
     private func runPattern() {
         breathingTask?.cancel()
         running = true
+        let pattern = selected
         breathingTask = Task {
-            for _ in 0..<selected.rounds {
+            for _ in 0..<pattern.rounds {
                 if Task.isCancelled { break }
                 await MainActor.run {
                     phase = L("phase.inhale")
                     HapticsManager.shared.playLightImpact()
-                    withAnimation(.easeInOut(duration: selected.inhale)) { scale = 1.0 }
+                    withAnimation(.easeInOut(duration: pattern.inhale)) { scale = 1.0 }
                 }
-                try? await Task.sleep(nanoseconds: UInt64(selected.inhale * 1_000_000_000))
+                try? await Task.sleep(nanoseconds: UInt64(pattern.inhale * 1_000_000_000))
 
                 if Task.isCancelled { break }
-                if selected.hold > 0 {
+                if pattern.hold > 0 {
                     await MainActor.run {
                         phase = L("phase.hold")
                     }
-                    try? await Task.sleep(nanoseconds: UInt64(selected.hold * 1_000_000_000))
+                    try? await Task.sleep(nanoseconds: UInt64(pattern.hold * 1_000_000_000))
                 }
 
                 if Task.isCancelled { break }
                 await MainActor.run {
                     phase = L("phase.exhale")
                     HapticsManager.shared.playMediumImpact()
-                    withAnimation(.easeInOut(duration: selected.exhale)) { scale = 0.6 }
+                    withAnimation(.easeInOut(duration: pattern.exhale)) { scale = 0.6 }
                 }
-                try? await Task.sleep(nanoseconds: UInt64(selected.exhale * 1_000_000_000))
+                try? await Task.sleep(nanoseconds: UInt64(pattern.exhale * 1_000_000_000))
             }
             if !Task.isCancelled {
                 await MainActor.run {
                     phase = L("phase.done")
                     HapticsManager.shared.playSuccess()
+                    let seconds = (pattern.inhale + pattern.hold + pattern.exhale) * Double(pattern.rounds)
+                    let minutes = max(1, Int((seconds / 60.0).rounded(.up)))
+                    app.completeSession(minutes: minutes, poseKey: pattern.titleKey)
                     app.unlockAchievement("achievement.breath_guru")
                     running = false
                 }

@@ -1,13 +1,10 @@
 internal import SwiftUI
 
 struct SessionStudioView: View {
-    @Environment(AppState.self) private var app
-
     @State private var selectedLevel = 1
     @State private var selectedCategory: PoseCategory? = nil
     @State private var searchText = ""
     @State private var showAmbient = false
-    @State private var showPaywall = false
     @State private var animateBackground = false
     @State private var selectedAIPose: YogaPose? = nil
     @State private var activeCameraPose: YogaPose? = nil
@@ -25,10 +22,6 @@ struct SessionStudioView: View {
                 || pose.sanskrit.lowercased().contains(query)
                 || pose.focus.lowercased().contains(query)
         }
-    }
-
-    private var isRussian: Bool {
-        Locale.current.language.languageCode?.identifier == "ru"
     }
 
     var body: some View {
@@ -59,26 +52,16 @@ struct SessionStudioView: View {
                                 
                                 // Ambient realm entry button inside hero
                                 Button {
-                                    if app.isPremiumActivated {
-                                        showAmbient.toggle()
-                                        HapticsManager.shared.playLightImpact()
-                                    } else {
-                                        showPaywall.toggle()
-                                        HapticsManager.shared.playWarning()
-                                    }
+                                    showAmbient.toggle()
+                                    HapticsManager.shared.playLightImpact()
                                 } label: {
                                     HStack(spacing: 5) {
                                         Image(systemName: "sparkles.tv")
                                             .font(.system(size: 12, weight: .bold))
-                                        Text(app.isPremiumActivated ? "Ambient" : "Unlock")
+                                        Text("Ambient")
                                             .font(.system(size: 12, weight: .bold, design: .rounded))
                                             .minimumScaleFactor(0.8)
                                             .lineLimit(1)
-                                        if !app.isPremiumActivated {
-                                            Image(systemName: "crown.fill")
-                                                .font(.system(size: 10))
-                                                .foregroundStyle(.yellow)
-                                        }
                                     }
                                     .foregroundStyle(.black)
                                     .padding(.horizontal, 14)
@@ -89,7 +72,7 @@ struct SessionStudioView: View {
                                 .buttonStyle(.tactile)
                             }
                             
-                            Text(isRussian ? "Найдите баланс тела и разума с помощью ИИ" : "Find balance for your body & mind with AI guidance")
+                            Text("Find balance for your body & mind with AI guidance")
                                 .font(.system(size: 11, weight: .medium, design: .rounded))
                                 .foregroundStyle(.white.opacity(0.7))
                                 .lineLimit(2)
@@ -162,9 +145,6 @@ struct SessionStudioView: View {
         .sheet(isPresented: $showAmbient) {
             AmbientSceneView()
         }
-        .sheet(isPresented: $showPaywall) {
-            PaywallView()
-        }
         .sheet(item: $selectedAIPose) { pose in
             AIPoseGuideView(pose: pose, onStartCamera: {
                 activeCameraPose = pose
@@ -199,7 +179,7 @@ private struct CustomSegmentedPicker: View {
                     }
                     HapticsManager.shared.playLightImpact()
                 } label: {
-                    Text(text)
+                    Text(LocalizedStringKey(text))
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .foregroundStyle(isActive ? .black : .white.opacity(0.65))
                         .frame(maxWidth: .infinity)
@@ -232,15 +212,11 @@ private struct CustomSegmentedPicker: View {
 
 private struct CategoryFilterRow: View {
     @Binding var selection: PoseCategory?
-    
-    private var isRussian: Bool {
-        Locale.current.language.languageCode?.identifier == "ru"
-    }
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
-                FilterChip(title: isRussian ? "Все" : "All",
+                FilterChip(title: L("All"),
                            category: nil,
                            tint: .mint,
                            isSelected: selection == nil) {

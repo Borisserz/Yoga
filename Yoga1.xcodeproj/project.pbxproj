@@ -7,17 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		ACA9A3282FE54909007056F9 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3272FE54909007056F9 /* GoogleSignIn */; };
-		ACA9A32A2FE54909007056F9 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3292FE54909007056F9 /* GoogleSignInSwift */; };
 		ACA9A32D2FE54959007056F9 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A32C2FE54959007056F9 /* FirebaseAnalytics */; };
 		ACA9A32F2FE54959007056F9 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A32E2FE54959007056F9 /* FirebaseAnalyticsCore */; };
-		ACA9A3312FE54959007056F9 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3302FE54959007056F9 /* FirebaseAppCheck */; };
 		ACA9A3332FE54959007056F9 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3322FE54959007056F9 /* FirebaseAuth */; };
 		ACA9A3352FE54959007056F9 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3342FE54959007056F9 /* FirebaseCore */; };
 		ACA9A3372FE54959007056F9 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3362FE54959007056F9 /* FirebaseCrashlytics */; };
 		ACA9A3392FE54959007056F9 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3382FE54959007056F9 /* FirebaseFirestore */; };
 		ACA9A33B2FE54959007056F9 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A33A2FE54959007056F9 /* FirebaseFunctions */; };
-		ACA9A33D2FE54959007056F9 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A33C2FE54959007056F9 /* FirebaseRemoteConfig */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,16 +33,12 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				ACA9A33D2FE54959007056F9 /* FirebaseRemoteConfig in Frameworks */,
-				ACA9A3282FE54909007056F9 /* GoogleSignIn in Frameworks */,
 				ACA9A3332FE54959007056F9 /* FirebaseAuth in Frameworks */,
-				ACA9A32A2FE54909007056F9 /* GoogleSignInSwift in Frameworks */,
 				ACA9A32D2FE54959007056F9 /* FirebaseAnalytics in Frameworks */,
 				ACA9A3352FE54959007056F9 /* FirebaseCore in Frameworks */,
 				ACA9A3392FE54959007056F9 /* FirebaseFirestore in Frameworks */,
 				ACA9A3372FE54959007056F9 /* FirebaseCrashlytics in Frameworks */,
 				ACA9A33B2FE54959007056F9 /* FirebaseFunctions in Frameworks */,
-				ACA9A3312FE54959007056F9 /* FirebaseAppCheck in Frameworks */,
 				ACA9A32F2FE54959007056F9 /* FirebaseAnalyticsCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -90,17 +82,13 @@
 			);
 			name = Yoga1;
 			packageProductDependencies = (
-				ACA9A3272FE54909007056F9 /* GoogleSignIn */,
-				ACA9A3292FE54909007056F9 /* GoogleSignInSwift */,
 				ACA9A32C2FE54959007056F9 /* FirebaseAnalytics */,
 				ACA9A32E2FE54959007056F9 /* FirebaseAnalyticsCore */,
-				ACA9A3302FE54959007056F9 /* FirebaseAppCheck */,
 				ACA9A3322FE54959007056F9 /* FirebaseAuth */,
 				ACA9A3342FE54959007056F9 /* FirebaseCore */,
 				ACA9A3362FE54959007056F9 /* FirebaseCrashlytics */,
 				ACA9A3382FE54959007056F9 /* FirebaseFirestore */,
 				ACA9A33A2FE54959007056F9 /* FirebaseFunctions */,
-				ACA9A33C2FE54959007056F9 /* FirebaseRemoteConfig */,
 			);
 			productName = Yoga1;
 			productReference = 9354D0112F9AAB6600A36255 /* Yoga1.app */;
@@ -133,7 +121,6 @@
 			mainGroup = 9354D0082F9AAB6600A36255;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				ACA9A3262FE54909007056F9 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 				ACA9A32B2FE54959007056F9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -292,12 +279,15 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Yoga1/Yoga1.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "need camera for analysis";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Yoga uses the camera to capture your body silhouette and provide on-device pose alignment guidance during practice. Video is processed on device and is not saved.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Yoga reads your mindful sessions and yoga workouts from Apple Health so you can see synced mindfulness and practice history in the app.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Yoga saves your completed yoga workouts, mindful minutes, and active energy to Apple Health so your practice appears in the Health app.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -328,12 +318,15 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Yoga1/Yoga1.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "need camera for analysis";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Yoga uses the camera to capture your body silhouette and provide on-device pose alignment guidance during practice. Video is processed on device and is not saved.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Yoga reads your mindful sessions and yoga workouts from Apple Health so you can see synced mindfulness and practice history in the app.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Yoga saves your completed yoga workouts, mindful minutes, and active energy to Apple Health so your practice appears in the Health app.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -381,14 +374,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		ACA9A3262FE54909007056F9 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/google/GoogleSignIn-iOS.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 9.2.0;
-			};
-		};
 		ACA9A32B2FE54959007056F9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
@@ -400,16 +385,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		ACA9A3272FE54909007056F9 /* GoogleSignIn */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = ACA9A3262FE54909007056F9 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
-			productName = GoogleSignIn;
-		};
-		ACA9A3292FE54909007056F9 /* GoogleSignInSwift */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = ACA9A3262FE54909007056F9 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
-			productName = GoogleSignInSwift;
-		};
 		ACA9A32C2FE54959007056F9 /* FirebaseAnalytics */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = ACA9A32B2FE54959007056F9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
@@ -419,11 +394,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = ACA9A32B2FE54959007056F9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAnalyticsCore;
-		};
-		ACA9A3302FE54959007056F9 /* FirebaseAppCheck */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = ACA9A32B2FE54959007056F9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAppCheck;
 		};
 		ACA9A3322FE54959007056F9 /* FirebaseAuth */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -449,11 +419,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = ACA9A32B2FE54959007056F9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFunctions;
-		};
-		ACA9A33C2FE54959007056F9 /* FirebaseRemoteConfig */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = ACA9A32B2FE54959007056F9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseRemoteConfig;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

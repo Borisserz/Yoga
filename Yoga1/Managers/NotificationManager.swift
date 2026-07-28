@@ -1,8 +1,19 @@
 import Foundation
 import UserNotifications
 
+/// Local notification scheduling. Preference persistence follows WorkoutTracker:
+/// UserDefaults keys are the source of truth; `refreshSchedules` always honors them
+/// (so app-active refresh cannot resurrect a disabled daily reminder / streak shield).
 final class NotificationManager {
     static let shared = NotificationManager()
+
+    /// Shared with `NotificationSettingsView` `@AppStorage` (WorkoutTracker Settings pattern).
+    enum PrefKey {
+        static let dailyEnabled = "notif.dailyEnabled"
+        static let streakEnabled = "notif.streakEnabled"
+        static let reminderHour = "notif.reminderHour"
+        static let reminderMinute = "notif.reminderMinute"
+    }
 
     private init() {}
 
@@ -13,32 +24,137 @@ final class NotificationManager {
     private let streakNudgeHour = 20
     private let streakNudgeMinute = 30
 
+    // MARK: - Persisted preferences
+
+    var isDailyReminderEnabled: Bool {
+        get {
+            if UserDefaults.standard.object(forKey: PrefKey.dailyEnabled) == nil { return true }
+            return UserDefaults.standard.bool(forKey: PrefKey.dailyEnabled)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: PrefKey.dailyEnabled) }
+    }
+
+    var isStreakProtectionEnabled: Bool {
+        get {
+            if UserDefaults.standard.object(forKey: PrefKey.streakEnabled) == nil { return true }
+            return UserDefaults.standard.bool(forKey: PrefKey.streakEnabled)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: PrefKey.streakEnabled) }
+    }
+
+    var reminderHour: Int {
+        get {
+            if UserDefaults.standard.object(forKey: PrefKey.reminderHour) == nil { return 8 }
+            return UserDefaults.standard.integer(forKey: PrefKey.reminderHour)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: PrefKey.reminderHour) }
+    }
+
+    var reminderMinute: Int {
+        get {
+            if UserDefaults.standard.object(forKey: PrefKey.reminderMinute) == nil { return 0 }
+            return UserDefaults.standard.integer(forKey: PrefKey.reminderMinute)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: PrefKey.reminderMinute) }
+    }
+
+    /// Whether the user (or a prior schedule) has persisted a reminder clock time.
+    var hasSavedReminderTime: Bool {
+        UserDefaults.standard.object(forKey: PrefKey.reminderHour) != nil
+    }
+
+    /// Latest known system notification permission (updated via `refreshPermissionStatus`).
+    private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
+
     // MARK: - Authorization
 
+    /// Sync entry used at app launch. Does not auto-schedule — prefs drive `refreshSchedules`.
     func requestAuthorization() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { [weak self] granted, error in
-            if granted {
-                // Default daily reminder until habits are known; AppState refines
-                // this via `refreshSchedules` once sessions exist.
-                self?.scheduleDailyReminder()
-            } else if let error = error {
-                #if DEBUG
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { [weak self] _, error in
+            self?.refreshPermissionStatus()
+            #if DEBUG
+            if let error {
                 print("Notification permission error: \(error.localizedDescription)")
-                #endif
+            }
+            #endif
+        }
+    }
+
+    func requestAuthorization() async -> Bool {
+        do {
+            let granted = try await UNUserNotificationCenter.current()
+                .requestAuthorization(options: [.alert, .badge, .sound])
+            await refreshPermissionStatus()
+            return granted
+        } catch {
+            #if DEBUG
+            print("Notification permission error: \(error.localizedDescription)")
+            #endif
+            await refreshPermissionStatus()
+            return false
+        }
+    }
+
+    func refreshPermissionStatus() {
+        UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
+            DispatchQueue.main.async {
+                self?.authorizationStatus = settings.authorizationStatus
             }
         }
     }
 
+    @MainActor
+    func refreshPermissionStatus() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        authorizationStatus = settings.authorizationStatus
+    }
+
+    func savePreferences(
+        dailyEnabled: Bool,
+        streakEnabled: Bool,
+        hour: Int,
+        minute: Int
+    ) {
+        isDailyReminderEnabled = dailyEnabled
+        isStreakProtectionEnabled = streakEnabled
+        reminderHour = hour
+        reminderMinute = minute
+    }
+
+    /// Removes Yoga reminder preferences and all Yoga notification requests.
+    func clearYogaNotifications() {
+        let defaults = UserDefaults.standard
+        [
+            PrefKey.dailyEnabled,
+            PrefKey.streakEnabled,
+            PrefKey.reminderHour,
+            PrefKey.reminderMinute
+        ].forEach(defaults.removeObject(forKey:))
+
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [
+            dailyReminderID,
+            streakProtectionID
+        ])
+        center.removeDeliveredNotifications(withIdentifiers: [
+            dailyReminderID,
+            streakProtectionID
+        ])
+    }
+
     // MARK: - Smart scheduling
 
-    /// Reschedules notifications based on the user's habits and streak state:
-    /// a daily reminder at the hour the user usually practices, plus an evening
-    /// "don't lose your streak" nudge whenever an active streak is still at risk.
+    /// Reschedules from persisted prefs + streak state. Safe to call on every scene `.active`.
     func refreshSchedules(sessions: [SessionRecord], streakDays: Int, practicedToday: Bool) {
-        let hour = habitualHour(from: sessions)
-        scheduleDailyReminder(hour: hour, minute: 0)
+        if isDailyReminderEnabled {
+            let hour = hasSavedReminderTime ? reminderHour : habitualHour(from: sessions)
+            let minute = hasSavedReminderTime ? reminderMinute : 0
+            scheduleDailyReminder(hour: hour, minute: minute, persistTime: !hasSavedReminderTime)
+        } else {
+            cancelDailyReminder()
+        }
 
-        if streakDays >= 1 && !practicedToday {
+        if isStreakProtectionEnabled, streakDays >= 1, !practicedToday {
             scheduleStreakProtection(streakDays: streakDays)
         } else {
             cancelStreakProtection()
@@ -50,7 +166,6 @@ final class NotificationManager {
         guard !sessions.isEmpty else { return 8 }
         let cal = Calendar.current
         var counts: [Int: Int] = [:]
-        // Weight recent behaviour: only consider the last 60 sessions.
         for session in sessions.suffix(60) {
             let h = cal.component(.hour, from: session.date)
             counts[h, default: 0] += 1
@@ -58,7 +173,12 @@ final class NotificationManager {
         return counts.max { $0.value < $1.value }?.key ?? 8
     }
 
-    func scheduleDailyReminder(hour: Int = 8, minute: Int = 0) {
+    func scheduleDailyReminder(hour: Int = 8, minute: Int = 0, persistTime: Bool = true) {
+        if persistTime {
+            reminderHour = hour
+            reminderMinute = minute
+        }
+
         let content = UNMutableNotificationContent()
         content.title = L("notif.title")
         content.body = L("notif.body")
@@ -75,18 +195,28 @@ final class NotificationManager {
         center.removePendingNotificationRequests(withIdentifiers: [dailyReminderID])
         center.add(request) { error in
             #if DEBUG
-            if let error = error {
+            if let error {
                 print("Error scheduling daily notification: \(error.localizedDescription)")
             }
             #endif
         }
     }
 
+    func cancelDailyReminder() {
+        UNUserNotificationCenter.current()
+            .removePendingNotificationRequests(withIdentifiers: [dailyReminderID])
+    }
+
     /// Schedules a one-off evening reminder so the user doesn't break a streak.
     private func scheduleStreakProtection(streakDays: Int) {
         let content = UNMutableNotificationContent()
-        content.title = L("streak.notif.title")
-        content.body = L("streak.notif.body", streakDays)
+        // Loc agent owns catalog entries for these keys.
+        content.title = String(localized: "streak.notif.title")
+        content.body = String(
+            format: String(localized: String.LocalizationValue("streak.notif.body")),
+            locale: .current,
+            streakDays
+        )
         content.sound = .default
 
         let cal = Calendar.current
@@ -96,8 +226,6 @@ final class NotificationManager {
         comps.minute = streakNudgeMinute
 
         var fireDate = cal.date(from: comps) ?? now
-        // If the usual nudge time already passed today, nudge again shortly —
-        // but never spill into tomorrow (that's the daily reminder's job).
         if fireDate <= now {
             let soon = now.addingTimeInterval(30 * 60)
             fireDate = cal.isDate(soon, inSameDayAs: now) ? soon : now.addingTimeInterval(60)
@@ -111,7 +239,7 @@ final class NotificationManager {
         center.removePendingNotificationRequests(withIdentifiers: [streakProtectionID])
         center.add(request) { error in
             #if DEBUG
-            if let error = error {
+            if let error {
                 print("Error scheduling streak notification: \(error.localizedDescription)")
             }
             #endif

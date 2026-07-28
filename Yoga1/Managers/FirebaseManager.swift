@@ -4,6 +4,9 @@ import Observation
 #if canImport(FirebaseFirestore)
 import FirebaseFirestore
 #endif
+#if canImport(FirebaseFunctions)
+import FirebaseFunctions
+#endif
 
 // MARK: - Leaderboard model
 
@@ -26,6 +29,28 @@ struct LeaderboardEntry: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Outcome of a leaderboard fetch — surfaces success, empty, error, or offline to the UI.
+struct LeaderboardFetchResult: Sendable {
+    enum Status: Sendable, Equatable {
+        case success
+        /// Firestore returned no remote documents (may still include current user via merge).
+        case empty
+        case failed(message: String)
+        /// FirebaseFirestore not linked — local-only standings, not live community data.
+        case unavailable
+    }
+
+    let entries: [LeaderboardEntry]
+    let status: Status
+}
+
+/// Outcome of the server-authorized deletion of Yoga cloud data.
+enum YogaCloudDeletionResult: Sendable, Equatable {
+    case deleted
+    case failed(message: String)
+    case unavailable
+}
+
 /// Scope of the leaderboard / challenge ranking.
 enum LeaderboardScope: String, CaseIterable, Identifiable, Sendable {
     case minutes
@@ -35,11 +60,10 @@ enum LeaderboardScope: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     
     var title: String {
-        let isRussian = Locale.current.language.languageCode?.identifier == "ru"
         switch self {
-        case .minutes: return isRussian ? "Минуты" : "Minutes"
-        case .streak:  return isRussian ? "Серия" : "Streak"
-        case .xp:      return isRussian ? "Очки XP" : "XP Points"
+        case .minutes: return L("scope.minutes")
+        case .streak:  return L("scope.streak")
+        case .xp:      return L("scope.xp")
         }
     }
 
@@ -61,7 +85,7 @@ final class FirebaseManager {
 
     // MARK: - Write
 
-    /// Upserts the player's stats into the shared `leaderboard` collection.
+    /// Upserts the player's stats into Yoga-owned Firestore collections only.
     func saveUserStats(userId: String,
                               name: String,
                               minutes: Int,
@@ -80,9 +104,8 @@ final class FirebaseManager {
             "level": level,
             "lastUpdated": FieldValue.serverTimestamp()
         ]
-        // Mirror to the private user doc and the leaderboard doc.
-        db.collection("users").document(userId).setData(payload, merge: true)
-        db.collection("leaderboard").document(userId).setData(payload, merge: true) { error in
+        db.collection("yoga_users").document(userId).setData(payload, merge: true)
+        db.collection("yoga_leaderboard").document(userId).setData(payload, merge: true) { error in
             if let error = error {
                 print("Error saving leaderboard entry: \(error.localizedDescription)")
             } else {
@@ -90,41 +113,95 @@ final class FirebaseManager {
             }
         }
         #else
-        print("FirebaseFirestore not imported. Mocking sync for \(name) (\(userId)): \(minutes) mins, \(streak) streak, \(xp) XP.")
+        #if DEBUG
+        print("FirebaseFirestore not linked — stats kept locally only for \(name).")
+        #endif
+        #endif
+    }
+
+    /// Calls the Yoga-only backend deletion endpoint. It never deletes the shared Firebase Auth user.
+    func deleteYogaCloudData() async -> YogaCloudDeletionResult {
+        #if canImport(FirebaseFunctions)
+        do {
+            _ = try await Functions.functions()
+                .httpsCallable("yogaDeleteUserData")
+                .call()
+            return .deleted
+        } catch {
+            return .failed(message: Self.friendlyDeletionErrorMessage(from: error))
+        }
+        #else
+        return .unavailable
         #endif
     }
 
     // MARK: - Read
 
-    /// Fetches the top competitors for a scope. Falls back to sample data when
-    /// Firestore is unavailable so the UI is always demonstrable.
+    /// Fetches the top competitors for a scope. Surfaces empty/error/unavailable instead of silent mock data.
     func fetchLeaderboard(scope: LeaderboardScope,
                                  limit: Int = 25,
-                                 currentUser: LeaderboardEntry? = nil) async -> [LeaderboardEntry] {
+                                 currentUser: LeaderboardEntry? = nil) async -> LeaderboardFetchResult {
         #if canImport(FirebaseFirestore)
         let db = Firestore.firestore()
-        let snapshot = try? await db.collection("leaderboard")
-            .order(by: scope.field, descending: true)
-            .limit(to: limit)
-            .getDocuments()
+        do {
+            let snapshot = try await db.collection("yoga_leaderboard")
+                .order(by: scope.field, descending: true)
+                .limit(to: limit)
+                .getDocuments()
 
-        let entries: [LeaderboardEntry] = snapshot?.documents.compactMap { doc in
-            let data = doc.data()
-            return LeaderboardEntry(
-                id: doc.documentID,
-                name: data["displayName"] as? String ?? "Yogi",
-                minutes: data["totalMinutes"] as? Int ?? 0,
-                streak: data["currentStreak"] as? Int ?? 0,
-                xp: data["totalXP"] as? Int ?? 0,
-                level: data["level"] as? Int ?? 1
+            let entries: [LeaderboardEntry] = snapshot.documents.compactMap { doc in
+                let data = doc.data()
+                return LeaderboardEntry(
+                    id: doc.documentID,
+                    name: data["displayName"] as? String ?? "Yogi",
+                    minutes: data["totalMinutes"] as? Int ?? 0,
+                    streak: data["currentStreak"] as? Int ?? 0,
+                    xp: data["totalXP"] as? Int ?? 0,
+                    level: data["level"] as? Int ?? 1
+                )
+            }
+
+            let merged = merge(entries, with: currentUser, scope: scope, limit: limit)
+            if snapshot.documents.isEmpty {
+                return LeaderboardFetchResult(entries: merged, status: .empty)
+            }
+            return LeaderboardFetchResult(entries: merged, status: .success)
+        } catch {
+            // Surface a readable message to UI (no silent mock peers).
+            let fallback = currentUser.map { [$0] } ?? []
+            let friendly = Self.friendlyFetchErrorMessage(from: error)
+            return LeaderboardFetchResult(
+                entries: fallback,
+                status: .failed(message: friendly)
             )
-        } ?? []
-
-        return merge(entries, with: currentUser, scope: scope, limit: limit)
+        }
         #else
-        let sample = Self.sampleLeaderboard()
-        return merge(sample, with: currentUser, scope: scope, limit: limit)
+        // No Firestore SDK — show only the current user, never fake community peers.
+        let local = merge([], with: currentUser, scope: scope, limit: limit)
+        return LeaderboardFetchResult(entries: local, status: .unavailable)
         #endif
+    }
+
+    /// Maps low-level Firestore/network errors into short UI copy (WorkoutTracker/FoodTracker style).
+    private static func friendlyFetchErrorMessage(from error: Error) -> String {
+        let ns = error as NSError
+        if ns.domain == NSURLErrorDomain {
+            return "Check your connection and try again."
+        }
+        let raw = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+        if raw.isEmpty {
+            return "Something went wrong. Please try again."
+        }
+        return raw
+    }
+
+    private static func friendlyDeletionErrorMessage(from error: Error) -> String {
+        let ns = error as NSError
+        if ns.domain == NSURLErrorDomain {
+            return "Check your connection and try again."
+        }
+        let raw = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+        return raw.isEmpty ? "Yoga cloud data could not be deleted. Please try again." : raw
     }
 
     /// Inserts/refreshes the current user into the list and re-sorts by scope.
@@ -145,18 +222,5 @@ final class FirebaseManager {
             }
         }
         return Array(sorted.prefix(limit))
-    }
-
-    /// Believable mock competitors used when Firebase isn't configured.
-    private static func sampleLeaderboard() -> [LeaderboardEntry] {
-        [
-            LeaderboardEntry(id: "s1", name: "Maya",    minutes: 920, streak: 41, xp: 9300, level: 10),
-            LeaderboardEntry(id: "s2", name: "Leo",     minutes: 760, streak: 22, xp: 7600, level: 9),
-            LeaderboardEntry(id: "s3", name: "Aisha",   minutes: 540, streak: 30, xp: 5400, level: 8),
-            LeaderboardEntry(id: "s4", name: "Daniel",  minutes: 410, streak: 12, xp: 4100, level: 7),
-            LeaderboardEntry(id: "s5", name: "Sofia",   minutes: 305, streak: 18, xp: 3050, level: 6),
-            LeaderboardEntry(id: "s6", name: "Noah",    minutes: 220, streak: 7,  xp: 2200, level: 5),
-            LeaderboardEntry(id: "s7", name: "Emma",    minutes: 140, streak: 4,  xp: 1400, level: 4)
-        ]
     }
 }

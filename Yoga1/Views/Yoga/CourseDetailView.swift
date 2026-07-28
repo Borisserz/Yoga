@@ -58,11 +58,11 @@ struct CourseDetailView: View {
                         }
                         
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(course.title)
+                            Text(localizedTitle(for: course))
                                 .font(.system(.title, design: .rounded).bold())
                                 .foregroundStyle(.white)
                             
-                            Text(course.desc)
+                            Text(localizedDesc(for: course))
                                 .font(.subheadline)
                                 .foregroundStyle(.white.opacity(0.7))
                                 .lineSpacing(4)
@@ -95,7 +95,7 @@ struct CourseDetailView: View {
                             }
                             
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("COMPLETED")
+                                Text(L("course.status.completed"))
                                     .font(.system(size: 8, weight: .bold))
                                     .foregroundStyle(.white.opacity(0.4))
                                 Text("\(completed) of \(total) Days")
@@ -162,12 +162,23 @@ struct CourseDetailView: View {
         return false
     }
 
+    private func localizedTitle(for course: YogaCourse) -> String {
+        L(course.title)
+    }
+
+    private func localizedDesc(for course: YogaCourse) -> String {
+        if course.desc == "course.adaptive.desc" {
+            return L(course.desc, course.days.count)
+        }
+        return L(course.desc)
+    }
+
     private func paletteFor(_ course: YogaCourse) -> [Color] {
-        if course.title.contains("Flexibility") {
+        if course.title.contains("flexibility") || course.title.contains("Flexibility") {
             return [.orange, .pink]
-        } else if course.title.contains("Strength") {
+        } else if course.title.contains("strength") || course.title.contains("Strength") {
             return [.red, .purple]
-        } else if course.title.contains("Calm") {
+        } else if course.title.contains("calm") || course.title.contains("Calm") {
             return [.indigo, .cyan]
         } else {
             return [.mint, .teal]
@@ -175,11 +186,11 @@ struct CourseDetailView: View {
     }
 
     private func iconFor(_ course: YogaCourse) -> String {
-        if course.title.contains("Flexibility") {
+        if course.title.contains("flexibility") || course.title.contains("Flexibility") {
             return "figure.stretch"
-        } else if course.title.contains("Strength") {
+        } else if course.title.contains("strength") || course.title.contains("Strength") {
             return "bolt.heart.fill"
-        } else if course.title.contains("Calm") {
+        } else if course.title.contains("calm") || course.title.contains("Calm") {
             return "heart.fill"
         } else {
             return "sparkles"

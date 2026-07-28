@@ -1,11 +1,17 @@
 internal import SwiftUI
 import Combine
 
+/// Guided relaxation space. Time is only logged when the user stays ≥ 1 minute.
 struct AmbientSceneView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(AppState.self) private var app
     @State private var breatheIn = false
     @State private var phaseText = L("phase.inhale")
     @State private var drift = false
+    @State private var appearedAt = Date()
+    @State private var didLogSession = false
+    @State private var startedAmbientHere = false
 
     // Timer to update the guiding text phase every 4 seconds
     private let timer = Timer.publish(every: 4.0, on: .main, in: .common).autoconnect()
@@ -33,9 +39,10 @@ struct AmbientSceneView: View {
                     .blur(radius: 12)
             }
             .ignoresSafeArea()
+            .animation(reduceMotion ? nil : .easeInOut(duration: 4.0).repeatForever(autoreverses: true), value: breatheIn)
 
-            // Drifting ambient cosmic dust
-            ForEach(0..<25, id: \.self) { i in
+            // Drifting ambient cosmic dust (static / fewer when Reduce Motion is on)
+            ForEach(0..<(reduceMotion ? 8 : 25), id: \.self) { i in
                 Circle()
                     .fill(Color.white.opacity(0.08))
                     .frame(width: CGFloat((i % 5) + 3) * 3)
@@ -45,8 +52,10 @@ struct AmbientSceneView: View {
                     )
                     .blur(radius: 1.0)
                     .animation(
-                        .easeInOut(duration: Double((i % 5) + 8))
-                        .repeatForever(autoreverses: true),
+                        reduceMotion
+                        ? nil
+                        : .easeInOut(duration: Double((i % 5) + 8))
+                            .repeatForever(autoreverses: true),
                         value: drift
                     )
             }
@@ -60,15 +69,16 @@ struct AmbientSceneView: View {
                 .frame(width: 210)
                 .scaleEffect(breatheIn ? 1.12 : 0.88)
                 .rotationEffect(.degrees(breatheIn ? 90 : -90))
+                .animation(reduceMotion ? nil : .easeInOut(duration: 4.0).repeatForever(autoreverses: true), value: breatheIn)
 
             VStack(spacing: 40) {
                 // Header details
                 VStack(spacing: 8) {
-                    Text("Ambient Yoga Realm")
+                    Text("Relaxation Space")
                         .font(.system(.largeTitle, design: .rounded).bold())
                         .foregroundStyle(.white)
                     
-                    Text("Follow the light to guide your breath")
+                    Text("Follow the light. Stay a minute or more to log mindful time.")
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.6))
                         .multilineTextAlignment(.center)
@@ -82,7 +92,7 @@ struct AmbientSceneView: View {
                     Text(phaseText)
                         .font(.system(size: 26, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
-                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
                         .id(phaseText)
                     
                     Text(phaseText == L("phase.inhale") ? "Inhale as the light expands" : "Exhale as the light contracts")
@@ -95,9 +105,9 @@ struct AmbientSceneView: View {
                 // Close Button
                 Button {
                     HapticsManager.shared.playLightImpact()
-                    dismiss()
+                    logIfMeaningfulThenDismiss()
                 } label: {
-                    Text("Close Realm")
+                    Text("Leave Space")
                         .font(.headline.bold())
                         .foregroundStyle(.black)
                         .padding(.horizontal, 36)
@@ -111,24 +121,59 @@ struct AmbientSceneView: View {
             .padding()
         }
         .onAppear {
-            drift = true
-            // Match standard 4s inhale, 4s exhale cycle
-            withAnimation(.easeInOut(duration: 4.0).repeatForever(autoreverses: true)) {
-                breatheIn = true
+            appearedAt = Date()
+            didLogSession = false
+            if !AudioManager.shared.isPlaying {
+                startedAmbientHere = AudioManager.shared.playAmbient()
             }
-        }
-        .onReceive(timer) { _ in
-            withAnimation(.easeInOut(duration: 0.5)) {
-                if phaseText == L("phase.inhale") {
-                    phaseText = L("phase.exhale")
-                } else {
-                    phaseText = L("phase.inhale")
+            if reduceMotion {
+                // Static mid-breath visual; phase text still advances for guidance.
+                breatheIn = true
+                drift = false
+            } else {
+                drift = true
+                withAnimation(.easeInOut(duration: 4.0).repeatForever(autoreverses: true)) {
+                    breatheIn = true
                 }
             }
         }
+        .onDisappear {
+            if startedAmbientHere {
+                AudioManager.shared.stop()
+                startedAmbientHere = false
+            }
+            // Swipe-to-dismiss / system dismiss — still log if meaningful.
+            logIfMeaningful()
+        }
+        .onReceive(timer) { _ in
+            let next = phaseText == L("phase.inhale") ? L("phase.exhale") : L("phase.inhale")
+            if reduceMotion {
+                phaseText = next
+            } else {
+                withAnimation(.easeInOut(duration: 0.5)) {
+                    phaseText = next
+                }
+            }
+        }
+        .accessibilityLabel("Ambient relaxation breathing guide")
+    }
+
+    private func logIfMeaningfulThenDismiss() {
+        logIfMeaningful()
+        dismiss()
+    }
+
+    private func logIfMeaningful() {
+        guard !didLogSession else { return }
+        let elapsed = Date().timeIntervalSince(appearedAt)
+        guard elapsed >= 60 else { return }
+        didLogSession = true
+        let minutes = max(1, Int((elapsed / 60.0).rounded(.down)))
+        app.completeSession(minutes: minutes, poseKey: "ambient_relax")
     }
 }
 
 #Preview {
     AmbientSceneView()
+        .environment(AppState())
 }
