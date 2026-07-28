@@ -31,3 +31,7 @@ GoogleService-Info.plist
 # Misc
 *.log
 *.tmp
+
+# Local build / agent caches
+.xcodebuild-yoga/
+.codebase-memory/
