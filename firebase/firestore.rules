@@ -1,28 +1,16 @@
 rules_version = '2';
 
 // =====================================================
-// MERGED Firestore rules for shared project
-// serzhanovich-ecosystem-ce700
-//
-// Sources (local sister copies, 2026-07-28):
-//   - WorkoutTracker-repo/firestore.rules
-//   - FoodTracker/firestore.rules
-//   - rpg-fitness/firestore.rules  (most complete: Workout+Food+RPG)
-//   - Stepper/docs/firestore.rules (users/{uid} owner-only; SUPERSEDED by
-//     RPG's broader users/{uid} read/write — do not re-apply Stepper-only
-//     deny of cross-user profile reads or RPG breaks)
-//
-// WARNING: Live deployed rules were NOT successfully fetched before writing
-// this file. Do NOT firebase deploy --only firestore:rules until live rules
-// are diffed against this merge. Prefer console-add of YOGA block only.
+// Firestore security rules for WorkoutTracker, FoodTracker & RPG Fitness
 // =====================================================
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // =====================================================
-    // WORKOUT TRACKER
+    // WORKOUT TRACKER RULES (Do not touch)
     // =====================================================
 
+    // === Curated content (read-only) ===
     match /legendary_routines/{routineId} {
       allow read: if true;
       allow write: if false;
@@ -32,11 +20,15 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // === User-generated shared workouts ===
     match /shared_workouts/{workoutId} {
+      // Read: only approved workouts, OR your own doc (any status)
       allow read: if (resource.data.status == "approved")
                   || (request.auth != null
                       && resource.data.creatorUid == request.auth.uid);
 
+      // Create: must be authed; creatorUid must equal own UID;
+      // must start as pending with zero reports; size limits on text.
       allow create: if request.auth != null
                     && request.resource.data.creatorUid == request.auth.uid
                     && request.resource.data.status == "pending"
@@ -48,12 +40,15 @@ service cloud.firestore {
                         || (request.resource.data.description is string
                             && request.resource.data.description.size() <= 2000));
 
+      // Update: server-only (no client updates — moderation function uses admin)
       allow update: if false;
 
+      // Delete: only owner can delete their own document
       allow delete: if request.auth != null
                     && resource.data.creatorUid == request.auth.uid;
     }
 
+    // === Reports ===
     match /reports/{reportId} {
       allow create: if request.auth != null
                     && request.resource.data.reporterUid == request.auth.uid
@@ -66,15 +61,16 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
-    // More-specific than users/{userId} below (Workout / Food block list).
+    // === Per-user blocked list ===
     match /users/{userId}/blocked/{blockedUid} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
     // =====================================================
-    // FOOD TRACKER
+    // FOOD TRACKER RULES
     // =====================================================
 
+    // === Curated content (read-only for clients, managed by admin) ===
     match /premium_recipes/{recipeId} {
       allow read: if true;
       allow write: if false;
@@ -92,12 +88,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // === Custom Barcodes (Shared Crowdsourced DB) ===
     match /custom_barcodes/{barcode} {
       allow read: if true;
       allow create: if request.auth != null;
       allow update, delete: if false;
     }
 
+    // === Global Community Foods (AI & Manual) ===
     match /global_community_foods/{foodId} {
       allow read: if true;
       allow create, update: if request.auth != null;
@@ -105,45 +103,61 @@ service cloud.firestore {
     }
 
     // =====================================================
-    // RPG FITNESS (+ shared users tree used by Stepper workouts subcoll)
+    // RPG FITNESS RULES
     // =====================================================
-
+    
+    // Users Collection (and all its subcollections like notifications)
     match /users/{userId} {
+      // Anyone logged in can read user profiles
       allow read: if request.auth != null;
+      // Users can only write to their own document
       allow write: if request.auth != null && request.auth.uid == userId;
-
+      
+      // Notifications subcollection: any authenticated user can CREATE a notification
+      // for any other user (needed for friend requests, duel invites, team invites)
       match /notifications/{notifId} {
         allow read, delete: if request.auth != null && request.auth.uid == userId;
         allow create, update: if request.auth != null;
       }
-
+      
+      // All other subcollections: owner only
       match /{subcollection}/{document=**} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
     }
-
+    
+    // Clans Collection
     match /clans/{clanId} {
+      // Anyone can read clans
       allow read: if request.auth != null;
+      // Allow writes so users can increment clan totalReps
       allow write: if request.auth != null;
     }
-
+    
+    // World Bosses Collection (client sometimes writes local fallback)
     match /world_bosses/{bossId} {
+      // Anyone can read and update the active world boss
       allow read, write: if request.auth != null;
     }
-
+    
+    // Battles Collection
     match /battles/{battleId} {
+      // Allow players to read and write battles they are part of
+      // (For simplicity, allowing authenticated users for now)
       allow read, write: if request.auth != null;
     }
-
+    
+    // Matchmaking Collection
     match /matchmaking/{ticketId} {
+      // Anyone can read tickets
       allow read: if request.auth != null;
       allow create, update, delete: if request.auth != null;
     }
 
-    // =====================================================
-    // YOGA (namespaced — do not share users/{uid} for Yoga stats)
-    // =====================================================
 
+    // =====================================================
+    // YOGA (client collections; CF yogaDeleteUserData uses Admin SDK)
+    // =====================================================
     match /yoga_users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
@@ -154,9 +168,7 @@ service cloud.firestore {
                                     && request.auth.uid == entryId;
     }
 
-    // =====================================================
-    // Default deny
-    // =====================================================
+    // === Default deny for everything else ===
     match /{document=**} {
       allow read, write: if false;
     }
