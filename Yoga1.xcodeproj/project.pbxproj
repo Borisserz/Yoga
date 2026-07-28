@@ -14,6 +14,7 @@
 		ACA9A3372FE54959007056F9 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3362FE54959007056F9 /* FirebaseCrashlytics */; };
 		ACA9A3392FE54959007056F9 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3382FE54959007056F9 /* FirebaseFirestore */; };
 		ACA9A33B2FE54959007056F9 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A33A2FE54959007056F9 /* FirebaseFunctions */; };
+		B1RC01A2FE54959007056F9 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = B1RC01A1FE54959007056F9 /* FirebaseRemoteConfig */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,6 +76,7 @@
 				ACA9A3392FE54959007056F9 /* FirebaseFirestore in Frameworks */,
 				ACA9A3372FE54959007056F9 /* FirebaseCrashlytics in Frameworks */,
 				ACA9A33B2FE54959007056F9 /* FirebaseFunctions in Frameworks */,
+				B1RC01A2FE54959007056F9 /* FirebaseRemoteConfig in Frameworks */,
 				ACA9A32F2FE54959007056F9 /* FirebaseAnalyticsCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -141,6 +143,7 @@
 				9354D00D2F9AAB6600A36255 /* Sources */,
 				9354D00E2F9AAB6600A36255 /* Frameworks */,
 				9354D00F2F9AAB6600A36255 /* Resources */,
+				C1CRASHRUNFE54959007056F9 /* Upload Crashlytics dSYM */,
 			);
 			buildRules = (
 			);
@@ -158,6 +161,7 @@
 				ACA9A3362FE54959007056F9 /* FirebaseCrashlytics */,
 				ACA9A3382FE54959007056F9 /* FirebaseFirestore */,
 				ACA9A33A2FE54959007056F9 /* FirebaseFunctions */,
+				B1RC01A1FE54959007056F9 /* FirebaseRemoteConfig */,
 			);
 			productName = Yoga1;
 			productReference = 9354D0112F9AAB6600A36255 /* Yoga1.app */;
@@ -233,6 +237,34 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		C1CRASHRUNFE54959007056F9 /* Upload Crashlytics dSYM */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+			);
+			name = "Upload Crashlytics dSYM";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Firebase Crashlytics dSYM upload (SPM)\nif [ \"${CONFIGURATION}\" = \"Debug\" ]; then\n  echo \"Skipping Crashlytics upload for Debug\"\n  exit 0\nfi\nSCRIPT=\"\${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nif [ -x \"$SCRIPT\" ]; then\n  \"$SCRIPT\"\nelse\n  echo \"warning: Crashlytics run script not found at $SCRIPT — upload dSYMs manually from Organizer if needed.\"\nfi\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXResourcesBuildPhase section */
 		9354D00F2F9AAB6600A36255 /* Resources */ = {
@@ -651,6 +683,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = ACA9A32B2FE54959007056F9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFunctions;
+		};
+		B1RC01A1FE54959007056F9 /* FirebaseRemoteConfig */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = ACA9A32B2FE54959007056F9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseRemoteConfig;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -15,7 +15,7 @@ struct SessionStudioView: View {
     var filteredPoses: [YogaPose] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return YogaLibrary.poses.filter { pose in
-            guard pose.level <= selectedLevel else { return false }
+            guard pose.level == selectedLevel else { return false }
             if let category = selectedCategory, pose.category != category { return false }
             guard !query.isEmpty else { return true }
             return pose.name.lowercased().contains(query)
@@ -155,8 +155,8 @@ struct SessionStudioView: View {
         .fullScreenCover(item: $activeCameraPose) { pose in
             AICameraSessionView(poseKey: pose.key)
         }
-        .navigationDestination(item: $navigatingPose) { pose in
-            PoseDetailView(pose: pose)
+        .fullScreenCover(item: $navigatingPose) { pose in
+            StandardPosePracticeView(pose: pose)
         }
     }
 }

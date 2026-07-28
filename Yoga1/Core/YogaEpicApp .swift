@@ -18,6 +18,7 @@ struct YogaEpicApp: App {
 
     @State private var app: AppState
     @State private var authManager: AuthManager
+    @State private var versionManager = VersionManager.shared
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -26,35 +27,58 @@ struct YogaEpicApp: App {
         if FirebaseApp.app() == nil {
             FirebaseApp.configure()
         }
+        CrashlyticsBootstrap.configure()
         #endif
-        
+
         _app = State(wrappedValue: AppState())
         _authManager = State(wrappedValue: AuthManager())
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environment(app)
-                .environment(authManager)
-                .preferredColorScheme(.dark)
-                .onAppear {
-                    if !app.hasCompletedOnboarding {
-                        authManager.signInAnonymously()
-                    }
-                    app.refreshReminders()
+            Group {
+                if versionManager.updateRequirement == .hardUpdate {
+                    ForceUpdateView()
+                } else {
+                    ContentView()
+                        .environment(app)
+                        .environment(authManager)
+                        .preferredColorScheme(.dark)
+                        .alert(L("update.soft.title"), isPresented: Binding(
+                            get: {
+                                versionManager.updateRequirement == .softUpdate
+                                    && !versionManager.hasDismissedSoftUpdate
+                            },
+                            set: { if !$0 { versionManager.hasDismissedSoftUpdate = true } }
+                        )) {
+                            Button("Update Now") { versionManager.openAppStore() }
+                            Button("Later", role: .cancel) {
+                                versionManager.hasDismissedSoftUpdate = true
+                            }
+                        } message: {
+                            Text(L("update.soft.body"))
+                        }
+                        .onAppear {
+                            if !app.hasCompletedOnboarding {
+                                authManager.signInAnonymously()
+                            }
+                            app.refreshReminders()
+                        }
+                        .onChange(of: authManager.currentUserId) { _, newValue in
+                            app.currentUserId = newValue
+                            AnalyticsManager.shared.setUser(id: newValue)
+                        }
+                        .onChange(of: scenePhase) { _, newPhase in
+                            if newPhase == .active {
+                                app.refreshReminders()
+                                Task { await versionManager.checkForUpdates() }
+                            }
+                        }
                 }
-                .onChange(of: authManager.currentUserId) { _, newValue in
-                    app.currentUserId = newValue
-                    AnalyticsManager.shared.setUser(id: newValue)
-                }
-                .onChange(of: scenePhase) { oldPhase, newPhase in
-                    // Recompute smart reminders whenever the app becomes active so
-                    // the streak nudge clears once the user has practised today.
-                    if newPhase == .active {
-                        app.refreshReminders()
-                    }
-                }
+            }
+            .task {
+                await versionManager.checkForUpdates()
+            }
         }
         .modelContainer(for: [YogaCourse.self, CourseDay.self])
     }

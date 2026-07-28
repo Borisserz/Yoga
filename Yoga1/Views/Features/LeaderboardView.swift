@@ -380,9 +380,9 @@ private struct LeaderboardRow: View {
         case .minutes:
             return L("metric.minutes", entry.minutes)
         case .streak:
-            return "\(entry.streak) 🔥"
+            return L("metric.streak", entry.streak)
         case .xp:
-            return "\(entry.xp) XP"
+            return L("metric.xp", entry.xp)
         }
     }
 
