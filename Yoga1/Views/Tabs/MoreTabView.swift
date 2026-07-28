@@ -23,11 +23,7 @@ struct MoreTabView: View {
     @State private var resetOutcome: YogaCloudDeletionResult = .unavailable
     @State private var isResetting = false
 
-    /// Temporary live hub URLs (HTTP 200). Yoga drafts are ready in `docs/legal/`
-    /// (`Privacy Policy - Yoga.html`, `Support - Yoga.html`). Switch after publish:
-    ///   https://borisserz.github.io/workouttracker-privacy/Privacy%20Policy%20-%20Yoga.html
-    ///   https://borisserz.github.io/workouttracker-privacy/Support%20-%20Yoga.html
-    /// Do not point the app at unpublished Yoga URLs (App Review Guideline 2.1).
+    /// Live Yoga legal pages on the shared GitHub Pages hub (HTTP 200).
     private static let supportURL = URL(string: "https://borisserz.github.io/workouttracker-privacy/Support%20-%20Yoga.html")!
     private static let privacyPolicyURL = URL(string: "https://borisserz.github.io/workouttracker-privacy/Privacy%20Policy%20-%20Yoga.html")!
     init() {}
