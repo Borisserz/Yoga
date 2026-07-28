@@ -10,14 +10,12 @@ struct AIPoseAnalysisData: Hashable {
 
 enum YogaPoseAIContent {
     static func getAnalysis(for key: String) -> AIPoseAnalysisData {
-        let language = Locale.current.language.languageCode?.identifier ?? "en"
-        let isRussian = (language == "ru")
-        
-        if isRussian {
+        // Content dictionaries stay bilingual for now; English is the default/fallback.
+        // UI chrome titles are localized via String Catalog in AIPoseGuideView.
+        if Locale.current.language.languageCode?.identifier == "ru" {
             return ruData[key] ?? defaultRu(key)
-        } else {
-            return enData[key] ?? defaultEn(key)
         }
+        return enData[key] ?? defaultEn(key)
     }
     
     private static func defaultEn(_ key: String) -> AIPoseAnalysisData {
@@ -64,14 +62,14 @@ enum YogaPoseAIContent {
         ),
         "cobra": AIPoseAnalysisData(
             technique: "Lie prone with tops of feet flat. Place hands under shoulders, elbows tucked close to your ribs. Inhale, press into your hands, and lift your chest off the floor, keeping your lower body engaged and shoulders relaxed down.",
-            pros: ["Strengthens the spine and back muscles", "Opens lungs and chest", "Stimulates abdominal organs"],
+            pros: ["Strengthens the spine and back muscles", "Opens lungs and chest", "Gently engages the front body"],
             cons: ["Carpal tunnel syndrome", "Pregnancy", "Recent abdominal surgery"],
             targetedMuscles: ["Lower Back", "Shoulders", "Triceps", "Abs"],
             aiTip: "Use your back strength to lift rather than pushing up solely with your arms. Keep neck long."
         ),
         "corpse": AIPoseAnalysisData(
             technique: "Lie flat on your back, legs extended and slightly apart, feet splayed out. Arms rest alongside your body, palms facing up. Close your eyes, slow your breathing, and systematically release all muscle tension.",
-            pros: ["Deeply calms the central nervous system", "Lowers blood pressure and heart rate", "Reduces anxiety, headache, and fatigue"],
+            pros: ["Deeply calms the body and mind", "May support a slower, more relaxed feel", "Can ease tension, restlessness, and fatigue"],
             cons: ["Severe back discomfort (use a bolster under knees)"],
             targetedMuscles: ["Whole Body (Relaxation)"],
             aiTip: "Let your body feel heavy, as if sinking into the earth, and clear your mind of all active thoughts."
@@ -79,7 +77,7 @@ enum YogaPoseAIContent {
         "downward_dog": AIPoseAnalysisData(
             technique: "Start on all fours, tuck your toes, and lift your hips up and back, forming an inverted 'V'. Press firmly through your knuckles, extend your spine, and reach your heels down while pulling your belly in.",
             pros: ["Builds strength in arms, shoulders, and wrists", "Stretches calves, hamstrings, and shoulders", "Energizes the whole body"],
-            cons: ["Carpal tunnel syndrome", "High blood pressure", "Late-term pregnancy"],
+            cons: ["Carpal tunnel syndrome", "High blood pressure (use caution; this is not medical advice)", "Late-term pregnancy"],
             targetedMuscles: ["Hamstrings", "Calves", "Deltoids", "Triceps"],
             aiTip: "Prioritize a straight spine over straight legs; bend your knees if your lower back rounds."
         ),
@@ -127,14 +125,14 @@ enum YogaPoseAIContent {
         ),
         "seated_forward_bend": AIPoseAnalysisData(
             technique: "Sit tall with legs straight in front. Inhale, reach up. Exhale, hinge at your hips and fold forward. Hold your feet, ankles, or shins, keeping your spine long and shoulders relaxed.",
-            pros: ["Stretches the entire back body and hamstrings", "Calms the mind and relieves mild anxiety", "Stimulates digestion and kidney function"],
+            pros: ["Stretches the entire back body and hamstrings", "Calms the mind and relieves mild anxiety", "May support a settled, easier belly feel"],
             cons: ["Asthma", "Herniated disc in the spine"],
             targetedMuscles: ["Hamstrings", "Calves", "Spine Erectors"],
             aiTip: "Focus on drawing your chest toward your toes rather than your forehead toward your knees."
         ),
         "seated_twist": AIPoseAnalysisData(
             technique: "Sit with legs extended. Bend the right knee and place the foot outside the left thigh. Inhale, lift your spine. Exhale, wrap your left arm around your right knee and place right hand behind you, twisting gently.",
-            pros: ["Increases spinal flexibility and mobility", "Stretches outer hips and glutes", "Stimulates digestion and inner organs"],
+            pros: ["Increases spinal flexibility and mobility", "Stretches outer hips and glutes", "May leave the midsection feeling lighter"],
             cons: ["Severe back or spine injury"],
             targetedMuscles: ["Obliques", "Gluteus Medius", "Spine Rotators"],
             aiTip: "Lengthen your spine upward on each inhale, and gently deepen the twist on each exhale."
@@ -148,7 +146,7 @@ enum YogaPoseAIContent {
         ),
         "utkatasana": AIPoseAnalysisData(
             technique: "Stand tall. Inhale and reach your arms up. Exhale, bend your knees, and lower your hips as if sitting back into an invisible chair. Keep your weight in your heels and lift your torso.",
-            pros: ["Strengthens calves, ankles, thighs, and spine", "Stretches shoulders and chest", "Stimulates abdominal organs and diaphragm"],
+            pros: ["Strengthens calves, ankles, thighs, and spine", "Stretches shoulders and chest", "Gently opens the front body and breath"],
             cons: ["Chronic knee pain", "Insomnia / headaches"],
             targetedMuscles: ["Quadriceps", "Glutes", "Ankles", "Erectors"],
             aiTip: "Keep your lower belly drawn in to protect the lower back and prevent excessive arching."
@@ -207,14 +205,14 @@ enum YogaPoseAIContent {
         ),
         "cobra": AIPoseAnalysisData(
             technique: "Лягте на живот, прижмите подножия стоп к полу. Поместите ладони под плечи, прижав локти к ребрам. На вдохе оттолкнитесь руками и поднимите грудь, расслабляя плечи вниз.",
-            pros: ["Укрепляет позвоночник и мышцы спины", "Раскрывает легкие и грудной отдел", "Стимулирует органы брюшной полости"],
+            pros: ["Укрепляет позвоночник и мышцы спины", "Раскрывает легкие и грудной отдел", "Мягко включает мышцы передней линии тела"],
             cons: ["Синдром запястного канала", "Беременность", "Недавние операции на брюшной полости"],
             targetedMuscles: ["Поясница", "Плечи", "Трицепсы", "Пресс"],
             aiTip: "Поднимайте тело за счет мышц спины, а не только толкаясь руками. Держите шею вытянутой."
         ),
         "corpse": AIPoseAnalysisData(
             technique: "Лягте на спину, выпрямите ноги и слегка разведите их, носки смотрят наружу. Руки лежат вдоль тела ладонями вверх. Закройте глаза, дышите медленно и полностью расслабьте все мышцы.",
-            pros: ["Глубоко успокаивает центральную нервную систему", "Снижает артериальное давление и пульс", "Уменьшает тревожность, головную боль и усталость"],
+            pros: ["Глубоко успокаивает тело и ум", "Может помочь почувствовать спокойствие и расслабление", "Может снизить напряжение, беспокойство и усталость"],
             cons: ["Сильный дискомфорт в пояснице (положите валик под колени)"],
             targetedMuscles: ["Все тело (релаксация)"],
             aiTip: "Почувствуйте тяжесть в теле, словно оно погружается в землю, и освободите ум от любых мыслей."
@@ -222,7 +220,7 @@ enum YogaPoseAIContent {
         "downward_dog": AIPoseAnalysisData(
             technique: "Встаньте на четвереньки, подверните пальцы ног и поднимите таз вверх и назад, принимая форму перевернутой буквы 'V'. Толкайтесь ладонями, вытягивая спину и стремясь пятками к полу.",
             pros: ["Укрепляет руки, плечи и запястья", "Растягивает икры, заднюю поверхность бедра и плечи", "Наполняет все тело энергией"],
-            cons: ["Синдром запястного канала", "Высокое кровяное давление", "Поздние сроки беременности"],
+            cons: ["Синдром запястного канала", "Высокое кровяное давление (осторожно; это не медсовет)", "Поздние сроки беременности"],
             targetedMuscles: ["Заднее бедро", "Икры", "Дельты", "Трицепсы"],
             aiTip: "Прямая спина важнее прямых ног. Слегка согните колени, если округляется поясница."
         ),
@@ -270,14 +268,14 @@ enum YogaPoseAIContent {
         ),
         "seated_forward_bend": AIPoseAnalysisData(
             technique: "Сядьте ровно, выпрямив ноги перед собой. На вдохе потянитесь вверх. На выдохе наклонитесь вперед от тазобедренных суставов, захватывая стопы или голени с прямой спиной.",
-            pros: ["Растягивает всю заднюю поверхность тела и подколенные сухожилия", "Успокаивает ум, снимает легкую тревогу", "Стимулирует работу органов пищеварения"],
+            pros: ["Растягивает всю заднюю поверхность тела и подколенные сухожилия", "Успокаивает ум, снимает легкую тревогу", "Может поддержать ощущение лёгкости в животе"],
             cons: ["Астма", "Грыжи межпозвоночных дисков"],
             targetedMuscles: ["Заднее бедро", "Икры", "Разгибатели позвоночника"],
             aiTip: "Стремитесь направить грудную клетку к пальцам ног, а не лоб к коленям, сохраняя спину ровной."
         ),
         "seated_twist": AIPoseAnalysisData(
             technique: "Сядьте прямо. Согните правое колено и поставьте стопу за левое бедро. На вдохе вытяните позвоночник вверх. На выдохе обнимите левой рукой правое колено и скрутитесь вправо.",
-            pros: ["Улучшает гибкость и подвижность позвоночника", "Растягивает внешнюю сторону бедер и ягодицы", "Стимулирует пищеварение и работу печени"],
+            pros: ["Улучшает гибкость и подвижность позвоночника", "Растягивает внешнюю сторону бедер и ягодицы", "Может помочь почувствовать лёгкость после еды"],
             cons: ["Травмы спины или позвоночника в острой фазе"],
             targetedMuscles: ["Косые мышцы живота", "Средняя ягодичная", "Вращатели спины"],
             aiTip: "С каждым вдохом вытягивайтесь макушкой вверх, а с каждым выдохом мягко углубляйте скручивание."
@@ -291,7 +289,7 @@ enum YogaPoseAIContent {
         ),
         "utkatasana": AIPoseAnalysisData(
             technique: "Встаньте прямо. На вдохе поднимите руки вверх. На выдохе согните колени и опустите таз, словно садитесь на невидимый стул. Перенесите вес на пятки.",
-            pros: ["Укрепляет икры, лодыжки, бедра и позвоночник", "Растягивает плечевой пояс и грудь", "Стимулирует работу диафрагмы"],
+            pros: ["Укрепляет икры, лодыжки, бедра и позвоночник", "Растягивает плечевой пояс и грудь", "Мягко раскрывает грудную клетку и дыхание"],
             cons: ["Хронические боли в коленях", "Бессонница или головная боль"],
             targetedMuscles: ["Квадрицепсы", "Ягодицы", "Лодыжки", "Разгибатели спины"],
             aiTip: "Слегка подтягивайте нижнюю часть живота к позвоночнику, чтобы защитить поясницу от избыточного прогиба."
@@ -327,14 +325,10 @@ enum YogaPoseAIContent {
     ]
     
     static func getCategoryAnalysis(for category: PoseCategory) -> AICategoryAnalysisData {
-        let language = Locale.current.language.languageCode?.identifier ?? "en"
-        let isRussian = (language == "ru")
-        
-        if isRussian {
+        if Locale.current.language.languageCode?.identifier == "ru" {
             return ruCategoryData[category] ?? defaultRuCategory()
-        } else {
-            return enCategoryData[category] ?? defaultEnCategory()
         }
+        return enCategoryData[category] ?? defaultEnCategory()
     }
     
     private static func defaultEnCategory() -> AICategoryAnalysisData {
@@ -360,8 +354,8 @@ enum YogaPoseAIContent {
             posesOverview: "Poses (Bridge, Warrior I & II, Boat, Plank, Chair, Crow) are designed to target explosive and static power in your arms, core, and legs."
         ),
         .flexibility: AICategoryAnalysisData(
-            description: "Flexibility practices focus on safely extending joint range of motion, muscle elasticity, and dissolving physical blocks. According to AI tracking, it enhances blood circulation and repairs fascia.",
-            technique: "AI Technique Guidelines: Allow your body to sink and lengthen on slow, complete exhalations. Avoid jerky movements or pushing through sharp pain. Use blocks or straps to maintain a flat back in folds.",
+            description: "Flexibility practices focus on safely extending joint range of motion, muscle elasticity, and releasing physical tension. Many people notice freer movement over time — not a medical treatment.",
+            technique: "Practice tips: Allow your body to sink and lengthen on slow, complete exhalations. Avoid jerky movements or pushing through sharp pain. Use blocks or straps to maintain a flat back in folds.",
             posesOverview: "Poses (Cat-Cow, Cobra, Downward Dog, Seated Forward Fold, Seated Twist, Triangle, Camel, Pigeon) elongate the spine and release compression in the hip joints."
         ),
         .balance: AICategoryAnalysisData(
@@ -370,8 +364,8 @@ enum YogaPoseAIContent {
             posesOverview: "Poses (Mountain, Tree, Crow, Half Moon) refine focus, build stabilizers in your lower body joints, and cultivate mental stillness."
         ),
         .restorative: AICategoryAnalysisData(
-            description: "Restorative yoga triggers the parasympathetic nervous system, shifting the body into a state of 'rest and digest'. AI analysis registers immediate decreases in heart rate variance and stress markers.",
-            technique: "AI Technique Guidelines: Surrender all muscular effort to gravity. Extend your exhalations to be twice as long as your inhalations. Ensure the body is fully warm and comfortable with bolsters.",
+            description: "Restorative yoga invites a quieter nervous-system state often described as 'rest and digest'. Many people notice a calmer breath and lower felt stress — not a medical treatment.",
+            technique: "Practice tips: Surrender muscular effort to gravity. Extend your exhalations to be twice as long as your inhalations. Ensure the body is fully warm and comfortable with bolsters.",
             posesOverview: "Poses (Child's Pose, Savasana) focus on deep relaxation, mental release, and integrating the benefits of the active workout."
         )
     ]
@@ -383,8 +377,8 @@ enum YogaPoseAIContent {
             posesOverview: "Силовые асаны (Мост, Воин I и II, Лодка, Планка, Уткатасана, Бакасана) направлены на развитие взрывной и статической силы рук, кора и ног."
         ),
         .flexibility: AICategoryAnalysisData(
-            description: "Практика на гибкость направлена на безопасное увеличение амплитуды движений в суставах, эластичность мышц и снятие блоков. ИИ отмечает ускорение кровотока и восстановление фасций.",
-            technique: "Рекомендации ИИ по технике: растягивайтесь на медленном выдохе. Никогда не преодолевайте резкую боль. Используйте блоки или ремни для поддержания ровной осанки при глубоких наклонах.",
+            description: "Практика на гибкость направлена на безопасное увеличение амплитуды движений в суставах, эластичность мышц и снятие напряжения. Со временем многие замечают более свободные движения; это не медицинская рекомендация.",
+            technique: "Советы по практике: растягивайтесь на медленном выдохе. Никогда не преодолевайте резкую боль. Используйте блоки или ремни для поддержания ровной осанки при глубоких наклонах.",
             posesOverview: "Асаны на растяжку (Кошка-Корова, Кобра, Собака мордой вниз, Наклон сидя, Скручивание, Треугольник, Прогиб Верблюда, Поза Голубя) вытягивают позвоночник и раскрывают бедра."
         ),
         .balance: AICategoryAnalysisData(
@@ -393,8 +387,8 @@ enum YogaPoseAIContent {
             posesOverview: "Асаны на равновесие (Тадасана, Поза Дерева, Бакасана, Полумесяц) развивают концентрацию внимания и укрепляют опорно-двигательный аппарат."
         ),
         .restorative: AICategoryAnalysisData(
-            description: "Восстановительная йога переводит нервную систему в парасимпатический режим (отдых и пищеварение). ИИ фиксирует снижение кортизола и уровня стресса.",
-            technique: "Рекомендации ИИ по технике: полностью расслабьте все мышцы. Удлиняйте выдохи по сравнению со вдохами. Используйте подушки и пледы, чтобы телу было максимально комфортно и тепло.",
+            description: "Восстановительная йога приглашает к более спокойному состоянию нервной системы — «отдых и пищеварение». Многие замечают более ровное дыхание и меньше напряжения; это не медицинская рекомендация.",
+            technique: "Советы по практике: полностью расслабьте все мышцы. Удлиняйте выдохи по сравнению со вдохами. Используйте подушки и пледы, чтобы телу было максимально комфортно и тепло.",
             posesOverview: "Асаны для отдыха (Поза Ребенка, Шавасана) направлены на глубокую релаксацию, ментальную разгрузку и интеграцию пользы от активной практики."
         )
     ]

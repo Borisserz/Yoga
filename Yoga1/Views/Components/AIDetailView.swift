@@ -8,10 +8,6 @@ struct AIDetailView: View {
     @State private var ringProgress: Double = 0
     @State private var animateBackground = false
     
-    private var isRussian: Bool {
-        Locale.current.language.languageCode?.identifier == "ru"
-    }
-
     private var aiSessions: [SessionRecord] {
         app.sessions.filter { $0.accuracy != nil }
     }
@@ -46,11 +42,11 @@ struct AIDetailView: View {
                     // --- HEADER ---
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(isRussian ? "ДЕТАЛИ ИИ" : "AI TRACKING")
+                            Text("AI TRACKING")
                                 .font(.system(size: 10, weight: .black, design: .rounded))
                                 .foregroundStyle(.mint)
                                 .tracking(1.5)
-                            Text(isRussian ? "Точность Асан" : "Pose Accuracy")
+                            Text("Pose Accuracy")
                                 .font(.system(size: 24, weight: .bold, design: .rounded))
                                 .foregroundStyle(.white)
                         }
@@ -110,14 +106,14 @@ struct AIDetailView: View {
                                         .font(.system(size: 38, weight: .bold, design: .rounded).monospacedDigit())
                                         .foregroundStyle(.white)
                                         .shadow(color: .mint.opacity(0.3), radius: 6)
-                                    Text(isRussian ? "Мин. точность" : "Last Accuracy")
+                                    Text("Last Accuracy")
                                         .font(.system(size: 9, weight: .bold, design: .rounded))
                                         .foregroundStyle(.white.opacity(0.5))
                                 } else {
                                     Image(systemName: "camera.viewfinder")
                                         .font(.system(size: 32))
                                         .foregroundStyle(.white.opacity(0.3))
-                                    Text(isRussian ? "Нет данных" : "No Data")
+                                    Text("No Data")
                                         .font(.system(size: 10, weight: .bold, design: .rounded))
                                         .foregroundStyle(.white.opacity(0.4))
                                 }
@@ -125,7 +121,7 @@ struct AIDetailView: View {
                         }
                         .frame(width: 180, height: 180)
                         
-                        Text(isRussian ? "Качество Асаны с ИИ" : "Pose Accuracy Score")
+                        Text("Pose Accuracy Score")
                             .font(.system(size: 16, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                     }
@@ -134,7 +130,7 @@ struct AIDetailView: View {
                     // --- STATISTICS CARDS ---
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(isRussian ? "ИИ Сессии" : "AI Sessions")
+                            Text("AI Sessions")
                                 .font(.system(size: 11, weight: .bold, design: .rounded))
                                 .foregroundStyle(.white.opacity(0.5))
                             Text("\(aiSessions.count)")
@@ -147,7 +143,7 @@ struct AIDetailView: View {
                         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
                         
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(isRussian ? "Средняя Оценка" : "Average Score")
+                            Text("Average Score")
                                 .font(.system(size: 11, weight: .bold, design: .rounded))
                                 .foregroundStyle(.white.opacity(0.5))
                             Text(averageScore > 0 ? "\(averageScore)%" : "—")
@@ -162,32 +158,32 @@ struct AIDetailView: View {
                     
                     // --- HOW IT WORKS & TIPS ---
                     VStack(alignment: .leading, spacing: 16) {
-                        Text(isRussian ? "Инструкция для калибровки" : "Calibration Guide")
+                        Text("Calibration Guide")
                             .font(.system(size: 16, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                         
                         VStack(alignment: .leading, spacing: 14) {
                             TipRow(icon: "arrow.left.and.right.righttriangle.left.righttriangle.right", color: .mint,
-                                   title: isRussian ? "Расстояние 2 метра" : "2 Meters Distance",
-                                   desc: isRussian ? "Отойдите на 2 метра от камеры, чтобы ваше тело полностью попадало в кадр от головы до ног." : "Place your device 2 meters away. Your entire body from head to toe must be visible to the camera.")
+                                   title: "2 Meters Distance",
+                                   desc: "Place your device 2 meters away. Your entire body from head to toe must be visible to the camera.")
                             
                             Divider().background(Color.white.opacity(0.06))
                             
                             TipRow(icon: "sun.max.fill", color: .yellow,
-                                   title: isRussian ? "Хороший свет" : "Good Lighting",
-                                   desc: isRussian ? "Встаньте лицом к источнику света. Избегайте окон непосредственно позади вас." : "Make sure you face the light source. Avoid having bright windows directly behind you.")
+                                   title: "Good Lighting",
+                                   desc: "Make sure you face the light source. Avoid having bright windows directly behind you.")
                             
                             Divider().background(Color.white.opacity(0.06))
                             
                             TipRow(icon: "tshirt.fill", color: .orange,
-                                   title: isRussian ? "Облегающая одежда" : "Form-Fitting Attire",
-                                   desc: isRussian ? "Наденьте облегающую форму, чтобы искусственный интеллект точно определял ключевые точки и суставы." : "Wear fitting activewear so that key joints can be accurately tracked by the model.")
+                                   title: "Form-Fitting Attire",
+                                   desc: "Wear fitting activewear so that key joints can be accurately tracked by the model.")
                             
                             Divider().background(Color.white.opacity(0.06))
                             
                             TipRow(icon: "person.and.arrow.left.and.right", color: .teal,
-                                   title: isRussian ? "Совпадение контуров" : "Silhouette Match",
-                                   desc: isRussian ? "Старайтесь точно сопоставлять позы с зеленым контуром йога на экране телефона." : "Align your body positions as closely as possible to the green guide overlays on the screen.")
+                                   title: "Silhouette Match",
+                                   desc: "Align your body positions as closely as possible to the green guide overlays on the screen.")
                         }
                     }
                     .padding(20)
@@ -200,7 +196,7 @@ struct AIDetailView: View {
                     // --- RECENT SESSIONS TREND ---
                     if !aiSessions.isEmpty {
                         VStack(alignment: .leading, spacing: 14) {
-                            Text(isRussian ? "История точности" : "Accuracy History")
+                            Text("Accuracy History")
                                 .font(.system(size: 16, weight: .bold, design: .rounded))
                                 .foregroundStyle(.white)
                             
@@ -208,7 +204,7 @@ struct AIDetailView: View {
                                 ForEach(aiSessions.suffix(5).reversed()) { session in
                                     HStack {
                                         VStack(alignment: .leading, spacing: 4) {
-                                            Text(session.poseKey != nil ? YogaLibrary.displayName(forKey: session.poseKey!) : (isRussian ? "Общая сессия" : "General session"))
+                                            Text(session.poseKey != nil ? YogaLibrary.displayName(forKey: session.poseKey!) : L("General session"))
                                                 .font(.system(size: 14, weight: .bold, design: .rounded))
                                                 .foregroundStyle(.white)
                                             
@@ -260,8 +256,8 @@ struct AIDetailView: View {
 private struct TipRow: View {
     let icon: String
     let color: Color
-    let title: String
-    let desc: String
+    let title: LocalizedStringKey
+    let desc: LocalizedStringKey
     
     var body: some View {
         HStack(alignment: .top, spacing: 14) {

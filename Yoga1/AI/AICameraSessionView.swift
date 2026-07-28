@@ -24,6 +24,11 @@ struct AICameraSessionView: View {
 
     private let targetHoldSeconds = 10.0
 
+    private var supportsLiveFormCheck: Bool {
+        algorithm.supportsLiveFormCheck
+    }
+
+
     init(poseKey: String) {
         self.poseKey = poseKey
         self.displayName = YogaLibrary.displayName(forKey: poseKey)
@@ -31,14 +36,21 @@ struct AICameraSessionView: View {
     }
 
     private var liveScore: Int {
-        totalFrames > 0 ? Int(Double(correctFrames) / Double(totalFrames) * 100) : 0
+        guard supportsLiveFormCheck else { return 0 }
+        return totalFrames > 0 ? Int(Double(correctFrames) / Double(totalFrames) * 100) : 0
     }
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            if cameraManager.isAuthorized {
+            // Order mirrors WorkoutTracker AITrackerView: simulator → permission → live.
+            if cameraManager.isSimulator {
+                cameraNotSupportedView
+            } else if cameraManager.authorizationStatus == .denied
+                        || cameraManager.authorizationStatus == .restricted {
+                permissionDeniedView
+            } else if cameraManager.isAuthorized {
                 CameraPreview(session: cameraManager.session)
                     .ignoresSafeArea()
 
@@ -56,7 +68,11 @@ struct AICameraSessionView: View {
                                 .shadow(radius: 4)
                         }
                         Spacer()
-                        ScoreBadge(score: liveScore)
+                        if supportsLiveFormCheck {
+                            ScoreBadge(score: liveScore)
+                        } else {
+                            GuideModeBadge()
+                        }
                     }
                     .padding()
 
@@ -65,9 +81,11 @@ struct AICameraSessionView: View {
                     if finished {
                         SessionReportCard(
                             poseName: displayName,
-                            score: liveScore,
+                            score: supportsLiveFormCheck ? liveScore : nil,
                             holdSeconds: Int(targetHoldSeconds),
-                            xpEarned: 10 + Int(Double(liveScore) / 100.0 * 20)
+                            xpEarned: supportsLiveFormCheck
+                                ? (10 + Int(Double(liveScore) / 100.0 * 20))
+                                : 10
                         ) {
                             dismiss()
                         }
@@ -75,18 +93,6 @@ struct AICameraSessionView: View {
                     } else {
                         coachCard
                     }
-                }
-            } else if cameraManager.authorizationStatus == .denied {
-                VStack(spacing: 16) {
-                    Text("Camera access denied")
-                        .font(.title2)
-                        .foregroundStyle(.white)
-                    Button("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
                 }
             } else {
                 ProgressView("Starting camera…")
@@ -103,21 +109,118 @@ struct AICameraSessionView: View {
         }
     }
 
+    /// Honest purpose copy (WorkoutTracker / FoodTracker pattern: say what the camera does).
+    private var permissionDeniedView: some View {
+        VStack(spacing: 24) {
+            Spacer()
+
+            Image(systemName: "camera.slash.fill")
+                .font(.system(size: 56))
+                .foregroundStyle(.red)
+                .padding()
+                .background(Color.red.opacity(0.12), in: Circle())
+
+            VStack(spacing: 8) {
+                Text("Camera Access Required")
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+
+                Text("Pose practice needs camera access to show your body outline and give form tips when available for this pose. Please enable it in Settings.")
+                .font(.body)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.white.opacity(0.65))
+                .padding(.horizontal, 28)
+            }
+
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            } label: {
+                Text("Open Settings")
+                    .font(.headline)
+                    .foregroundStyle(.black)
+                    .padding(.vertical, 14)
+                    .padding(.horizontal, 28)
+                    .background(Color.mint, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 8)
+
+            Button {
+                dismiss()
+            } label: {
+                Text("Close")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+        }
+        .padding(.horizontal, 24)
+    }
+
+    private var cameraNotSupportedView: some View {
+        VStack(spacing: 24) {
+            Spacer()
+
+            Image(systemName: "laptopcomputer")
+                .font(.system(size: 56))
+                .foregroundStyle(.orange)
+                .padding()
+                .background(Color.orange.opacity(0.12), in: Circle())
+
+            VStack(spacing: 8) {
+                Text("Simulator Not Supported")
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+
+                Text("The iOS Simulator does not support the camera. Run on a physical device for pose camera practice.")
+                .font(.body)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.white.opacity(0.65))
+                .padding(.horizontal, 28)
+            }
+
+            Button {
+                dismiss()
+            } label: {
+                Text("Close")
+                    .font(.headline)
+                    .foregroundStyle(.black)
+                    .padding(.vertical, 14)
+                    .padding(.horizontal, 28)
+                    .background(Color.mint, in: Capsule())
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+        }
+        .padding(.horizontal, 24)
+    }
+
     private var coachCard: some View {
         VStack(spacing: 8) {
             Text(displayName)
                 .font(.headline)
                 .foregroundStyle(.white.opacity(0.8))
 
+            if !supportsLiveFormCheck {
+                Text("Guide practice")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.55))
+            }
+
             Text(feedbackText)
                 .font(.title2.bold())
                 .foregroundStyle(isCorrect ? .mint : .yellow)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(3)
                 .minimumScaleFactor(0.5)
 
             ProgressView(value: min(correctTime / targetHoldSeconds, 1.0))
-                .tint(.mint)
+                .tint(supportsLiveFormCheck ? .mint : .teal)
                 .padding(.horizontal)
         }
         .padding()
@@ -130,36 +233,61 @@ struct AICameraSessionView: View {
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
             Task { @MainActor in
                 guard !finished else { return }
-            let result = algorithm.analyze(joints: cameraManager.joints)
+                let result = algorithm.analyze(joints: cameraManager.joints)
+                let bodyVisible = !cameraManager.joints.isEmpty
 
-            // Only score frames where a body is actually detected.
-            if !cameraManager.joints.isEmpty {
-                totalFrames += 1
-                if result.isCorrect { correctFrames += 1 }
-            }
-
-            if result.feedback != feedbackText {
-                VoiceCoach.shared.speak(result.feedback)
-            } else if result.isCorrect && correctTime == 0.0 {
-                VoiceCoach.shared.speak(result.feedback)
-            }
-
-            withAnimation {
-                feedbackText = result.feedback
-                isCorrect = result.isCorrect
-
-                if isCorrect {
-                    correctTime += 0.5
-                    if correctTime == 0.5 {
-                        HapticsManager.shared.playLightImpact()
+                if supportsLiveFormCheck {
+                    // Only score frames where a body is actually detected.
+                    if bodyVisible {
+                        totalFrames += 1
+                        if result.isCorrect { correctFrames += 1 }
                     }
-                    if correctTime >= targetHoldSeconds {
-                        completeSession()
+
+                    if result.feedback != feedbackText {
+                        VoiceCoach.shared.speak(result.feedback)
+                    } else if result.isCorrect && correctTime == 0.0 {
+                        VoiceCoach.shared.speak(result.feedback)
+                    }
+
+                    withAnimation {
+                        feedbackText = result.feedback
+                        isCorrect = result.isCorrect
+
+                        if isCorrect {
+                            correctTime += 0.5
+                            if correctTime == 0.5 {
+                                HapticsManager.shared.playLightImpact()
+                            }
+                            if correctTime >= targetHoldSeconds {
+                                completeSession()
+                            }
+                        } else {
+                            correctTime = max(0, correctTime - 0.25)
+                        }
                     }
                 } else {
-                    correctTime = max(0, correctTime - 0.25)
+                    // Guide mode: track presence only — never treat as form-correct.
+                    if result.feedback != feedbackText {
+                        VoiceCoach.shared.speak(result.feedback)
+                    }
+
+                    withAnimation {
+                        feedbackText = result.feedback
+                        isCorrect = false
+
+                        if bodyVisible {
+                            correctTime += 0.5
+                            if correctTime == 0.5 {
+                                HapticsManager.shared.playLightImpact()
+                            }
+                            if correctTime >= targetHoldSeconds {
+                                completeSession()
+                            }
+                        } else {
+                            correctTime = max(0, correctTime - 0.25)
+                        }
+                    }
                 }
-            }
             }
         }
     }
@@ -171,7 +299,9 @@ struct AICameraSessionView: View {
         HapticsManager.shared.playSuccess()
         VoiceCoach.shared.speak(L("camera.hold_complete"), force: true)
 
-        let accuracy = totalFrames > 0 ? Double(correctFrames) / Double(totalFrames) : 0
+        let accuracy: Double? = supportsLiveFormCheck
+            ? (totalFrames > 0 ? Double(correctFrames) / Double(totalFrames) : 0)
+            : nil
         app.completeSession(minutes: 1, poseKey: poseKey, accuracy: accuracy)
 
         withAnimation(.spring) { finished = true }
@@ -196,11 +326,25 @@ private struct ScoreBadge: View {
     }
 }
 
+private struct GuideModeBadge: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "book.fill")
+            Text(L("guide.badge"))
+                .font(.headline)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(.ultraThinMaterial, in: Capsule())
+    }
+}
+
 // MARK: - Post-session report
 
 private struct SessionReportCard: View {
     let poseName: String
-    let score: Int
+    let score: Int?
     let holdSeconds: Int
     let xpEarned: Int
     let onDone: () -> Void
@@ -213,11 +357,28 @@ private struct SessionReportCard: View {
                 .font(.headline)
                 .foregroundStyle(.secondary)
 
-            ScoreRing(score: score)
-                .frame(width: 130, height: 130)
+            if let score {
+                ScoreRing(score: score)
+                    .frame(width: 130, height: 130)
+            } else {
+                VStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 48))
+                        .foregroundStyle(.teal)
+                    Text("Guide practice complete")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(height: 130)
+            }
 
             HStack(spacing: 24) {
-                ReportStat(title: "Accuracy", value: L("score.percent", score))
+                if let score {
+                    ReportStat(title: "Accuracy", value: L("score.percent", score))
+                } else {
+                    ReportStat(title: "Mode", value: L("Guide mode"))
+                }
                 ReportStat(title: "Hold time", value: L("%lld s", holdSeconds))
                 ReportStat(title: "XP", value: L("xp.earned", xpEarned))
             }

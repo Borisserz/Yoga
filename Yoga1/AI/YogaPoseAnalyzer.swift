@@ -24,7 +24,13 @@ extension CGPoint {
 
 protocol YogaPoseAlgorithm {
     var targetPoseName: String { get }
+    /// `false` when live joint heuristics are not implemented for this pose.
+    var supportsLiveFormCheck: Bool { get }
     func analyze(joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> (isCorrect: Bool, feedback: String)
+}
+
+extension YogaPoseAlgorithm {
+    var supportsLiveFormCheck: Bool { true }
 }
 
 // MARK: - Tree Pose (Врикшасана)
@@ -673,10 +679,13 @@ struct SeatedForwardBendAlgorithm: YogaPoseAlgorithm {
     }
 }
 
-// MARK: - Generic Algorithm (Fallback)
+// MARK: - Unsupported / Guide-only (no fake form success)
 
+/// Fallback for poses without real joint heuristics.
+/// Never reports `isCorrect` — presence tracking only, honest UX.
 struct GenericPoseAlgorithm: YogaPoseAlgorithm {
     let targetPoseName: String
+    var supportsLiveFormCheck: Bool { false }
     
     init(name: String) {
         self.targetPoseName = name
@@ -686,7 +695,8 @@ struct GenericPoseAlgorithm: YogaPoseAlgorithm {
         if joints.isEmpty {
             return (false, String(localized: "Step into frame"))
         }
-        return (true, String(localized: "Tracking your pose..."))
+        // Never auto-succeed: live form scoring is not implemented for this pose.
+        return (false, String(localized: "Guide mode — form scoring isn’t available for this pose yet"))
     }
 }
 

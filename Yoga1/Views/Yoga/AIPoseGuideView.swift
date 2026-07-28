@@ -10,9 +10,6 @@ struct AIPoseGuideView: View {
     @State private var rotateScanner = false
     @State private var appearAnimation = false
     
-    private var isRussian: Bool {
-        Locale.current.language.languageCode?.identifier == "ru"
-    }
     
     private var aiData: AIPoseAnalysisData {
         YogaPoseAIContent.getAnalysis(for: pose.key)
@@ -47,7 +44,7 @@ struct AIPoseGuideView: View {
                 // --- HEADER SECTION ---
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(isRussian ? "ИНСТРУКЦИЯ ИИ" : "AI ANALYSIS")
+                        Text("POSE GUIDE")
                             .font(.system(size: 9, weight: .black, design: .rounded))
                             .foregroundStyle(LinearGradient(colors: pose.gradient, startPoint: .leading, endPoint: .trailing))
                             .tracking(2.0)
@@ -143,25 +140,23 @@ struct AIPoseGuideView: View {
                     }
                     .frame(height: 120)
                     
-                    // AI active badge
+                    // Decorative guide badge (camera is not running on this screen)
                     HStack(spacing: 4) {
-                        Circle()
-                            .fill(.green)
-                            .frame(width: 5, height: 5)
-                            .scaleEffect(scanAnimation ? 1.3 : 0.9)
-                        Text(isRussian ? "ИИ АКТИВЕН" : "AI SCANNER ACTIVE")
+                        Image(systemName: "book.fill")
+                            .font(.system(size: 7, weight: .bold))
+                        Text(L("guide.badge"))
                             .font(.system(size: 7, weight: .bold, design: .rounded))
-                            .foregroundStyle(.green)
                     }
+                    .foregroundStyle(pose.gradient.first ?? .mint)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(Color.green.opacity(0.08), in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.green.opacity(0.2), lineWidth: 1))
+                    .background((pose.gradient.first ?? .mint).opacity(0.08), in: Capsule())
+                    .overlay(Capsule().strokeBorder((pose.gradient.first ?? .mint).opacity(0.2), lineWidth: 1))
                 }
                 
                 // --- TARGET MUSCLES ---
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(isRussian ? "Целевые зоны" : "Targeted Muscles")
+                    Text("Targeted Muscles")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.6))
                         .padding(.horizontal, 4)
@@ -198,7 +193,7 @@ struct AIPoseGuideView: View {
                             HStack(spacing: 8) {
                                 Image(systemName: "camera.viewfinder")
                                     .font(.system(size: 16, weight: .bold))
-                                Text(isRussian ? "Начать с ИИ-тренером" : "Practice with AI Coach")
+                                Text("Practice with Camera")
                                     .font(.system(size: 15, weight: .bold, design: .rounded))
                             }
                             .foregroundStyle(.black)
@@ -224,7 +219,7 @@ struct AIPoseGuideView: View {
                             HStack(spacing: 8) {
                                 Image(systemName: "play.fill")
                                     .font(.system(size: 14))
-                                Text(isRussian ? "Стандартная практика" : "Start Standard Practice")
+                                Text("Start Standard Practice")
                                     .font(.system(size: 15, weight: .bold, design: .rounded))
                             }
                             .foregroundStyle(.white)
@@ -247,7 +242,7 @@ struct AIPoseGuideView: View {
                         Image(systemName: "list.number")
                             .font(.system(size: 14))
                             .foregroundStyle(pose.gradient.first ?? .mint)
-                        Text(isRussian ? "Инструкция к позе" : "Practice Steps")
+                        Text("Practice Steps")
                             .font(.system(size: 14, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                     }
@@ -283,10 +278,10 @@ struct AIPoseGuideView: View {
                 let categoryData = YogaPoseAIContent.getCategoryAnalysis(for: pose.category)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 6) {
-                        Image(systemName: "sparkles.dialogues")
+                        Image(systemName: "text.book.closed.fill")
                             .font(.system(size: 14))
                             .foregroundStyle(pose.gradient.first ?? .mint)
-                        Text(isRussian ? "Анализ и советы ИИ" : "AI Insights & Tips")
+                        Text("Insights & Tips")
                             .font(.system(size: 14, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                     }
@@ -296,10 +291,10 @@ struct AIPoseGuideView: View {
                         // 1. Technique
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 6) {
-                                Image(systemName: "sparkles")
+                                Image(systemName: "figure.yoga")
                                     .font(.system(size: 13, weight: .bold))
                                     .foregroundStyle(pose.gradient.first ?? .mint)
-                                Text(isRussian ? "Техника ИИ" : "AI Technique")
+                                Text("Technique")
                                     .font(.system(size: 12, weight: .bold, design: .rounded))
                                     .foregroundStyle(.white)
                             }
@@ -327,7 +322,7 @@ struct AIPoseGuideView: View {
                                 Image(systemName: "lightbulb.fill")
                                     .font(.system(size: 13))
                                     .foregroundStyle(.yellow)
-                                Text(isRussian ? "ИИ-Совет" : "AI Pro-Tip")
+                                Text("Pro Tip")
                                     .font(.system(size: 12, weight: .bold, design: .rounded))
                                     .foregroundStyle(.white)
                             }
@@ -355,7 +350,7 @@ struct AIPoseGuideView: View {
                                 Image(systemName: "checkmark.shield.fill")
                                     .font(.system(size: 13))
                                     .foregroundStyle(.mint)
-                                Text(isRussian ? "Плюсы и Риски" : "Benefits & Risks")
+                                Text("Benefits & Risks")
                                     .font(.system(size: 12, weight: .bold, design: .rounded))
                                     .foregroundStyle(.white)
                             }
@@ -411,7 +406,7 @@ struct AIPoseGuideView: View {
                                 Image(systemName: "info.circle.fill")
                                     .font(.system(size: 13))
                                     .foregroundStyle(pose.category.tint)
-                                Text(isRussian ? "Направление: \(pose.category.title)" : "Style: \(pose.category.title)")
+                                Text(L("Style: %@", pose.category.title))
                                     .font(.system(size: 12, weight: .bold, design: .rounded))
                                     .foregroundStyle(.white)
                             }

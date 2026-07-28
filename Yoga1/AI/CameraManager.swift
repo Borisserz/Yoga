@@ -31,6 +31,10 @@ final class CameraManager: ObservableObject {
     }
 
     func checkPermission() {
+        #if targetEnvironment(simulator)
+        isSimulator = true
+        #endif
+
         let status = AVCaptureDevice.authorizationStatus(for: .video)
         authorizationStatus = status
 
@@ -115,7 +119,7 @@ final class CameraManager: ObservableObject {
 
         videoOutput.alwaysDiscardsLateVideoFrames = true
 
-        let cameraQueue = DispatchQueue(label: "com.workouttracker.cameraQueue", qos: .userInitiated)
+        let cameraQueue = DispatchQueue(label: "com.yoga1.cameraQueue", qos: .userInitiated)
         videoOutput.setSampleBufferDelegate(delegate, queue: cameraQueue)
 
         if session.canAddOutput(videoOutput) {
