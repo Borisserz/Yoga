@@ -1,0 +1,164 @@
+rules_version = '2';
+
+// =====================================================
+// MERGED Firestore rules for shared project
+// serzhanovich-ecosystem-ce700
+//
+// Sources (local sister copies, 2026-07-28):
+//   - WorkoutTracker-repo/firestore.rules
+//   - FoodTracker/firestore.rules
+//   - rpg-fitness/firestore.rules  (most complete: Workout+Food+RPG)
+//   - Stepper/docs/firestore.rules (users/{uid} owner-only; SUPERSEDED by
+//     RPG's broader users/{uid} read/write — do not re-apply Stepper-only
+//     deny of cross-user profile reads or RPG breaks)
+//
+// WARNING: Live deployed rules were NOT successfully fetched before writing
+// this file. Do NOT firebase deploy --only firestore:rules until live rules
+// are diffed against this merge. Prefer console-add of YOGA block only.
+// =====================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =====================================================
+    // WORKOUT TRACKER
+    // =====================================================
+
+    match /legendary_routines/{routineId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /explore_programs/{programId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /shared_workouts/{workoutId} {
+      allow read: if (resource.data.status == "approved")
+                  || (request.auth != null
+                      && resource.data.creatorUid == request.auth.uid);
+
+      allow create: if request.auth != null
+                    && request.resource.data.creatorUid == request.auth.uid
+                    && request.resource.data.status == "pending"
+                    && request.resource.data.reportCount == 0
+                    && request.resource.data.title is string
+                    && request.resource.data.title.size() > 0
+                    && request.resource.data.title.size() <= 200
+                    && (!("description" in request.resource.data)
+                        || (request.resource.data.description is string
+                            && request.resource.data.description.size() <= 2000));
+
+      allow update: if false;
+
+      allow delete: if request.auth != null
+                    && resource.data.creatorUid == request.auth.uid;
+    }
+
+    match /reports/{reportId} {
+      allow create: if request.auth != null
+                    && request.resource.data.reporterUid == request.auth.uid
+                    && request.resource.data.workoutId is string
+                    && request.resource.data.reason in
+["spam", "hate", "harassment", "sexual", "violence", "dangerous", "other"]
+                    && (!("details" in request.resource.data)
+                        || (request.resource.data.details is string
+                            && request.resource.data.details.size() <= 500));
+      allow read, update, delete: if false;
+    }
+
+    // More-specific than users/{userId} below (Workout / Food block list).
+    match /users/{userId}/blocked/{blockedUid} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // =====================================================
+    // FOOD TRACKER
+    // =====================================================
+
+    match /premium_recipes/{recipeId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /academy_categories/{categoryId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /diets/{dietId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /fasting_plans/{planId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /custom_barcodes/{barcode} {
+      allow read: if true;
+      allow create: if request.auth != null;
+      allow update, delete: if false;
+    }
+
+    match /global_community_foods/{foodId} {
+      allow read: if true;
+      allow create, update: if request.auth != null;
+      allow delete: if false;
+    }
+
+    // =====================================================
+    // RPG FITNESS (+ shared users tree used by Stepper workouts subcoll)
+    // =====================================================
+
+    match /users/{userId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId;
+
+      match /notifications/{notifId} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null;
+      }
+
+      match /{subcollection}/{document=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    match /clans/{clanId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null;
+    }
+
+    match /world_bosses/{bossId} {
+      allow read, write: if request.auth != null;
+    }
+
+    match /battles/{battleId} {
+      allow read, write: if request.auth != null;
+    }
+
+    match /matchmaking/{ticketId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null;
+    }
+
+    // =====================================================
+    // YOGA (namespaced — do not share users/{uid} for Yoga stats)
+    // =====================================================
+
+    match /yoga_users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /yoga_leaderboard/{entryId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null
+                                    && request.auth.uid == entryId;
+    }
+
+    // =====================================================
+    // Default deny
+    // =====================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
