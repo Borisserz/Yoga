@@ -220,14 +220,32 @@ private struct TodayPlanCard3D: View {
                 }
                 if let breath = plan.breath {
                     HStack(spacing: 12) {
-                        Image(systemName: "wind")
-                            .font(.caption)
+                        Text("\(plan.poses.count + 1)")
+                            .font(.caption.bold().monospacedDigit())
                             .frame(width: 22, height: 22)
                             .background(Color.white.opacity(0.12), in: Circle())
                             .overlay(
                                 Circle()
                                     .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
                             )
+
+                        ZStack {
+                            Circle()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [breath.color.opacity(0.35), breath.color.opacity(0.12)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                                .frame(width: 36, height: 36)
+                            Image(systemName: "wind")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(breath.color)
+                        }
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.15), lineWidth: 1))
+                        .shadow(color: breath.color.opacity(0.3), radius: 4)
+
                         Text(breath.title)
                             .font(.subheadline.weight(.semibold))
                         Spacer()

@@ -53,6 +53,12 @@ final class AppState {
 
     init() {
         load()
+        // UI tests can force the main shell without walking the 10-step onboarding.
+        let args = ProcessInfo.processInfo.arguments
+        let env = ProcessInfo.processInfo.environment
+        if args.contains("-skip-onboarding") || env["UITEST_SKIP_ONBOARDING"] == "1" {
+            hasCompletedOnboarding = true
+        }
     }
 
     // MARK: - Display helpers

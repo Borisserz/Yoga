@@ -186,11 +186,12 @@ struct CourseDetailView: View {
     }
 
     private func iconFor(_ course: YogaCourse) -> String {
-        if course.title.contains("flexibility") || course.title.contains("Flexibility") {
-            return "figure.stretch"
-        } else if course.title.contains("strength") || course.title.contains("Strength") {
+        let key = course.title.lowercased()
+        if key.contains("flexibility") {
+            return "figure.cooldown"
+        } else if key.contains("strength") {
             return "bolt.heart.fill"
-        } else if course.title.contains("calm") || course.title.contains("Calm") {
+        } else if key.contains("calm") {
             return "heart.fill"
         } else {
             return "sparkles"
@@ -223,14 +224,30 @@ private struct DayCard: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            // Day Number Indicator
-            ZStack {
-                Circle()
-                    .fill(isUnlocked ? palette.first?.opacity(0.15) ?? Color.white.opacity(0.04) : Color.white.opacity(0.02))
-                    .frame(width: 38, height: 38)
+            // Day number + pose thumbnail
+            ZStack(alignment: .bottomTrailing) {
+                if let pose = YogaLibrary.poses.first(where: { $0.key == day.poseName }) {
+                    AnimatedPoseView(pose: pose, size: 42)
+                        .opacity(isUnlocked ? 1 : 0.35)
+                        .overlay(
+                            Circle().strokeBorder(Color.white.opacity(isUnlocked ? 0.15 : 0.06), lineWidth: 1)
+                        )
+                } else {
+                    Circle()
+                        .fill(isUnlocked ? palette.first?.opacity(0.15) ?? Color.white.opacity(0.04) : Color.white.opacity(0.02))
+                        .frame(width: 42, height: 42)
+                    Image(systemName: "figure.yoga")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(isUnlocked ? .white.opacity(0.7) : .white.opacity(0.25))
+                }
+
                 Text("\(day.dayNumber)")
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(isUnlocked ? .white : .white.opacity(0.3))
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .foregroundStyle(.black)
+                    .frame(width: 16, height: 16)
+                    .background(palette.first ?? .mint, in: Circle())
+                    .overlay(Circle().strokeBorder(Color.black.opacity(0.35), lineWidth: 1))
+                    .offset(x: 2, y: 2)
             }
             
             VStack(alignment: .leading, spacing: 4) {

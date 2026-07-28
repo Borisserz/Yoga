@@ -16,19 +16,55 @@
 		ACA9A33B2FE54959007056F9 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A33A2FE54959007056F9 /* FirebaseFunctions */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		2A1F4C275F854837B8B625DB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9354D0092F9AAB6600A36255 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9354D0102F9AAB6600A36255;
+			remoteInfo = Yoga1;
+		};
+		34ABCF3C17694645B0EE7928 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9354D0092F9AAB6600A36255 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9354D0102F9AAB6600A36255;
+			remoteInfo = Yoga1;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		67A3B7AD940F408FBD14AD64 /* Yoga1UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Yoga1UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9354D0112F9AAB6600A36255 /* Yoga1.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yoga1.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9D40853FBC774FA7A837D3D4 /* Yoga1Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Yoga1Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		6159C23D82AF46BEB62F7D6F /* Yoga1UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Yoga1UITests;
+			sourceTree = "<group>";
+		};
 		9354D0132F9AAB6600A36255 /* Yoga1 */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Yoga1;
 			sourceTree = "<group>";
 		};
+		96333D762FDF45E7AAE3568F /* Yoga1Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Yoga1Tests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		1A7A8B3944BD4BD1897A3362 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9354D00E2F9AAB6600A36255 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -43,6 +79,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DC56CF917934460684C1FB4E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -50,6 +93,8 @@
 			isa = PBXGroup;
 			children = (
 				9354D0132F9AAB6600A36255 /* Yoga1 */,
+				96333D762FDF45E7AAE3568F /* Yoga1Tests */,
+				6159C23D82AF46BEB62F7D6F /* Yoga1UITests */,
 				9354D0122F9AAB6600A36255 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -58,6 +103,8 @@
 			isa = PBXGroup;
 			children = (
 				9354D0112F9AAB6600A36255 /* Yoga1.app */,
+				9D40853FBC774FA7A837D3D4 /* Yoga1Tests.xctest */,
+				67A3B7AD940F408FBD14AD64 /* Yoga1UITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -65,6 +112,28 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		049D0D9881FF4F28AC335CCF /* Yoga1Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 10125F167A7840F8A5B694A2 /* Build configuration list for PBXNativeTarget "Yoga1Tests" */;
+			buildPhases = (
+				BF2C8B4E3FD54057814E0880 /* Sources */,
+				DC56CF917934460684C1FB4E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5A0F469E4F0A4D27B89BC9DA /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				96333D762FDF45E7AAE3568F /* Yoga1Tests */,
+			);
+			name = Yoga1Tests;
+			packageProductDependencies = (
+			);
+			productName = Yoga1Tests;
+			productReference = 9D40853FBC774FA7A837D3D4 /* Yoga1Tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		9354D0102F9AAB6600A36255 /* Yoga1 */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 9354D01C2F9AAB6700A36255 /* Build configuration list for PBXNativeTarget "Yoga1" */;
@@ -94,6 +163,28 @@
 			productReference = 9354D0112F9AAB6600A36255 /* Yoga1.app */;
 			productType = "com.apple.product-type.application";
 		};
+		BF6BD312D97A436EBD936FA6 /* Yoga1UITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B7EFEEDF060F4A97820FE07A /* Build configuration list for PBXNativeTarget "Yoga1UITests" */;
+			buildPhases = (
+				F3FA4392341B4BA180A1D8FD /* Sources */,
+				1A7A8B3944BD4BD1897A3362 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C8F5444E22D94CC0AFDB1488 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				6159C23D82AF46BEB62F7D6F /* Yoga1UITests */,
+			);
+			name = Yoga1UITests;
+			packageProductDependencies = (
+			);
+			productName = Yoga1UITests;
+			productReference = 67A3B7AD940F408FBD14AD64 /* Yoga1UITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -104,9 +195,17 @@
 				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
+					049D0D9881FF4F28AC335CCF = {
+						CreatedOnToolsVersion = 26.3;
+						TestTargetID = 9354D0102F9AAB6600A36255;
+					};
 					9354D0102F9AAB6600A36255 = {
 						CreatedOnToolsVersion = 26.3;
 						LastSwiftMigration = 2630;
+					};
+					BF6BD312D97A436EBD936FA6 = {
+						CreatedOnToolsVersion = 26.3;
+						TestTargetID = 9354D0102F9AAB6600A36255;
 					};
 				};
 			};
@@ -129,6 +228,8 @@
 			projectRoot = "";
 			targets = (
 				9354D0102F9AAB6600A36255 /* Yoga1 */,
+				049D0D9881FF4F28AC335CCF /* Yoga1Tests */,
+				BF6BD312D97A436EBD936FA6 /* Yoga1UITests */,
 			);
 		};
 /* End PBXProject section */
@@ -151,9 +252,100 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BF2C8B4E3FD54057814E0880 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F3FA4392341B4BA180A1D8FD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		5A0F469E4F0A4D27B89BC9DA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9354D0102F9AAB6600A36255 /* Yoga1 */;
+			targetProxy = 34ABCF3C17694645B0EE7928 /* PBXContainerItemProxy */;
+		};
+		C8F5444E22D94CC0AFDB1488 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9354D0102F9AAB6600A36255 /* Yoga1 */;
+			targetProxy = 2A1F4C275F854837B8B625DB /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		081DCB184CB141DD8A3A6963 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LSCCP92LMG;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.YogaUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Yoga1;
+			};
+			name = Release;
+		};
+		1C20299E0ABE4105B79E5453 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LSCCP92LMG;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.YogaUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Yoga1;
+			};
+			name = Debug;
+		};
+		5FB9EBE220A84BA3B2CEE8B0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LSCCP92LMG;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.YogaTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Yoga1.app/Yoga1";
+			};
+			name = Debug;
+		};
 		9354D01A2F9AAB6700A36255 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -350,9 +542,40 @@
 			};
 			name = Release;
 		};
+		A26E060B276548CAAA8DA0AC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LSCCP92LMG;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.YogaTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Yoga1.app/Yoga1";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		10125F167A7840F8A5B694A2 /* Build configuration list for PBXNativeTarget "Yoga1Tests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5FB9EBE220A84BA3B2CEE8B0 /* Debug */,
+				A26E060B276548CAAA8DA0AC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		9354D00C2F9AAB6600A36255 /* Build configuration list for PBXProject "Yoga1" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -367,6 +590,15 @@
 			buildConfigurations = (
 				9354D01D2F9AAB6700A36255 /* Debug */,
 				9354D01E2F9AAB6700A36255 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B7EFEEDF060F4A97820FE07A /* Build configuration list for PBXNativeTarget "Yoga1UITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1C20299E0ABE4105B79E5453 /* Debug */,
+				081DCB184CB141DD8A3A6963 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

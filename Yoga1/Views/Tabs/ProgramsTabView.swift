@@ -363,11 +363,12 @@ struct ProgramsTabView: View {
     }
 
     private func paletteFor(_ course: YogaCourse) -> [Color] {
-        if course.title.contains("flexibility") {
+        let key = course.title.lowercased()
+        if key.contains("flexibility") {
             return [.orange, .pink]
-        } else if course.title.contains("strength") {
+        } else if key.contains("strength") {
             return [.red, .purple]
-        } else if course.title.contains("calm") {
+        } else if key.contains("calm") {
             return [.indigo, .cyan]
         } else {
             return [.mint, .teal]
@@ -375,11 +376,13 @@ struct ProgramsTabView: View {
     }
 
     private func iconFor(_ course: YogaCourse) -> String {
-        if course.title.contains("flexibility") {
-            return "figure.stretch"
-        } else if course.title.contains("strength") {
+        let key = course.title.lowercased()
+        // Use SF Symbols that exist on iOS 17+ (`figure.stretch` does not).
+        if key.contains("flexibility") {
+            return "figure.cooldown"
+        } else if key.contains("strength") {
             return "bolt.heart.fill"
-        } else if course.title.contains("calm") {
+        } else if key.contains("calm") {
             return "heart.fill"
         } else {
             return "sparkles"

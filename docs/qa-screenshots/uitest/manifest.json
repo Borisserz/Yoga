@@ -1,0 +1,53 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "423AEF9B-B50F-44A8-808D-3B12805D8C99",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "A88E4F95-5934-4E54-9FB6-7B40B87B5DBE.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "tab-Profile_0_C0653579-3B90-4F60-9756-644A1DFF8F77.png",
+        "timestamp" : 1785265548.975
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "423AEF9B-B50F-44A8-808D-3B12805D8C99",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "795D0CE0-5A21-4A71-B525-630D75F36EBB.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "tab-Progress_0_77250B57-95C8-4264-8700-1479AF947E40.png",
+        "timestamp" : 1785265545.903
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "423AEF9B-B50F-44A8-808D-3B12805D8C99",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "470311D6-67C0-4DD1-9E2B-15EC9636BC18.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "tab-Practice_0_ABFB8AE5-B10E-4DED-8B61-5E1B2829F08C.png",
+        "timestamp" : 1785265543.09
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "423AEF9B-B50F-44A8-808D-3B12805D8C99",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "9F8965BE-6C6D-4529-ABBC-F1892CAC4B98.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "tab-Programs_0_049A4D7F-94AF-4649-A607-69254A68733E.png",
+        "timestamp" : 1785265540.266
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "423AEF9B-B50F-44A8-808D-3B12805D8C99",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "7B4B6458-2499-4937-B3D0-AE68F82CBAE9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "tab-Today_0_032DC40C-28BC-436D-8272-7A754B2E3ABA.png",
+        "timestamp" : 1785265536.147
+      }
+    ],
+    "testIdentifier" : "YogaTabCoverageUITests/testAllMainTabsRenderWithoutCrash()",
+    "testIdentifierURL" : "test://com.apple.xcode/Yoga1/Yoga1UITests/YogaTabCoverageUITests/testAllMainTabsRenderWithoutCrash"
+  }
+]

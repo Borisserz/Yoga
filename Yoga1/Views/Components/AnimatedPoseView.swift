@@ -34,11 +34,22 @@ struct AnimatedPoseView: View {
                 // Fallback: static custom pose image
                 poseImage(named: pose.key)
             } else {
-                // Fallback: standard SF Symbol
-                Image(systemName: "figure.yoga")
-                    .font(.system(size: size * 0.6))
-                    .foregroundStyle(LinearGradient(colors: pose.gradient, startPoint: .top, endPoint: .bottom))
-                    .shadow(color: pose.gradient.first?.opacity(0.35) ?? .clear, radius: 6)
+                // Fallback: SF Symbol on a filled circle so the slot never looks empty.
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: pose.gradient.map { $0.opacity(0.55) },
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    Image(systemName: "figure.yoga")
+                        .font(.system(size: size * 0.42, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.25), radius: 2)
+                }
+                .frame(width: size, height: size)
             }
         }
         .frame(width: size, height: size)

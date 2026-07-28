@@ -160,29 +160,30 @@ struct JournalView: View {
                                         selectedPose = pose
                                     } label: {
                                         VStack(spacing: 6) {
-                                            ZStack {
-                                                Circle()
-                                                    .fill(
-                                                        isMastered
-                                                        ? AnyShapeStyle(LinearGradient(colors: pose.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
-                                                        : AnyShapeStyle(Color.white.opacity(0.03))
-                                                    )
-                                                    .frame(width: 46, height: 46)
-                                                    .shadow(color: isMastered ? pose.gradient.first?.opacity(0.3) ?? .clear : .clear, radius: 4, y: 2)
+                                            ZStack(alignment: .bottomTrailing) {
+                                                AnimatedPoseView(pose: pose, size: 46)
+                                                    .opacity(isMastered ? 1 : 0.45)
+                                                    .saturation(isMastered ? 1 : 0.35)
                                                     .overlay(
                                                         Circle()
-                                                            .strokeBorder(isMastered ? Color.white.opacity(0.15) : Color.white.opacity(0.06), lineWidth: 1)
+                                                            .strokeBorder(
+                                                                isMastered ? Color.white.opacity(0.18) : Color.white.opacity(0.08),
+                                                                lineWidth: 1
+                                                            )
                                                     )
-                                                
-                                                if isMastered {
-                                                    Image(systemName: "figure.yoga")
-                                                        .font(.system(size: 18))
-                                                        .foregroundStyle(.white)
-                                                        .shadow(color: .black.opacity(0.2), radius: 2)
-                                                } else {
+                                                    .shadow(
+                                                        color: isMastered ? pose.gradient.first?.opacity(0.35) ?? .clear : .clear,
+                                                        radius: 4,
+                                                        y: 2
+                                                    )
+
+                                                if !isMastered {
                                                     Image(systemName: "lock.fill")
-                                                        .font(.system(size: 12))
-                                                        .foregroundStyle(.white.opacity(0.15))
+                                                        .font(.system(size: 8, weight: .bold))
+                                                        .foregroundStyle(.white.opacity(0.9))
+                                                        .padding(4)
+                                                        .background(Color.black.opacity(0.65), in: Circle())
+                                                        .offset(x: 2, y: 2)
                                                 }
                                             }
                                             

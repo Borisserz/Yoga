@@ -300,19 +300,13 @@ private struct PoseRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            // Left: Glowing 3D card for Category Icon
-            ZStack {
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(LinearGradient(colors: pose.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 48, height: 48)
-                    .shadow(color: pose.gradient.first?.opacity(0.45) ?? .clear, radius: 6, y: 3)
-                
-                Image("category_\(pose.category.rawValue)")
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 30, height: 30)
-                    .shadow(color: .black.opacity(0.3), radius: 3)
-            }
+            // Left: circular pose thumbnail
+            AnimatedPoseView(pose: pose, size: 48)
+                .overlay(
+                    Circle()
+                        .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+                )
+                .shadow(color: pose.gradient.first?.opacity(0.45) ?? .clear, radius: 6, y: 3)
             
             VStack(alignment: .leading, spacing: 3) {
                 Text(pose.name)
