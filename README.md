@@ -3,10 +3,12 @@
 </p>
 
 <p align="center">
+  <a href="https://apps.apple.com/app/yoga-coach-relax/id6795662863">
+    <img src="https://img.shields.io/badge/App%20Store-Get-0D96F6?logo=apple&logoColor=white" alt="Download on the App Store">
+  </a>
   <img src="https://img.shields.io/badge/Swift-5.9+-F05138?logo=swift&logoColor=white" alt="Swift 5.9+">
   <img src="https://img.shields.io/badge/iOS-18.6+-000000?logo=apple&logoColor=white" alt="iOS 18.6+">
   <img src="https://img.shields.io/badge/UI-SwiftUI-2EC4B6?logo=swift&logoColor=white" alt="SwiftUI">
-  <img src="https://img.shields.io/badge/App%20Store-Coming%20soon-8B949E" alt="App Store coming soon">
 </p>
 
 <p align="center">
@@ -14,39 +16,37 @@
   Adaptive daily flows, on-device camera pose guidance, meditation, breathing, and a quiet progress loop.
 </p>
 
+<p align="center">
+  <a href="https://apps.apple.com/app/yoga-coach-relax/id6795662863">
+    <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="54">
+  </a>
+</p>
+
 ---
 
 ## Screens
 
-Real App Store marketing frames from `docs/app-store-screenshots/iphone-6.9/`.
+Live product-page captures from `docs/app-store-screenshots/iphone-6.9/`.
 
 <p align="center">
-  <img src="./docs/app-store-screenshots/iphone-6.9/01-find-your-flow.png" width="220" alt="Today: Find Your Flow daily practice plan">
+  <img src="./docs/app-store-screenshots/iphone-6.9/01-daily-flow.png" width="220" alt="Today: daily flow practice">
   &nbsp;
-  <img src="./docs/app-store-screenshots/iphone-6.9/02-smart-ai-coach.png" width="220" alt="Smart AI Coach: on-device posture feedback">
+  <img src="./docs/app-store-screenshots/iphone-6.9/07-practice-studio.png" width="220" alt="Practice Studio: pose library">
   &nbsp;
-  <img src="./docs/app-store-screenshots/iphone-6.9/06-practice-studio.png" width="220" alt="Practice Studio: pose library and guided holds">
+  <img src="./docs/app-store-screenshots/iphone-6.9/08-pose-guide.png" width="220" alt="Pose Guide: on-device camera coach">
 </p>
 
 <details>
-<summary>More screens (meditation, programs, breathing, progress, quests)</summary>
+<summary>More screens (meditation, breathing, programs)</summary>
 
 <p align="center">
-  <img src="./docs/app-store-screenshots/iphone-6.9/03-challenges-plans.png" width="180" alt="Programs and challenges">
+  <img src="./docs/app-store-screenshots/iphone-6.9/02-meditation.png" width="180" alt="Meditation">
   &nbsp;
-  <img src="./docs/app-store-screenshots/iphone-6.9/04-meditate-sleep.png" width="180" alt="Meditation and sleep">
+  <img src="./docs/app-store-screenshots/iphone-6.9/04-breathing-coach.png" width="180" alt="Breathing coach">
   &nbsp;
-  <img src="./docs/app-store-screenshots/iphone-6.9/09-breathing-coach.png" width="180" alt="Breathing coach">
+  <img src="./docs/app-store-screenshots/iphone-6.9/05-yoga-journeys.png" width="180" alt="Yoga journeys">
   &nbsp;
-  <img src="./docs/app-store-screenshots/iphone-6.9/07-progress-journal.png" width="180" alt="Progress journal">
-</p>
-
-<p align="center">
-  <img src="./docs/app-store-screenshots/iphone-6.9/05-quests-rewards.png" width="180" alt="Quests and rewards">
-  &nbsp;
-  <img src="./docs/app-store-screenshots/iphone-6.9/08-asana-directory.png" width="180" alt="Asana directory">
-  &nbsp;
-  <img src="./docs/app-store-screenshots/iphone-6.9/10-custom-difficulty.png" width="180" alt="Custom difficulty and profile">
+  <img src="./docs/app-store-screenshots/iphone-6.9/03-morning-intention.png" width="180" alt="Morning intention meditation">
 </p>
 
 </details>
@@ -106,13 +106,12 @@ open Yoga1.xcodeproj
 
 | Doc | Purpose |
 |-----|---------|
+| [App Store](https://apps.apple.com/app/yoga-coach-relax/id6795662863) | Live listing (Apple ID `6795662863`) |
 | [App Store copy (EN)](docs/ASC_ASO_COPY_EN.md) | ASC name, subtitle, description, keywords, review notes |
 | [Screenshot upload guide](docs/app-store-screenshots/README.md) | iPhone 6.9" and iPad 13" sizes and file order |
 | [Archive → ASC](docs/ARCHIVE_APP_STORE.md) | Xcode archive and export notes |
 | [Support](https://borisserz.github.io/workouttracker-privacy/Support%20-%20Yoga.html) | Support page |
 | [Privacy](https://borisserz.github.io/workouttracker-privacy/Privacy%20Policy%20-%20Yoga.html) | Privacy policy |
-
-App Store listing is in progress (Apple ID `6795662863`). No public store badge yet.
 
 ## Architecture notes
 

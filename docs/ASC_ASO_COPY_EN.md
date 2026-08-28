@@ -79,9 +79,12 @@ First release of Yoga Coach & relax: daily adaptive practice, pose studio, on-de
 
 **Contact:** your real first/last name, phone, email (Apple must reach you)
 
-### Notes (paste)
+### Notes (paste) — resubmit after 2.3.10
 ```
 Thank you for reviewing Yoga Coach & relax.
+
+SCREENSHOTS (Guideline 2.3.10)
+We replaced all App Store screenshots. They now show the actual in-app UI captured on iOS Simulator (iPhone and iPad). Promotional device mockups / non-iOS frames were removed. Same binary; metadata-only change.
 
 ACCESS
 • No login credentials required.
@@ -95,10 +98,12 @@ HOW TO TEST
 4. “Practice with Camera” uses the device camera; on Simulator camera may be limited—use “Start Standard Practice” for the animated hold timer.
 5. Profile → Privacy Policy / Support links open live pages.
 6. Health permission is optional (mindful minutes).
+7. iPad: same tabs (Today, Programs, Practice, Progress, Profile).
 
 NOTES
 • Free app; no IAP / subscriptions.
 • Camera pose analysis is on-device; video is not uploaded or saved.
+• Wellness / fitness guidance only — not a medical device and not medical advice.
 • Soft/hard update gates use Firebase Remote Config (empty keys = no gate in production until configured).
 ```
 
