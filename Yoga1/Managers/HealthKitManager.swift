@@ -110,21 +110,27 @@ final class HealthKitManager {
         guard isAuthorized else { return }
         guard healthStore.authorizationStatus(for: workoutType) == .sharingAuthorized else { return }
 
-        let energyBurned = HKQuantity(unit: .kilocalorie(), doubleValue: calories)
-        let workout = HKWorkout(
-            activityType: .yoga,
-            start: startDate,
-            end: endDate,
-            workoutEvents: nil,
-            totalEnergyBurned: energyBurned,
-            totalDistance: nil,
-            metadata: nil
-        )
+        let config = HKWorkoutConfiguration()
+        config.activityType = .yoga
+        config.locationType = .indoor
 
+        let builder = HKWorkoutBuilder(healthStore: healthStore, configuration: config, device: .local())
         do {
-            try await healthStore.save(workout)
+            try await builder.beginCollection(at: startDate)
+            if calories > 0 {
+                let energy = HKQuantity(unit: .kilocalorie(), doubleValue: calories)
+                let sample = HKCumulativeQuantitySample(
+                    type: activeEnergyType,
+                    quantity: energy,
+                    start: startDate,
+                    end: endDate
+                )
+                try await builder.addSamples([sample])
+            }
+            try await builder.endCollection(at: endDate)
+            _ = try await builder.finishWorkout()
             #if DEBUG
-            print("Successfully saved yoga workout.")
+            print("Successfully saved yoga workout (\(durationMinutes) min).")
             #endif
         } catch {
             #if DEBUG

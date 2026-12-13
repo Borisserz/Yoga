@@ -28,9 +28,12 @@ final class AuthManager {
         #endif
     }
     
+    // Opt out of Swift 6.2 synthesized isolated deinit, which aborts in swift_task_deinitOnExecutorImpl on iOS 26.3 Simulator.
+    nonisolated deinit {}
+
     func signInAnonymously() {
         #if canImport(FirebaseAuth)
-        Auth.auth().signInAnonymously { result, error in
+        Auth.auth().signInAnonymously { _, error in
             if let error = error {
                 print("Error signing in anonymously: \(error.localizedDescription)")
             }
@@ -42,6 +45,18 @@ final class AuthManager {
         self.isAuthenticated = false
         self.isAnonymous = true
         self.currentUserId = "local_user"
+        #endif
+    }
+
+    func ensureSignedInAnonymously() {
+        #if canImport(FirebaseAuth)
+        if Auth.auth().currentUser == nil {
+            signInAnonymously()
+        }
+        #else
+        if currentUserId == "Unknown" || currentUserId.isEmpty {
+            currentUserId = "local_user"
+        }
         #endif
     }
     

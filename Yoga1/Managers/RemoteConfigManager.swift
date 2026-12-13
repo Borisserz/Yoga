@@ -49,7 +49,7 @@ actor RemoteConfigManager {
 
     func getString(forKey key: String) -> String {
         #if canImport(FirebaseRemoteConfig)
-        return remoteConfig.configValue(forKey: key).stringValue ?? ""
+        return remoteConfig.configValue(forKey: key).stringValue
         #else
         return ""
         #endif

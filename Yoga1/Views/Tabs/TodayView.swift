@@ -120,7 +120,7 @@ private struct TodayPlanCard3D: View {
             // Header: Title & Time Capsule
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(L(plan.title))
+                    Text(plan.title)
                         .font(.title2.bold())
                     Text("Today's Practice")
                         .font(.caption.bold())
@@ -180,7 +180,7 @@ private struct TodayPlanCard3D: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(Array(plan.rationaleChips.enumerated()), id: \.offset) { _, chip in
-                        Text(L(chip))
+                        Text(chip)
                             .font(.system(size: 10, weight: .bold))
                             .padding(.horizontal, 10).padding(.vertical, 6)
                             .background(Color.black.opacity(0.4), in: Capsule())

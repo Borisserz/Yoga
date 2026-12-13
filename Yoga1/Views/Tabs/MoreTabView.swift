@@ -550,18 +550,19 @@ struct MoreTabView: View {
     }
     /// Deletes Yoga-only cloud documents before replacing this device's anonymous session.
     private func deleteYogaData() async {
-        resetOutcome = await FirebaseManager.shared.deleteYogaCloudData()
-        if case .failed = resetOutcome {
+        let outcome = await FirebaseManager.shared.deleteYogaCloudData()
+        resetOutcome = outcome
+        if case .failed = outcome {
             isResetting = false
             showResetSuccess = true
             return
         }
         resetCourseProgressLocally()
-        app.reset()
         NotificationManager.shared.clearYogaNotifications()
         await authManager.startFreshAnonymousSession()
         isResetting = false
-        showResetSuccess = true
+        app.reset()
+        app.pendingDeletionResult = outcome
     }
     private func resetCourseProgressLocally() {
         do {

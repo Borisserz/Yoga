@@ -12,7 +12,7 @@ import FirebaseCrashlytics
 /// Compiles whether or not the Firebase SDKs are linked yet: when they are
 /// absent, events are simply logged to the console (debug builds only), so the
 /// rest of the app can call `AnalyticsManager.shared.log(...)` unconditionally.
-final class AnalyticsManager {
+nonisolated final class AnalyticsManager: @unchecked Sendable {
     static let shared = AnalyticsManager()
     private init() {}
 
