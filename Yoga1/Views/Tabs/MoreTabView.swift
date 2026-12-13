@@ -1,15 +1,16 @@
 internal import SwiftUI
 import SwiftData
 
-/// Identifiable wrapper so an achievement key can drive `.sheet(item:)`.
-private struct ShareableAchievement: Identifiable {
-    let id: String
-}
+private struct ShareableAchievement: Identifiable { let id: String }
 
 struct MoreTabView: View {
     @Environment(AppState.self) private var app
     @Environment(AuthManager.self) private var authManager
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var shareAchievement: ShareableAchievement?
     @State private var animateBackground = false
     @State private var showEditProfile = false
@@ -21,195 +22,89 @@ struct MoreTabView: View {
     @State private var showResetSuccess = false
     @State private var resetOutcome: YogaCloudDeletionResult = .unavailable
     @State private var isResetting = false
-
-    /// Live Yoga legal pages on the shared GitHub Pages hub (HTTP 200).
-    private static let supportURL = URL(string: "https://borisserz.github.io/workouttracker-privacy/Support%20-%20Yoga.html")!
-    private static let privacyPolicyURL = URL(string: "https://borisserz.github.io/workouttracker-privacy/Privacy%20Policy%20-%20Yoga.html")!
+    private static let supportURL = URL(string: "https://borisserzhanovich.github.io/workouttracker-privacy/Support%20-%20Yoga.html")!
+    private static let privacyPolicyURL = URL(string: "https://borisserzhanovich.github.io/workouttracker-privacy/Privacy%20Policy%20-%20Yoga.html")!
     init() {}
     var body: some View {
-        @Bindable var app = app
+        let palette = themeManager.palette(for: colorScheme)
         NavigationStack {
-            ZStack {
-                AnimatedGradientBackground(animate: $animateBackground)
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 24) {
-                        // --- PROFILE CARD ---
-                        ProfileIdentityCard(
-                            app: app,
-                            pulseAvatar: pulseAvatar,
-                            onEdit: { showEditProfile = true }
-                        )
-                        // --- WEEKLY STREAK & CONSISTENCY CARD ---
-                        ProfileWeeklyStreakCard(
-                            app: app,
-                            onTap: { showStreakDetail = true }
-                        )
-                        // --- REDESIGNED STATS 2X2 DASHBOARD GRID ---
-                        ProfileStatsGridView(
-                            app: app,
-                            onTapMinutes: { showMinutesDetail = true },
-                            onTapAI: { showAIDetail = true },
-                            onTapStreak: { showStreakDetail = true }
-                        )
-                        // --- LEADERBOARD & COMMUNITY ROW ---
-                        NavigationLink {
-                            LeaderboardView()
-                        } label: {
-                            HStack(spacing: 16) {
-                                ZStack {
-                                    Circle()
-                                        .fill(Color.yellow.opacity(0.12))
-                                        .frame(width: 46, height: 46)
-                                    Image(systemName: "trophy.fill")
-                                        .font(.system(size: 18))
-                                        .foregroundStyle(.yellow)
-                                }
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text("Leaderboard & Challenges")
-                                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                                        .foregroundStyle(.white)
-                                    Text("Compete with yogis worldwide")
-                                        .font(.system(size: 11, weight: .medium))
-                                        .foregroundStyle(.white.opacity(0.5))
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundStyle(.white.opacity(0.4))
-                            }
-                            .padding(16)
-                            .background(Color.white.opacity(0.03))
-                            .cornerRadius(24)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 24)
-                                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1.2)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        // --- PREMIUM ACHIEVEMENTS CAROUSEL ---
-                        ProfileAchievementsCarouselView(
-                            earnedAchievements: app.earnedAchievements,
-                            onShare: { achievementId in
-                                HapticsManager.shared.playLightImpact()
-                                shareAchievement = ShareableAchievement(id: achievementId)
-                            }
-                        )
-                        // --- SYSTEM SETTINGS CARD ---
-                        VStack(alignment: .leading, spacing: 0) {
-                            NavigationLink {
-                                NotificationSettingsView()
-                            } label: {
-                                SettingsRow(icon: "bell.fill", color: .mint, title: "Notifications")
-                            }
-                            .buttonStyle(.plain)
-                            Divider().background(Color.white.opacity(0.06))
-                            NavigationLink {
-                                HealthSettingsView()
-                            } label: {
-                                SettingsRow(icon: "heart.text.square.fill", color: .pink, title: "Apple Health")
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        .background(Color.white.opacity(0.03))
-                        .cornerRadius(24)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 24)
-                                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1.2)
-                        )
-                        // --- SUPPORT & LEGAL CARD ---
-                        VStack(alignment: .leading, spacing: 0) {
-                            Link(destination: Self.supportURL) {
-                                InfoRow(icon: "questionmark.circle.fill", title: "Support")
-                            }
-                            Divider().background(Color.white.opacity(0.06))
-                            Link(destination: Self.privacyPolicyURL) {
-                                InfoRow(icon: "lock.fill", title: "Privacy Policy")
-                            }
-                        }
-                        .background(Color.white.opacity(0.03))
-                        .cornerRadius(24)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 24)
-                                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1.2)
-                        )
-                        // --- YOGA DATA DELETION ---
-                        Button(role: .destructive) {
-                            HapticsManager.shared.playWarning()
-                            showResetConfirmation = true
-                        } label: {
-                            Text("Delete my Yoga data")
-                                .font(.system(size: 15, weight: .bold, design: .rounded))
-                                .foregroundStyle(.red)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 16)
-                                .background(Color.red.opacity(0.1), in: Capsule())
-                                .overlay(
-                                    Capsule()
-                                        .strokeBorder(Color.red.opacity(0.25), lineWidth: 1.2)
-                                )
-                        }
-                        .buttonStyle(.tactile)
-                        .disabled(isResetting)
-                        .padding(.top, 10)
+            profileContent(palette: palette)
+                .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
+                .navigationTitle("Profile")
+                .alert("Delete Yoga data?", isPresented: $showResetConfirmation) {
+                    Button("Cancel", role: .cancel) {}
+                    Button("Delete", role: .destructive) { isResetting = true; Task { await deleteYogaData() } }
+                } message: {
+                    Text(
+                        "This deletes local Yoga data, Yoga cloud records, and reminders. "
+                            + "Your shared Firebase account and data from other apps are not affected."
+                    )
+                }
+                .alert("Yoga data deletion", isPresented: $showResetSuccess) { Button("OK", role: .cancel) {} } message: {
+                    Text(resetOutcome.localizedMessage)
+                }
+                .onAppear {
+                    animateBackground = true
+                    if !reduceMotion { withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: true)) { pulseAvatar = true } }
+                }
+        }
+        .sheet(item: $shareAchievement) { item in AchievementShareSheet(achievementKey: item.id) }
+        .sheet(isPresented: $showEditProfile) { EditProfileSheet(app: app) }
+        .sheet(isPresented: $showStreakDetail) { StreakDetailView() }
+        .sheet(isPresented: $showAIDetail) { AIDetailView() }
+        .sheet(isPresented: $showMinutesDetail) { MinutesStatsDetailView() }
+    }
+    private func profileContent(palette: SanctuaryPalette) -> some View {
+        ZStack {
+            SanctuaryBackdropView(animate: animateBackground)
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 20) {
+                    ProfileIdentityCard(app: app, pulseAvatar: pulseAvatar, palette: palette) { showEditProfile = true }
+                    ProfileAppearanceCard(palette: palette)
+                    ProfileSanctuaryVaultCard(totalXP: app.totalXP, earnedCount: app.earnedAchievements.count, palette: palette)
+                    ProfileWeeklyStreakCard(app: app, palette: palette) { showStreakDetail = true }
+                    ProfileStatsGridView(
+                        app: app,
+                        onTapMinutes: { showMinutesDetail = true },
+                        onTapAI: { showAIDetail = true },
+                        onTapStreak: { showStreakDetail = true }
+                    )
+                    ProfileLeaderboardRow(palette: palette)
+                    ProfileAchievementsCarouselView(earnedAchievements: app.earnedAchievements) { achievementId in
+                        HapticsManager.shared.playLightImpact()
+                        shareAchievement = ShareableAchievement(id: achievementId)
                     }
-                    .padding()
+                    ProfileSettingsLegalSection(supportURL: Self.supportURL, privacyPolicyURL: Self.privacyPolicyURL, palette: palette)
+                    deleteDataButton(palette: palette)
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
-            .navigationTitle("Profile")
-            .alert(
-                "Delete Yoga data?",
-                isPresented: $showResetConfirmation
-            ) {
-                Button("Cancel", role: .cancel) {}
-                Button("Delete", role: .destructive) {
-                    isResetting = true
-                    Task {
-                        await deleteYogaData()
-                    }
-                }
-            } message: {
-                Text("This deletes local Yoga data, Yoga cloud records, and reminders. Your shared Firebase account and data from other apps are not affected.")
-            }
-            .alert(
-                "Yoga data deletion",
-                isPresented: $showResetSuccess
-            ) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(resetOutcome.localizedMessage)
-            }
-            .onAppear {
-                animateBackground = true
-                withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: true)) {
-                    pulseAvatar = true
-                }
-            }
-        }
-        .sheet(item: $shareAchievement) { item in
-            AchievementShareSheet(achievementKey: item.id)
-        }
-        .sheet(isPresented: $showEditProfile) {
-            EditProfileSheet(app: app)
-        }
-        .sheet(isPresented: $showStreakDetail) {
-            StreakDetailView()
-        }
-        .sheet(isPresented: $showAIDetail) {
-            AIDetailView()
-        }
-        .sheet(isPresented: $showMinutesDetail) {
-            MinutesStatsDetailView()
         }
     }
-    /// Deletes Yoga-only cloud documents before replacing this device's anonymous session.
+
+    private func deleteDataButton(palette: SanctuaryPalette) -> some View {
+        Button(role: .destructive) {
+            HapticsManager.shared.playWarning()
+            showResetConfirmation = true
+        } label: {
+            Text("Delete my Yoga data")
+                .font(SanctuaryFont.roundedTitle(15))
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .background(Color.red.opacity(palette.isDark ? 0.14 : 0.10), in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.red.opacity(0.28), lineWidth: 1.2))
+        }
+        .buttonStyle(.tactile)
+        .disabled(isResetting)
+        .padding(.top, 6)
+    }
+
     private func deleteYogaData() async {
         let outcome = await FirebaseManager.shared.deleteYogaCloudData()
         resetOutcome = outcome
-        if case .failed = outcome {
-            isResetting = false
-            showResetSuccess = true
-            return
-        }
+        if case .failed = outcome { isResetting = false; showResetSuccess = true; return }
         resetCourseProgressLocally()
         NotificationManager.shared.clearYogaNotifications()
         await authManager.startFreshAnonymousSession()
@@ -220,14 +115,150 @@ struct MoreTabView: View {
     private func resetCourseProgressLocally() {
         do {
             let days = try modelContext.fetch(FetchDescriptor<CourseDay>())
-            for day in days {
-                day.isCompleted = false
-            }
-            if modelContext.hasChanges {
-                try modelContext.save()
-            }
+            for day in days { day.isCompleted = false }
+            if modelContext.hasChanges { try modelContext.save() }
         } catch {
             print("Failed to reset SwiftData course progress: \(error.localizedDescription)")
+        }
+    }
+}
+
+private struct ProfileAppearanceCard: View {
+    @Environment(ThemeManager.self) private var themeManager
+    let palette: SanctuaryPalette
+
+    var body: some View {
+        @Bindable var theme = themeManager
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(palette.primaryAccent.opacity(0.14)).frame(width: 32, height: 32)
+                    Image(systemName: "circle.lefthalf.filled").font(.system(size: 15, weight: .semibold)).foregroundStyle(palette.primaryAccent)
+                }
+                Text("Appearance").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
+                Spacer()
+                Text(L(theme.appearanceMode.titleKey)).font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textSecondary)
+            }
+            Picker("Appearance", selection: $theme.appearanceMode) {
+                ForEach(ThemeAppearanceMode.allCases) { mode in Text(L(mode.titleKey)).tag(mode) }
+            }
+            .pickerStyle(.segmented)
+        }
+        .padding(16)
+        .sanctuaryGlass(cornerRadius: 24)
+    }
+}
+
+private struct ProfileSanctuaryVaultCard: View {
+    let totalXP: Int
+    let earnedCount: Int
+    let palette: SanctuaryPalette
+
+    var body: some View {
+        let stage = SanctuaryStage.stage(forXP: totalXP)
+        let nextStageSubtitle = stage.nextStage.map { next in
+            L("%lld XP to %@", max(0, next.minimumXP - totalXP), next.title)
+        } ?? String(localized: "Maximum stage reached")
+
+        VStack(spacing: 0) {
+            NavigationLink { SanctuaryView() } label: {
+                HStack(spacing: 14) {
+                    if let uiImage = UIImage(named: stage.assetName) {
+                        Image(uiImage: uiImage).resizable().scaledToFit().frame(width: 48, height: 48)
+                    } else {
+                        ZStack {
+                            Circle().fill(palette.primaryAccent.opacity(0.15)).frame(width: 48, height: 48)
+                            Image(systemName: stage.symbolName).font(.system(size: 20, weight: .semibold)).foregroundStyle(palette.primaryAccent)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Living Sanctuary").font(SanctuaryFont.serifTitle(17)).foregroundStyle(palette.textPrimary)
+                        Text("\(stage.title) • \(nextStageSubtitle)").font(SanctuaryFont.roundedBody(12)).foregroundStyle(palette.textSecondary).lineLimit(1)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.textSecondary)
+                }
+                .padding(16).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Divider().overlay(palette.border)
+
+            NavigationLink { TrophyVaultView() } label: {
+                HStack(spacing: 14) {
+                    ZStack {
+                        Circle().fill(palette.secondaryAccent.opacity(0.16)).frame(width: 48, height: 48)
+                        Image(systemName: "trophy.fill").font(.system(size: 20, weight: .bold)).foregroundStyle(palette.secondaryAccent)
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("3D Trophy Vault").font(SanctuaryFont.serifTitle(17)).foregroundStyle(palette.textPrimary)
+                        Text("Explore Vault").font(SanctuaryFont.roundedBody(12)).foregroundStyle(palette.textSecondary)
+                    }
+                    Spacer()
+                    Text("\(earnedCount) / \(AchievementDefinition.allAchievements.count)")
+                        .font(SanctuaryFont.roundedCaption(12).monospacedDigit()).foregroundStyle(palette.primaryAccent)
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.textSecondary)
+                }
+                .padding(16).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .sanctuaryGlass(cornerRadius: 24)
+        .card3DTilt(maxTilt: 6.0, cornerRadius: 24.0, specularGlare: true)
+    }
+}
+
+private struct ProfileLeaderboardRow: View {
+    let palette: SanctuaryPalette
+
+    var body: some View {
+        NavigationLink { LeaderboardView() } label: {
+            HStack(spacing: 16) {
+                ZStack {
+                    Circle().fill(palette.secondaryAccent.opacity(0.16)).frame(width: 46, height: 46)
+                    Image(systemName: "trophy.fill").font(.system(size: 18)).foregroundStyle(palette.secondaryAccent)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Leaderboard & Challenges").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
+                    Text("Compete with yogis worldwide").font(SanctuaryFont.roundedBody(12)).foregroundStyle(palette.textSecondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.textSecondary)
+            }
+            .padding(16).sanctuaryGlass(cornerRadius: 24)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct ProfileSettingsLegalSection: View {
+    let supportURL: URL
+    let privacyPolicyURL: URL
+    let palette: SanctuaryPalette
+
+    var body: some View {
+        VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
+                NavigationLink { NotificationSettingsView() } label: {
+                    SettingsRow(icon: "bell.fill", color: palette.primaryAccent, title: "Notifications", palette: palette)
+                }
+                .buttonStyle(.plain)
+                Divider().overlay(palette.border)
+                NavigationLink { HealthSettingsView() } label: {
+                    SettingsRow(icon: "heart.text.square.fill", color: .pink, title: "Apple Health", palette: palette)
+                }
+                .buttonStyle(.plain)
+            }
+            .sanctuaryGlass(cornerRadius: 24)
+
+            VStack(alignment: .leading, spacing: 0) {
+                Link(destination: supportURL) { InfoRow(icon: "questionmark.circle.fill", title: "Support", palette: palette) }
+                Divider().overlay(palette.border)
+                Link(destination: privacyPolicyURL) { InfoRow(icon: "lock.fill", title: "Privacy Policy", palette: palette) }
+            }
+            .sanctuaryGlass(cornerRadius: 24)
         }
     }
 }
@@ -235,101 +266,53 @@ struct MoreTabView: View {
 private struct ProfileIdentityCard: View {
     let app: AppState
     let pulseAvatar: Bool
+    let palette: SanctuaryPalette
     let onEdit: () -> Void
-
     var body: some View {
-        VStack(spacing: 16) {
-            HStack(spacing: 18) {
-                // Pulsing Avatar with Glowing Ring
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [.mint.opacity(0.2), .indigo.opacity(0.1)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 72, height: 72)
-                        .scaleEffect(pulseAvatar ? 1.08 : 0.98)
-                    Circle()
-                        .strokeBorder(
-                            LinearGradient(colors: [.mint, .teal, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing),
-                            lineWidth: 2
-                        )
-                        .frame(width: 72, height: 72)
-                    avatarView
-                }
-                .shadow(color: .mint.opacity(0.35), radius: 10)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(app.displayName)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-                    // Access Status Badge
-                    HStack(spacing: 5) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 10))
-                        Text("All Features Available")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color.mint.opacity(0.12), in: Capsule())
-                    .overlay(
-                        Capsule()
-                            .strokeBorder(Color.mint.opacity(0.25), lineWidth: 1)
+        HStack(spacing: 16) {
+            ZStack {
+                Circle().fill(LinearGradient(colors: [palette.primaryAccent.opacity(0.24), palette.secondaryAccent.opacity(0.14)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 72, height: 72).scaleEffect(pulseAvatar ? 1.06 : 0.98)
+                Circle()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [palette.primaryAccent, palette.secondaryAccent],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 2
                     )
-                    .foregroundStyle(.mint)
+                    .frame(width: 72, height: 72)
+                avatarView
+            }.shadow(color: palette.primaryAccent.opacity(0.28), radius: 10)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(app.displayName).font(SanctuaryFont.serifTitle(22)).foregroundStyle(palette.textPrimary)
+                HStack(spacing: 5) {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 10))
+                    Text("All Features Available").font(SanctuaryFont.roundedCaption(10))
                 }
-                Spacer()
-                Button {
-                    HapticsManager.shared.playLightImpact()
-                    onEdit()
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 11, weight: .bold))
-                        Text("Edit")
-                            .font(.system(size: 11, weight: .bold, design: .rounded))
-                    }
-                    .foregroundStyle(.mint)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(Color.mint.opacity(0.08), in: Capsule())
-                    .overlay(
-                        Capsule().strokeBorder(Color.mint.opacity(0.25), lineWidth: 1)
-                    )
-                }
-                .buttonStyle(.tactile)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(palette.primaryAccent.opacity(0.14), in: Capsule()).foregroundStyle(palette.primaryAccent)
             }
+            Spacer()
+            Button { HapticsManager.shared.playLightImpact(); onEdit() } label: {
+                HStack(spacing: 4) { Image(systemName: "pencil").font(.system(size: 11, weight: .bold)); Text("Edit").font(SanctuaryFont.roundedCaption(11)) }
+                    .foregroundStyle(palette.primaryAccent).padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(palette.primaryAccent.opacity(0.12), in: Capsule())
+                    .overlay(Capsule().strokeBorder(palette.primaryAccent.opacity(0.28), lineWidth: 1))
+            }.buttonStyle(.tactile)
         }
-        .padding(20)
-        .background(Color.white.opacity(0.03))
-        .cornerRadius(28)
-        .overlay(
-            RoundedRectangle(cornerRadius: 28)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1.2)
-        )
-        .card3DTilt(maxTilt: 6.0, cornerRadius: 28.0)
+        .padding(20).sanctuaryGlass(cornerRadius: 28).card3DTilt(maxTilt: 6.0, cornerRadius: 28.0, specularGlare: true)
     }
-
-    @ViewBuilder
-    private var avatarView: some View {
+    @ViewBuilder private var avatarView: some View {
         if let avatarData = app.avatarData, let uiImage = UIImage(data: avatarData) {
-            Image(uiImage: uiImage)
-                .resizable()
-                .aspectRatio(contentMode: .fill)
-                .frame(width: 68, height: 68)
-                .clipShape(Circle())
+            Image(uiImage: uiImage).resizable().scaledToFill().frame(width: 68, height: 68).clipShape(Circle())
         } else {
             let preset = avatarPresets[safe: app.avatarPresetIndex] ?? avatarPresets[0]
             ZStack {
-                Circle()
-                    .fill(LinearGradient(colors: preset.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 68, height: 68)
-                Image(systemName: preset.iconName)
-                    .font(.system(size: 28))
-                    .foregroundStyle(.white)
+                Circle().fill(LinearGradient(colors: preset.gradient, startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 68, height: 68)
+                Image(systemName: preset.iconName).font(.system(size: 28)).foregroundStyle(.white)
             }
         }
     }
@@ -337,151 +320,81 @@ private struct ProfileIdentityCard: View {
 
 private struct ProfileWeeklyStreakCard: View {
     let app: AppState
+    let palette: SanctuaryPalette
     let onTap: () -> Void
 
     var body: some View {
-        Button {
-            HapticsManager.shared.playLightImpact()
-            onTap()
-        } label: {
+        Button { HapticsManager.shared.playLightImpact(); onTap() } label: {
             VStack(spacing: 16) {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("WEEKLY CONSISTENCY")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.5))
-                            .tracking(1.5)
+                        Text("WEEKLY CONSISTENCY").font(SanctuaryFont.roundedCaption(10)).foregroundStyle(palette.textSecondary).tracking(1.4)
                         HStack(spacing: 6) {
-                            Image(systemName: "flame.fill")
-                                .font(.system(size: 16))
-                                .foregroundStyle(.orange)
-                                .shadow(color: .orange.opacity(0.3), radius: 5)
-                            Text(L("%lld Day Streak", app.streakDays))
-                                .font(.system(size: 16, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
+                            Image(systemName: "flame.fill").font(.system(size: 16)).foregroundStyle(palette.secondaryAccent)
+                            Text(L("%lld Day Streak", app.streakDays)).font(SanctuaryFont.roundedTitle(16)).foregroundStyle(palette.textPrimary)
                         }
                     }
                     Spacer()
                     Text(L("%lld / %lld days", app.sessionsThisWeek, app.weeklyTargetDays))
-                        .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(.mint)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Color.mint.opacity(0.08), in: Capsule())
+                        .font(SanctuaryFont.roundedCaption(12).monospacedDigit()).foregroundStyle(palette.primaryAccent)
+                        .padding(.horizontal, 10).padding(.vertical, 5).background(palette.primaryAccent.opacity(0.14), in: Capsule())
                 }
-                // Weekly Progress Bar
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(Color.white.opacity(0.05))
-                            .frame(height: 8)
-                        Capsule()
-                            .fill(
-                                LinearGradient(colors: [.mint, .teal], startPoint: .leading, endPoint: .trailing)
-                            )
+                        Capsule().fill(palette.border).frame(height: 8)
+                        Capsule().fill(LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .leading, endPoint: .trailing))
                             .frame(width: max(8, geo.size.width * CGFloat(app.weeklyGoalProgress)), height: 8)
-                            .shadow(color: .mint.opacity(0.4), radius: 4)
                     }
-                }
-                .frame(height: 8)
-                // Visual Activity Calendar representation
+                }.frame(height: 8)
                 HStack(spacing: 8) {
-                    let activity = app.weeklyActivity
-                    ForEach(activity, id: \.label) { day in
+                    ForEach(app.weeklyActivity, id: \.label) { day in
                         VStack(spacing: 6) {
-                            Text(day.label)
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(.white.opacity(0.4))
+                            Text(day.label).font(SanctuaryFont.roundedCaption(10)).foregroundStyle(palette.textSecondary)
                             ZStack {
-                                Circle()
-                                    .fill(day.minutes > 0 ? Color.mint.opacity(0.15) : Color.white.opacity(0.03))
-                                    .frame(width: 28, height: 28)
-                                    .overlay(
-                                        Circle().strokeBorder(
-                                            day.minutes > 0 ? Color.mint.opacity(0.4) : Color.white.opacity(0.08),
-                                            lineWidth: 1
-                                        )
-                                    )
+                                Circle().fill(day.minutes > 0 ? palette.primaryAccent.opacity(0.18) : palette.elevatedSurface).frame(width: 28, height: 28)
+                                    .overlay(Circle().strokeBorder(day.minutes > 0 ? palette.primaryAccent.opacity(0.5) : palette.border, lineWidth: 1))
                                 if day.minutes > 0 {
-                                    Image(systemName: "checkmark")
-                                        .font(.system(size: 10, weight: .black))
-                                        .foregroundStyle(.mint)
+                                    Image(systemName: "checkmark").font(.system(size: 10, weight: .black)).foregroundStyle(palette.primaryAccent)
                                 } else {
-                                    Circle()
-                                        .fill(Color.white.opacity(0.1))
-                                        .frame(width: 4, height: 4)
+                                    Circle().fill(palette.border).frame(width: 4, height: 4)
                                 }
                             }
-                        }
-                        .frame(maxWidth: .infinity)
+                        }.frame(maxWidth: .infinity)
                     }
-                }
-                .padding(.top, 4)
+                }.padding(.top, 4)
             }
-            .padding(20)
-            .background(Color.white.opacity(0.03))
-            .cornerRadius(28)
-            .overlay(
-                RoundedRectangle(cornerRadius: 28)
-                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1.2)
-            )
-            .contentShape(Rectangle())
+            .padding(20).sanctuaryGlass(cornerRadius: 26).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 }
 
 private struct SettingsRow: View {
-    let icon: String
-    let color: Color
-    let title: String
-
+    let icon: String; let color: Color; let title: String; let palette: SanctuaryPalette
     var body: some View {
         HStack(spacing: 16) {
             ZStack {
-                Circle()
-                    .fill(color.opacity(0.12))
-                    .frame(width: 32, height: 32)
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(color)
+                Circle().fill(color.opacity(0.14)).frame(width: 32, height: 32)
+                Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(color)
             }
-            Text(title)
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
+            Text(LocalizedStringKey(title)).font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
             Spacer()
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.white.opacity(0.3))
-        }
-        .padding(16)
-        .contentShape(Rectangle())
+            Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(palette.textSecondary)
+        }.padding(16).contentShape(Rectangle())
     }
 }
 
 private struct InfoRow: View {
-    let icon: String
-    let title: String
-
+    let icon: String; let title: String; let palette: SanctuaryPalette
     var body: some View {
         HStack(spacing: 16) {
             ZStack {
-                Circle()
-                    .fill(Color.white.opacity(0.06))
-                    .frame(width: 32, height: 32)
-                Image(systemName: icon)
-                    .font(.system(size: 14))
-                    .foregroundStyle(.white.opacity(0.65))
+                Circle().fill(palette.elevatedSurface).frame(width: 32, height: 32)
+                Image(systemName: icon).font(.system(size: 14)).foregroundStyle(palette.textSecondary)
             }
-            Text(title)
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
+            Text(LocalizedStringKey(title)).font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
             Spacer()
-            Image(systemName: "arrow.up.right.square.fill")
-                .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.3))
-        }
-        .padding(16)
-        .contentShape(Rectangle())
+            Image(systemName: "arrow.up.right.square.fill").font(.system(size: 12)).foregroundStyle(palette.textSecondary)
+        }.padding(16).contentShape(Rectangle())
     }
 }

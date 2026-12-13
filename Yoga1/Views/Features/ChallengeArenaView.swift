@@ -2,65 +2,52 @@ internal import SwiftUI
 
 struct ChallengeArenaView: View {
     @Environment(AppState.self) private var app
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @State private var selectedQuest: ChallengeQuest?
     @State private var practiceQuest: ChallengeQuest?
 
     init() {}
 
     var body: some View {
-        ZStack {
-            // Premium background
-            Color.black.ignoresSafeArea()
-            
-            // Soft ambient glow background
-            VStack {
-                Circle()
-                    .fill(Color.purple.opacity(0.15))
-                    .frame(width: 350, height: 350)
-                    .blur(radius: 80)
-                    .offset(x: -100, y: -150)
-                Spacer()
-                Circle()
-                    .fill(Color.orange.opacity(0.08))
-                    .frame(width: 300, height: 300)
-                    .blur(radius: 70)
-                    .offset(x: 100, y: 150)
-            }
-            .ignoresSafeArea()
+        let palette = themeManager.palette(for: colorScheme)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    // Header text
+        ZStack {
+            SanctuaryBackdropView(animate: true)
+
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Active Quests")
-                            .font(.system(.title2, design: .rounded).bold())
-                            .foregroundStyle(.white)
+                            .font(SanctuaryFont.serifDisplay(26))
+                            .foregroundStyle(palette.textPrimary)
                         Text("Embark on challenges to earn badges and boost your practice")
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.6))
+                            .font(SanctuaryFont.roundedBody(14))
+                            .foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.horizontal)
-                    .padding(.top, 8)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 4)
 
-                    // Quest cards stack
                     VStack(spacing: 16) {
                         ForEach(YogaLibrary.quests) { quest in
                             let isDone = app.isQuestCompleted(quest.keyPrefix)
-                            
+
                             Button {
                                 HapticsManager.shared.playLightImpact()
                                 selectedQuest = quest
                             } label: {
-                                QuestRow(quest: quest, isDone: isDone)
+                                QuestRow(quest: quest, isDone: isDone, palette: palette)
                             }
                             .buttonStyle(.tactile)
                         }
                     }
-                    .padding(.horizontal)
                 }
-                .padding(.bottom, 24)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
         }
+        .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
         .navigationTitle("Quest Arena")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selectedQuest) { quest in
@@ -68,10 +55,10 @@ struct ChallengeArenaView: View {
                 quest: quest,
                 isDone: app.isQuestCompleted(quest.keyPrefix),
                 onStartPractice: {
-                    let q = quest
+                    let chosen = quest
                     selectedQuest = nil
                     DispatchQueue.main.async {
-                        practiceQuest = q
+                        practiceQuest = chosen
                     }
                 }
             )
@@ -135,192 +122,198 @@ struct ChallengeArenaView: View {
 private struct QuestRow: View {
     let quest: ChallengeQuest
     let isDone: Bool
-
-    private var borderStyle: AnyShapeStyle {
-        if isDone {
-            return AnyShapeStyle(Color.green.opacity(0.3))
-        } else {
-            return AnyShapeStyle(LinearGradient(
-                colors: [.white.opacity(0.15), quest.palette.first?.opacity(0.3) ?? .clear, .clear],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ))
-        }
-    }
+    let palette: SanctuaryPalette
 
     var body: some View {
-        HStack(spacing: 16) {
-            // Quest Icon with soft gradient backing
-            ZStack {
-                Circle()
-                    .fill(LinearGradient(colors: quest.palette, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.18))
-                    .frame(width: 50, height: 50)
-                Image(systemName: quest.icon)
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(LinearGradient(colors: quest.palette, startPoint: .top, endPoint: .bottom))
-                    .shadow(color: quest.palette.first?.opacity(0.4) ?? .clear, radius: 6)
-            }
-            
-            // Quest Title & Details
+        let questAsset = quest.keyPrefix.replacingOccurrences(of: ".", with: "_")
+        let tint = isDone
+            ? palette.primaryAccent.opacity(palette.isDark ? 0.18 : 0.12)
+            : (quest.palette.first ?? palette.secondaryAccent).opacity(palette.isDark ? 0.14 : 0.09)
+
+        HStack(spacing: 14) {
+            questEmblem(assetName: questAsset)
+
             VStack(alignment: .leading, spacing: 4) {
                 Text(quest.title)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .font(SanctuaryFont.serifTitle(18))
+                    .foregroundStyle(palette.textPrimary)
                 Text(quest.subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.6))
+                    .font(SanctuaryFont.roundedBody(12))
+                    .foregroundStyle(palette.textSecondary)
                     .lineLimit(1)
-                
+
                 HStack(spacing: 12) {
                     Label("\(quest.duration) min", systemImage: "clock")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.4))
-                    
+                        .font(SanctuaryFont.roundedCaption(11))
+                        .foregroundStyle(palette.textSecondary)
+
                     Label(quest.reward, systemImage: "gift.fill")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.orange.opacity(0.8))
+                        .font(SanctuaryFont.roundedCaption(11))
+                        .foregroundStyle(palette.secondaryAccent)
                 }
                 .padding(.top, 2)
             }
-            
+
             Spacer()
-            
-            // Completed state or Chevron
+
             if isDone {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.title3)
-                    .foregroundStyle(.green)
-                    .shadow(color: .green.opacity(0.4), radius: 6)
+                    .foregroundStyle(palette.primaryAccent)
             } else {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.3))
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(palette.textSecondary)
             }
         }
-        .padding(18)
-        .background(
-            RoundedRectangle(cornerRadius: 24)
-                .fill(LinearGradient(colors: quest.palette.map { $0.opacity(0.06) }, startPoint: .topLeading, endPoint: .bottomTrailing))
-        )
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
+        .padding(16)
+        .sanctuaryGlass(cornerRadius: 24, tint: tint)
         .overlay(
-            RoundedRectangle(cornerRadius: 24)
-                .strokeBorder(
-                    borderStyle,
-                    lineWidth: isDone ? 1.5 : 1.2
-                )
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(isDone ? palette.primaryAccent.opacity(0.45) : Color.clear, lineWidth: 1.4)
         )
-        .shadow(color: .black.opacity(0.35), radius: 10, y: 6)
+        .card3DTilt(maxTilt: 7.0, cornerRadius: 24.0, specularGlare: true)
+    }
+
+    @ViewBuilder
+    private func questEmblem(assetName: String) -> some View {
+        if let uiImage = UIImage(named: assetName) {
+            Image(uiImage: uiImage)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 54, height: 54)
+        } else {
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: quest.palette.map { $0.opacity(0.22) },
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 52, height: 52)
+                    .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
+                Image(systemName: quest.icon)
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(
+                        LinearGradient(colors: quest.palette, startPoint: .top, endPoint: .bottom)
+                    )
+            }
+        }
     }
 }
 
 // MARK: - Quest Detail Sheet
 
 private struct QuestDetailSheet: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dismiss) private var dismiss
+
     let quest: ChallengeQuest
     let isDone: Bool
     let onStartPractice: () -> Void
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            
-            // Soft gradient ambient glow matching quest palette
-            VStack {
-                Circle()
-                    .fill(LinearGradient(colors: quest.palette, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.15))
-                    .frame(width: 300, height: 300)
-                    .blur(radius: 60)
-                    .offset(y: -100)
-                Spacer()
-            }
-            .ignoresSafeArea()
+        let palette = themeManager.palette(for: colorScheme)
+        let questAsset = quest.keyPrefix.replacingOccurrences(of: ".", with: "_")
+        let activeText: Color = palette.isDark ? .black : .white
 
-            VStack(spacing: 24) {
-                // Header with close button
+        ZStack {
+            SanctuaryBackdropView(animate: true)
+
+            VStack(spacing: 22) {
                 HStack {
                     Spacer()
                     Button {
                         HapticsManager.shared.playLightImpact()
                         dismiss()
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(.white.opacity(0.6))
+                        Image(systemName: "xmark")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(palette.textPrimary)
+                            .frame(width: 34, height: 34)
+                            .sanctuaryGlass(cornerRadius: 17)
                     }
                 }
                 .padding(.top)
-                
-                // Icon and Title
-                VStack(spacing: 16) {
-                    ZStack {
-                        Circle()
-                            .fill(LinearGradient(colors: quest.palette, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.2))
-                            .frame(width: 100, height: 100)
-                        
-                        Image(systemName: quest.icon)
-                            .font(.system(size: 40, weight: .bold))
-                            .foregroundStyle(LinearGradient(colors: quest.palette, startPoint: .top, endPoint: .bottom))
-                            .shadow(color: quest.palette.first?.opacity(0.5) ?? .clear, radius: 10)
+
+                VStack(spacing: 14) {
+                    if let uiImage = UIImage(named: questAsset) {
+                        Image(uiImage: uiImage)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 104, height: 104)
+                    } else {
+                        ZStack {
+                            Circle()
+                                .fill(
+                                    LinearGradient(
+                                        colors: quest.palette.map { $0.opacity(0.24) },
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                                .frame(width: 96, height: 96)
+                                .overlay(Circle().strokeBorder(palette.border, lineWidth: 1.5))
+                            Image(systemName: quest.icon)
+                                .font(.system(size: 38, weight: .bold))
+                                .foregroundStyle(
+                                    LinearGradient(colors: quest.palette, startPoint: .top, endPoint: .bottom)
+                                )
+                        }
                     }
-                    
+
                     VStack(spacing: 6) {
                         Text(quest.title)
-                            .font(.system(.title2, design: .rounded).bold())
-                            .foregroundStyle(.white)
+                            .font(SanctuaryFont.serifTitle(24))
+                            .foregroundStyle(palette.textPrimary)
                             .multilineTextAlignment(.center)
-                        
+
                         Text(quest.subtitle)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.white.opacity(0.6))
+                            .font(SanctuaryFont.roundedBody(14))
+                            .foregroundStyle(palette.textSecondary)
                     }
                 }
-                
-                // Detailed Quest Instructions / Description
+
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Quest Details")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-                    
+                        .font(SanctuaryFont.roundedTitle(15))
+                        .foregroundStyle(palette.textPrimary)
+
                     Text(quest.description)
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .font(SanctuaryFont.roundedBody(14))
+                        .foregroundStyle(palette.textSecondary)
                         .lineSpacing(4)
-                    
-                    Divider()
-                        .background(Color.white.opacity(0.1))
-                    
+
+                    Divider().overlay(palette.border)
+
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("DURATION")
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(.white.opacity(0.4))
+                                .font(SanctuaryFont.roundedCaption(10))
+                                .foregroundStyle(palette.textSecondary)
                             Label("\(quest.duration) min", systemImage: "clock")
-                                .font(.subheadline.bold())
-                                .foregroundStyle(.white)
+                                .font(SanctuaryFont.roundedTitle(14))
+                                .foregroundStyle(palette.textPrimary)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 4) {
                             Text("REWARD")
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(.white.opacity(0.4))
+                                .font(SanctuaryFont.roundedCaption(10))
+                                .foregroundStyle(palette.textSecondary)
                             Label(quest.reward, systemImage: "gift.fill")
-                                .font(.subheadline.bold())
-                                .foregroundStyle(.orange)
+                                .font(SanctuaryFont.roundedTitle(14))
+                                .foregroundStyle(palette.secondaryAccent)
                         }
                     }
                 }
-                .padding(24)
-                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 24))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 24)
-                        .strokeBorder(Color.white.opacity(0.08), lineWidth: 1.2)
-                )
-                
+                .padding(20)
+                .sanctuaryGlass(cornerRadius: 24)
+
                 Spacer()
-                
-                // Start real practice — XP only via GuidedSession SessionRecord
+
                 Button {
                     if !isDone {
                         HapticsManager.shared.playLightImpact()
@@ -328,22 +321,23 @@ private struct QuestDetailSheet: View {
                     }
                 } label: {
                     Text(isDone ? "Quest Completed" : "Start Practice")
-                        .font(.headline.bold())
-                        .foregroundStyle(isDone ? .white.opacity(0.6) : .black)
+                        .font(SanctuaryFont.roundedTitle(16))
+                        .foregroundStyle(isDone ? palette.textSecondary : activeText)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                         .background(
-                            isDone ?
-                            AnyView(Color.white.opacity(0.1)) :
-                            AnyView(LinearGradient(colors: quest.palette, startPoint: .topLeading, endPoint: .bottomTrailing))
+                            isDone ? AnyShapeStyle(palette.elevatedSurface) : AnyShapeStyle(palette.primaryAccent),
+                            in: Capsule()
                         )
-                        .clipShape(Capsule())
-                        .shadow(color: isDone ? .clear : (quest.palette.first?.opacity(0.4) ?? .clear), radius: 10, y: 4)
+                        .overlay(
+                            Capsule().strokeBorder(isDone ? palette.border : Color.clear, lineWidth: 1)
+                        )
+                        .shadow(color: isDone ? .clear : palette.primaryAccent.opacity(0.32), radius: 10, y: 4)
                 }
                 .buttonStyle(.tactile)
                 .disabled(isDone)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
     }

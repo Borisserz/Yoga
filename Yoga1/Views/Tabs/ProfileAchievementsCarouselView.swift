@@ -1,17 +1,44 @@
 internal import SwiftUI
 
 struct ProfileAchievementsCarouselView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let earnedAchievements: [String]
     let onShare: (String) -> Void
 
     @State private var currentAchievementIndex = 0
 
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+        let cardAnim: Animation? = reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7)
+
         VStack(alignment: .leading, spacing: 12) {
-            Text("Achievements")
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.6))
-                .padding(.horizontal, 4)
+            HStack {
+                Text("Achievements")
+                    .font(SanctuaryFont.serifTitle(18))
+                    .foregroundStyle(palette.textPrimary)
+
+                Spacer()
+
+                NavigationLink {
+                    TrophyVaultView()
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("Explore Vault")
+                            .font(SanctuaryFont.roundedCaption(12))
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+                    .foregroundStyle(palette.primaryAccent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(palette.primaryAccent.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 4)
 
             VStack(spacing: 0) {
                 TabView(selection: $currentAchievementIndex) {
@@ -21,28 +48,28 @@ struct ProfileAchievementsCarouselView: View {
                         AchievementCarouselCard(
                             achievement: achievement,
                             isUnlocked: isUnlocked,
+                            palette: palette,
                             onShare: {
                                 onShare(achievement.id)
                             }
                         )
                         .padding(.horizontal, 8)
                         .scaleEffect(currentAchievementIndex == index ? 1.0 : 0.92)
-                        .opacity(currentAchievementIndex == index ? 1.0 : 0.5)
-                        .animation(.spring(response: 0.35, dampingFraction: 0.7), value: currentAchievementIndex)
+                        .opacity(currentAchievementIndex == index ? 1.0 : 0.55)
+                        .animation(cardAnim, value: currentAchievementIndex)
                         .tag(index)
                     }
                 }
                 .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
-                .frame(height: 250)
+                .frame(height: 256)
 
-                // Custom Pagination Dots
                 HStack(spacing: 6) {
                     ForEach(0..<AchievementDefinition.allAchievements.count, id: \.self) { index in
                         let isActive = (currentAchievementIndex == index)
                         Capsule()
-                            .fill(isActive ? Color.mint : Color.white.opacity(0.2))
+                            .fill(isActive ? palette.primaryAccent : palette.border)
                             .frame(width: isActive ? 16 : 6, height: 6)
-                            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: currentAchievementIndex)
+                            .animation(cardAnim, value: currentAchievementIndex)
                     }
                 }
                 .padding(.top, 6)
@@ -57,68 +84,43 @@ struct ProfileAchievementsCarouselView: View {
 private struct AchievementCarouselCard: View {
     let achievement: AchievementDefinition
     let isUnlocked: Bool
+    let palette: SanctuaryPalette
     let onShare: () -> Void
 
-    private var fillGradientColors: [Color] {
-        if isUnlocked {
-            return achievement.gradient.map { $0.opacity(0.08) }
-        } else {
-            return [.clear]
-        }
-    }
-
-    private var strokeGradientColors: [Color] {
-        if isUnlocked {
-            return achievement.gradient.map { $0.opacity(0.3) }
-        } else {
-            return [Color.white.opacity(0.08), Color.white.opacity(0.02)]
-        }
-    }
-
     var body: some View {
+        let cardTint = isUnlocked ? achievement.gradient.first?.opacity(palette.isDark ? 0.14 : 0.10) : nil
+        let activeForeground: Color = palette.isDark ? .black : .white
+
         VStack(spacing: 12) {
-            // Achievement Image with glowing border
             ZStack {
-                let imageName = achievement.id.replacingOccurrences(of: ".", with: "_")
-                if UIImage(named: imageName) != nil {
-                    Image(imageName)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 80, height: 80)
-                        .saturation(isUnlocked ? 1.0 : 0.0)
-                        .opacity(isUnlocked ? 1.0 : 0.3)
-                        .shadow(color: isUnlocked ? achievement.gradient.first?.opacity(0.4) ?? .clear : .clear, radius: 10)
-                } else {
-                    Circle()
-                        .fill(Color.white.opacity(0.04))
-                        .frame(width: 80, height: 80)
-                    Image(systemName: achievement.icon)
-                        .font(.system(size: 32))
-                        .foregroundStyle(
-                            isUnlocked
-                                ? LinearGradient(colors: achievement.gradient, startPoint: .top, endPoint: .bottom)
-                                : LinearGradient(colors: [.white.opacity(0.25)], startPoint: .top, endPoint: .bottom)
-                        )
-                }
+                TrophyMedallion3DView(
+                    achievement: achievement,
+                    isUnlocked: isUnlocked,
+                    progress: isUnlocked ? 1.0 : 0.0,
+                    size: 84,
+                    interactiveSpin: false
+                )
+
                 if !isUnlocked {
                     Image(systemName: "lock.fill")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .padding(8)
-                        .background(Color.black.opacity(0.6), in: Circle())
-                        .offset(x: 25, y: 25)
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(palette.textSecondary)
+                        .padding(6)
+                        .background(palette.elevatedSurface, in: Circle())
+                        .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
+                        .offset(x: 28, y: 28)
                 }
             }
             .padding(.top, 14)
 
             VStack(spacing: 4) {
                 Text(achievement.title)
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(isUnlocked ? .white : .white.opacity(0.5))
+                    .font(SanctuaryFont.roundedTitle(15))
+                    .foregroundStyle(isUnlocked ? palette.textPrimary : palette.textSecondary)
                     .lineLimit(1)
                 Text(achievement.description)
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white.opacity(isUnlocked ? 0.6 : 0.35))
+                    .font(SanctuaryFont.roundedBody(11))
+                    .foregroundStyle(palette.textSecondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .frame(height: 30)
@@ -127,53 +129,34 @@ private struct AchievementCarouselCard: View {
 
             Spacer(minLength: 0)
 
-            // Bottom Action
             if isUnlocked {
                 Button(action: onShare) {
                     HStack(spacing: 4) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.system(size: 10, weight: .bold))
                         Text("Share")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .font(SanctuaryFont.roundedCaption(11))
                     }
-                    .foregroundStyle(.black)
+                    .foregroundStyle(activeForeground)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
-                    .background(Color.mint, in: Capsule())
+                    .background(palette.primaryAccent, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .padding(.bottom, 14)
             } else {
                 Text("Locked")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.3))
+                    .font(SanctuaryFont.roundedCaption(11))
+                    .foregroundStyle(palette.textSecondary)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
-                    .background(Color.white.opacity(0.04), in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                    .background(palette.elevatedSurface, in: Capsule())
+                    .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
                     .padding(.bottom, 14)
             }
         }
-        .frame(width: 200, height: 230)
-        .background(
-            RoundedRectangle(cornerRadius: 24)
-                .fill(.ultraThinMaterial)
-        )
-        .background(
-            RoundedRectangle(cornerRadius: 24)
-                .fill(LinearGradient(colors: fillGradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 24)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: strokeGradientColors,
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.5
-                )
-        )
-        .shadow(color: isUnlocked ? achievement.gradient.first?.opacity(0.15) ?? .clear : .clear, radius: 12, y: 6)
+        .frame(width: 204, height: 236)
+        .sanctuaryGlass(cornerRadius: 24, tint: cardTint)
+        .card3DTilt(maxTilt: 6.0, cornerRadius: 24.0, specularGlare: true)
     }
 }

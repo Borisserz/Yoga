@@ -1,170 +1,182 @@
 internal import SwiftUI
 
 struct ProfileStatsGridView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+
     let app: AppState
     let onTapMinutes: () -> Void
     let onTapAI: () -> Void
     let onTapStreak: () -> Void
 
+    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-            // Level Stat Card
+        let palette = themeManager.palette(for: colorScheme)
+
+        LazyVGrid(columns: columns, spacing: 12) {
+            levelCard(palette: palette)
+            minutesCard(palette: palette)
+            aiAccuracyCard(palette: palette)
+            streakCard(palette: palette)
+        }
+        .card3DTilt(maxTilt: 6.0, cornerRadius: 18.0, specularGlare: true)
+    }
+
+    private func levelCard(palette: SanctuaryPalette) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Level Progress")
+                .font(SanctuaryFont.roundedCaption(11))
+                .foregroundStyle(palette.textSecondary)
+
+            HStack(spacing: 8) {
+                LevelRing(level: app.level, progress: app.levelProgress)
+                    .frame(width: 36, height: 36)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(L("Lvl %lld", app.level))
+                        .font(SanctuaryFont.roundedTitle(14))
+                        .foregroundStyle(palette.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text(L("xp.total", app.totalXP))
+                        .font(SanctuaryFont.roundedCaption(10).monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sanctuaryGlass(cornerRadius: 18)
+    }
+
+    private func minutesCard(palette: SanctuaryPalette) -> some View {
+        Button {
+            HapticsManager.shared.playLightImpact()
+            onTapMinutes()
+        } label: {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Level Progress")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.5))
+                Text("Total Practice")
+                    .font(SanctuaryFont.roundedCaption(11))
+                    .foregroundStyle(palette.textSecondary)
+
                 HStack(spacing: 8) {
-                    LevelRing(level: app.level, progress: app.levelProgress)
-                        .frame(width: 36, height: 36)
+                    ZStack {
+                        Circle()
+                            .fill(Color.indigo.opacity(0.15))
+                            .frame(width: 36, height: 36)
+                        Image(systemName: "clock.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(.indigo)
+                    }
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(L("Lvl %lld", app.level))
-                            .font(.system(size: 14, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                        Text(L("%lld min", app.completedMinutes))
+                            .font(SanctuaryFont.roundedMetric(14))
+                            .foregroundStyle(palette.textPrimary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
-                        Text(L("xp.total", app.totalXP))
-                            .font(.system(size: 9, weight: .medium).monospacedDigit())
-                            .foregroundStyle(.white.opacity(0.4))
+                        Text("Time in flow")
+                            .font(SanctuaryFont.roundedCaption(10))
+                            .foregroundStyle(palette.textSecondary)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.85)
+                            .minimumScaleFactor(0.8)
                     }
                 }
             }
-            .padding(12)
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.03))
-            .cornerRadius(18)
-            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-
-            // Total Practice Minutes Card
-            Button {
-                HapticsManager.shared.playLightImpact()
-                onTapMinutes()
-            } label: {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Total Practice")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.5))
-                    HStack(spacing: 8) {
-                        ZStack {
-                            Circle()
-                                .fill(Color.indigo.opacity(0.12))
-                                .frame(width: 36, height: 36)
-                            Image(systemName: "clock.fill")
-                                .font(.system(size: 16))
-                                .foregroundStyle(.indigo)
-                        }
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(L("%lld min", app.completedMinutes))
-                                .font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            Text("Time in flow")
-                                .font(.system(size: 9, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.4))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                    }
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white.opacity(0.03))
-                .cornerRadius(18)
-                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            // Last AI Score Card
-            Button {
-                HapticsManager.shared.playLightImpact()
-                onTapAI()
-            } label: {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Last AI Accuracy")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.5))
-                    HStack(spacing: 8) {
-                        ZStack {
-                            Circle()
-                                .fill(Color.mint.opacity(0.12))
-                                .frame(width: 36, height: 36)
-                            Image(systemName: "camera.viewfinder")
-                                .font(.system(size: 16))
-                                .foregroundStyle(.mint)
-                        }
-                        VStack(alignment: .leading, spacing: 1) {
-                            if app.lastSessionScore > 0 {
-                                Text(L("score.percent", app.lastSessionScore))
-                                    .font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
-                                    .foregroundStyle(.mint)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.8)
-                            } else {
-                                Text("—")
-                                    .font(.system(size: 14, weight: .bold))
-                                    .foregroundStyle(.white.opacity(0.3))
-                            }
-                            Text("Technique score")
-                                .font(.system(size: 9, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.4))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                    }
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white.opacity(0.03))
-                .cornerRadius(18)
-                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            // Daily Streaks Card
-            Button {
-                HapticsManager.shared.playLightImpact()
-                onTapStreak()
-            } label: {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Consistency")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.5))
-                    HStack(spacing: 8) {
-                        ZStack {
-                            Circle()
-                                .fill(Color.orange.opacity(0.12))
-                                .frame(width: 36, height: 36)
-                            Image(systemName: "flame.fill")
-                                .font(.system(size: 16))
-                                .foregroundStyle(.orange)
-                        }
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(L("%lld days", app.streakDays))
-                                .font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            Text("Current streak")
-                                .font(.system(size: 9, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.4))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                    }
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white.opacity(0.03))
-                .cornerRadius(18)
-                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            .sanctuaryGlass(cornerRadius: 18)
+            .contentShape(Rectangle())
         }
-        .card3DTilt(maxTilt: 6.0, cornerRadius: 18.0)
+        .buttonStyle(.plain)
+    }
+
+    private func aiAccuracyCard(palette: SanctuaryPalette) -> some View {
+        Button {
+            HapticsManager.shared.playLightImpact()
+            onTapAI()
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Last AI Accuracy")
+                    .font(SanctuaryFont.roundedCaption(11))
+                    .foregroundStyle(palette.textSecondary)
+
+                HStack(spacing: 8) {
+                    ZStack {
+                        Circle()
+                            .fill(palette.primaryAccent.opacity(0.15))
+                            .frame(width: 36, height: 36)
+                        Image(systemName: "camera.viewfinder")
+                            .font(.system(size: 16))
+                            .foregroundStyle(palette.primaryAccent)
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        if app.lastSessionScore > 0 {
+                            Text(L("score.percent", app.lastSessionScore))
+                                .font(SanctuaryFont.roundedMetric(14))
+                                .foregroundStyle(palette.primaryAccent)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        } else {
+                            Text("—")
+                                .font(SanctuaryFont.roundedMetric(14))
+                                .foregroundStyle(palette.textSecondary)
+                        }
+                        Text("Technique score")
+                            .font(SanctuaryFont.roundedCaption(10))
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .sanctuaryGlass(cornerRadius: 18)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func streakCard(palette: SanctuaryPalette) -> some View {
+        Button {
+            HapticsManager.shared.playLightImpact()
+            onTapStreak()
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Consistency")
+                    .font(SanctuaryFont.roundedCaption(11))
+                    .foregroundStyle(palette.textSecondary)
+
+                HStack(spacing: 8) {
+                    ZStack {
+                        Circle()
+                            .fill(palette.secondaryAccent.opacity(0.16))
+                            .frame(width: 36, height: 36)
+                        Image(systemName: "flame.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(palette.secondaryAccent)
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(L("%lld days", app.streakDays))
+                            .font(SanctuaryFont.roundedMetric(14))
+                            .foregroundStyle(palette.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Text("Current streak")
+                            .font(SanctuaryFont.roundedCaption(10))
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .sanctuaryGlass(cornerRadius: 18)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

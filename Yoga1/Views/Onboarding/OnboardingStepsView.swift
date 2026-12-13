@@ -1,6 +1,9 @@
 internal import SwiftUI
 
 struct OnboardingStepViews: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+
     let step: Int
     @Binding var experienceLevel: String
     @Binding var mainGoal: String
@@ -22,10 +25,11 @@ struct OnboardingStepViews: View {
     private let times = ["onb.time.morning", "onb.time.afternoon", "onb.time.evening"]
 
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
         switch step {
-        case 0: welcome
+        case 0: welcome(palette: palette)
         case 1: levelStep
-        case 2: goalStep
+        case 2: goalStep(palette: palette)
         case 3: focusStep
         case 4: OnboardingCadenceStepView(weeklyTarget: $weeklyTarget)
         case 5: timeStep
@@ -34,63 +38,39 @@ struct OnboardingStepViews: View {
         case 8: OnboardingGeneratingStepView(progress: generatingProgress, statusIndex: generatingStatusIndex)
         default:
             OnboardingSummaryStepView(
-                mainGoal: mainGoal,
-                experienceLevel: experienceLevel,
-                focusAreas: focusAreas,
-                weeklyTarget: weeklyTarget,
-                sessionLength: sessionLength
+                mainGoal: mainGoal, experienceLevel: experienceLevel,
+                focusAreas: focusAreas, weeklyTarget: weeklyTarget, sessionLength: sessionLength
             )
         }
     }
-
-    private var welcome: some View {
-        VStack(spacing: 24) {
-            ZStack {
-                Circle()
-                    .fill(RadialGradient(colors: [.mint.opacity(0.25), .clear], center: .center, startRadius: 0, endRadius: 80))
-                    .frame(width: 160, height: 160)
-                    .blur(radius: 10)
-                Circle()
-                    .stroke(LinearGradient(colors: [.mint, .teal], startPoint: .top, endPoint: .bottom), lineWidth: 2)
-                    .frame(width: 120, height: 120)
-                    .opacity(0.3)
-                Image(systemName: "figure.yoga")
-                    .font(.system(size: 70))
-                    .foregroundStyle(LinearGradient(colors: [.mint, .teal], startPoint: .top, endPoint: .bottom))
-                    .shadow(color: .mint.opacity(0.4), radius: 15)
-            }
-            .padding(.bottom, 10)
-            Text("Welcome to Yoga Coach & relax")
-                .font(.system(.largeTitle, design: .rounded).bold())
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.85)
+    private func welcome(palette: SanctuaryPalette) -> some View {
+        VStack(spacing: 22) {
+            OnboardingHeroArtwork(assetName: "onb_welcome", fallbackSymbol: "figure.yoga", palette: palette).padding(.bottom, 6)
+            Text("Welcome to Yoga Coach & relax").font(SanctuaryFont.serifDisplay(30)).foregroundStyle(palette.textPrimary)
+                .multilineTextAlignment(.center).minimumScaleFactor(0.85)
             Text("Let's tailor a practice that fits you.")
-                .font(.headline)
-                .foregroundStyle(.white.opacity(0.6))
+                .font(SanctuaryFont.roundedBody(16))
+                .foregroundStyle(palette.textSecondary)
                 .multilineTextAlignment(.center)
         }
     }
-
     private var levelStep: some View {
         StepScaffold(title: "Your level?", headerIcon: AnyView(LevelIndicatorView())) {
             VStack(spacing: 12) {
                 ForEach(levels, id: \.self) { level in
-                    SelectRow(title: L(level), icon: iconForLevel(level), selected: experienceLevel == level) {
-                        experienceLevel = level
-                    }
+                    SelectRow(title: L(level), icon: iconForLevel(level), selected: experienceLevel == level) { experienceLevel = level }
                 }
             }
         }
     }
-
-    private var goalStep: some View {
-        StepScaffold(title: "Main goal?", headerIcon: AnyView(GoalIndicatorView())) {
+    private func goalStep(palette: SanctuaryPalette) -> some View {
+        let header: AnyView = UIImage(named: "onb_goal") != nil
+            ? AnyView(OnboardingHeroArtwork(assetName: "onb_goal", fallbackSymbol: "target", palette: palette, size: 112))
+            : AnyView(GoalIndicatorView())
+        return StepScaffold(title: "Main goal?", headerIcon: header) {
             VStack(spacing: 12) {
                 ForEach(goals, id: \.self) { goal in
-                    SelectRow(title: L(goal), icon: iconForGoal(goal), selected: mainGoal == goal) {
-                        mainGoal = goal
-                    }
+                    SelectRow(title: L(goal), icon: iconForGoal(goal), selected: mainGoal == goal) { mainGoal = goal }
                 }
             }
         }
@@ -101,11 +81,7 @@ struct OnboardingStepViews: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 ForEach(focusOptions, id: \.self) { focus in
                     SelectChip(title: L(focus), icon: iconForFocus(focus), selected: focusAreas.contains(focus)) {
-                        if focusAreas.contains(focus) {
-                            focusAreas.remove(focus)
-                        } else {
-                            focusAreas.insert(focus)
-                        }
+                        if focusAreas.contains(focus) { focusAreas.remove(focus) } else { focusAreas.insert(focus) }
                     }
                 }
             }
@@ -116,9 +92,7 @@ struct OnboardingStepViews: View {
         StepScaffold(title: "When do you practice?", headerIcon: AnyView(TimeIndicatorView())) {
             VStack(spacing: 12) {
                 ForEach(times, id: \.self) { time in
-                    SelectRow(title: L(time), selected: preferredTime == time) {
-                        preferredTime = time
-                    }
+                    SelectRow(title: L(time), selected: preferredTime == time) { preferredTime = time }
                 }
             }
         }
@@ -131,7 +105,6 @@ struct OnboardingStepViews: View {
         default: return "flame.fill"
         }
     }
-
     private func iconForGoal(_ goal: String) -> String {
         switch goal {
         case "onb.goal.flexibility": return "water.waves"
@@ -139,7 +112,6 @@ struct OnboardingStepViews: View {
         default: return "brain.headset"
         }
     }
-
     private func iconForFocus(_ focus: String) -> String {
         switch focus {
         case "onb.focus.back": return "figure.walk"
@@ -152,203 +124,157 @@ struct OnboardingStepViews: View {
     }
 }
 
+// MARK: - 3D Hero Artwork & Shared Grid
+
+private struct OnboardingHeroArtwork: View {
+    let assetName: String
+    let fallbackSymbol: String
+    let palette: SanctuaryPalette
+    var size: CGFloat = 136
+
+    var body: some View {
+        if let uiImage = UIImage(named: assetName) {
+            Image(uiImage: uiImage).resizable().scaledToFit().frame(width: size, height: size)
+                .shadow(color: palette.primaryAccent.opacity(0.28), radius: 14, y: 6)
+        } else {
+            ZStack {
+                Circle()
+                    .fill(RadialGradient(
+                        colors: [palette.primaryAccent.opacity(0.26), palette.secondaryAccent.opacity(0.08), .clear],
+                        center: .center, startRadius: 8, endRadius: size * 0.56
+                    ))
+                    .frame(width: size * 1.1, height: size * 1.1)
+                Circle().fill(palette.elevatedSurface.opacity(0.85)).frame(width: size * 0.78, height: size * 0.78)
+                    .sanctuaryGlass(cornerRadius: size * 0.39)
+                Image(systemName: fallbackSymbol).font(.system(size: size * 0.38, weight: .semibold))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [palette.primaryAccent, palette.secondaryAccent],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
+        }
+    }
+}
+
+private struct OnboardingGridOption: Identifiable {
+    let value: Int
+    let icon: String
+    let title: String
+    let subtitle: String
+    var id: Int { value }
+}
+
+private struct OnboardingOptionGridView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    let options: [OnboardingGridOption]
+    @Binding var selection: Int
+
+    var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+        let activeText: Color = palette.isDark ? .black : .white
+        let anim: Animation? = reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.65)
+
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
+            ForEach(options) { item in
+                let isActive = (selection == item.value)
+                Button {
+                    withAnimation(anim) { selection = item.value }
+                    HapticsManager.shared.playLightImpact()
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Image(systemName: item.icon).font(.subheadline.bold())
+                                .foregroundStyle(isActive ? activeText : palette.primaryAccent)
+                            Spacer()
+                            Text("\(item.value)").font(SanctuaryFont.roundedMetric(20))
+                        }
+                        Text(item.title).font(SanctuaryFont.roundedTitle(13)).lineLimit(1)
+                        Text(item.subtitle).font(SanctuaryFont.roundedCaption(10))
+                            .foregroundStyle(isActive ? activeText.opacity(0.8) : palette.textSecondary)
+                            .lineLimit(2).multilineTextAlignment(.leading)
+                    }
+                    .padding(14).frame(maxWidth: .infinity, alignment: .leading).frame(height: 104)
+                    .background(
+                        isActive ? AnyShapeStyle(palette.primaryAccent) : AnyShapeStyle(palette.elevatedSurface.opacity(0.75)),
+                        in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    )
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(isActive ? Color.clear : palette.border, lineWidth: 1))
+                    .shadow(color: isActive ? palette.primaryAccent.opacity(0.28) : .clear, radius: 8, y: 4)
+                    .foregroundStyle(isActive ? activeText : palette.textPrimary)
+                }
+                .buttonStyle(.tactile)
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+}
+
 // MARK: - Step Subviews
 
 private struct OnboardingCadenceStepView: View {
     @Binding var weeklyTarget: Int
-    private let targets = [2, 3, 5, 7]
-
+    private var options: [OnboardingGridOption] {
+        [
+            OnboardingGridOption(value: 2, icon: "leaf.fill", title: L("Gentle Start"), subtitle: L("Easy entry to build healthy habits")),
+            OnboardingGridOption(value: 3, icon: "bolt.fill", title: L("Consistent Flow"), subtitle: L("Optimal balance for habit building")),
+            OnboardingGridOption(value: 5, icon: "flame.fill", title: L("Active Practice"), subtitle: L("Deepen strength and flexibility")),
+            OnboardingGridOption(value: 7, icon: "sparkles", title: L("Daily Devotion"), subtitle: L("Deep cosmos of daily practice"))
+        ]
+    }
     var body: some View {
         StepScaffold(title: "How many days a week?", headerIcon: AnyView(CadenceIndicatorView())) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
-                ForEach(targets, id: \.self) { n in
-                    let isActive = (weeklyTarget == n)
-                    Button {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) {
-                            weeklyTarget = n
-                        }
-                        HapticsManager.shared.playLightImpact()
-                    } label: {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Image(systemName: iconForCadence(n))
-                                    .font(.subheadline.bold())
-                                    .foregroundStyle(isActive ? Color.black : Color.mint)
-                                Spacer()
-                                Text("\(n)")
-                                    .font(.system(.title3, design: .rounded).bold().monospacedDigit())
-                            }
-                            Text(titleForCadence(n))
-                                .font(.system(size: 13, weight: .bold))
-                                .lineLimit(1)
-                            Text(descriptionForCadence(n))
-                                .font(.system(size: 10))
-                                .foregroundStyle(isActive ? Color.black.opacity(0.7) : Color.white.opacity(0.5))
-                                .lineLimit(2)
-                                .multilineTextAlignment(.leading)
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: 104)
-                        .background(
-                            isActive ? AnyShapeStyle(Color.mint) : AnyShapeStyle(Color.white.opacity(0.06)),
-                            in: RoundedRectangle(cornerRadius: 20)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 20)
-                                .strokeBorder(isActive ? Color.mint.opacity(0.3) : Color.white.opacity(0.08), lineWidth: 1)
-                        )
-                        .shadow(color: isActive ? .mint.opacity(0.35) : .clear, radius: 8, y: 4)
-                        .foregroundStyle(isActive ? .black : .white)
-                    }
-                    .buttonStyle(.tactile)
-                }
-            }
-            .padding(.horizontal, 4)
-        }
-    }
-
-    private func iconForCadence(_ n: Int) -> String {
-        switch n {
-        case 2: return "leaf.fill"
-        case 3: return "bolt.fill"
-        case 5: return "flame.fill"
-        default: return "sparkles"
-        }
-    }
-
-    private func titleForCadence(_ n: Int) -> String {
-        switch n {
-        case 2: return L("Gentle Start")
-        case 3: return L("Consistent Flow")
-        case 5: return L("Active Practice")
-        default: return L("Daily Devotion")
-        }
-    }
-
-    private func descriptionForCadence(_ n: Int) -> String {
-        switch n {
-        case 2: return L("Easy entry to build healthy habits")
-        case 3: return L("Optimal balance for habit building")
-        case 5: return L("Deepen strength and flexibility")
-        default: return L("Deep cosmos of daily practice")
+            OnboardingOptionGridView(options: options, selection: $weeklyTarget)
         }
     }
 }
 
 private struct OnboardingLengthStepView: View {
     @Binding var sessionLength: Int
-    private let lengths = [5, 10, 15, 20]
-
+    private var options: [OnboardingGridOption] {
+        [
+            OnboardingGridOption(value: 5, icon: "wind", title: L("Quick Release"), subtitle: L("Perfect for busy, demanding days")),
+            OnboardingGridOption(value: 10, icon: "figure.yoga", title: L("Standard Flow"), subtitle: L("Your daily focus and body refresh")),
+            OnboardingGridOption(value: 15, icon: "sparkles", title: L("Deep Stretch"), subtitle: L("Excellent muscle relief and calm")),
+            OnboardingGridOption(value: 20, icon: "brain.headset", title: L("Complete Arc"), subtitle: L("Full session from start to finish"))
+        ]
+    }
     var body: some View {
         StepScaffold(title: "Session length?", headerIcon: AnyView(LengthIndicatorView())) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
-                ForEach(lengths, id: \.self) { mins in
-                    let isActive = (sessionLength == mins)
-                    Button {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) {
-                            sessionLength = mins
-                        }
-                        HapticsManager.shared.playLightImpact()
-                    } label: {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Image(systemName: iconForLength(mins))
-                                    .font(.subheadline.bold())
-                                    .foregroundStyle(isActive ? Color.black : Color.mint)
-                                Spacer()
-                                Text("\(mins)")
-                                    .font(.system(.title3, design: .rounded).bold().monospacedDigit())
-                            }
-                            Text(titleForLength(mins))
-                                .font(.system(size: 13, weight: .bold))
-                                .lineLimit(1)
-                            Text(descriptionForLength(mins))
-                                .font(.system(size: 10))
-                                .foregroundStyle(isActive ? Color.black.opacity(0.7) : Color.white.opacity(0.5))
-                                .lineLimit(2)
-                                .multilineTextAlignment(.leading)
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: 104)
-                        .background(
-                            isActive ? AnyShapeStyle(Color.mint) : AnyShapeStyle(Color.white.opacity(0.06)),
-                            in: RoundedRectangle(cornerRadius: 20)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 20)
-                                .strokeBorder(isActive ? Color.mint.opacity(0.3) : Color.white.opacity(0.08), lineWidth: 1)
-                        )
-                        .shadow(color: isActive ? .mint.opacity(0.35) : .clear, radius: 8, y: 4)
-                        .foregroundStyle(isActive ? .black : .white)
-                    }
-                    .buttonStyle(.tactile)
-                }
-            }
-            .padding(.horizontal, 4)
-        }
-    }
-
-    private func iconForLength(_ mins: Int) -> String {
-        switch mins {
-        case 5: return "wind"
-        case 10: return "figure.yoga"
-        case 15: return "sparkles"
-        default: return "brain.headset"
-        }
-    }
-
-    private func titleForLength(_ mins: Int) -> String {
-        switch mins {
-        case 5: return L("Quick Release")
-        case 10: return L("Standard Flow")
-        case 15: return L("Deep Stretch")
-        default: return L("Complete Arc")
-        }
-    }
-
-    private func descriptionForLength(_ mins: Int) -> String {
-        switch mins {
-        case 5: return L("Perfect for busy, demanding days")
-        case 10: return L("Your daily focus and body refresh")
-        case 15: return L("Excellent muscle relief and calm")
-        default: return L("Full session from start to finish")
+            OnboardingOptionGridView(options: options, selection: $sessionLength)
         }
     }
 }
 
 private struct OnboardingProfileStepView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @Binding var nameInput: String
     @Binding var selectedAvatarIndex: Int
 
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
         StepScaffold(
             title: "What should we call you?",
             subtitle: "This name will represent you in the League",
             headerIcon: AnyView(ProfileIndicatorView(avatarIndex: selectedAvatarIndex))
         ) {
             VStack(spacing: 20) {
-                // Name textfield
                 TextField("Your name", text: $nameInput)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .background(Color.white.opacity(0.06))
-                    .cornerRadius(16)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .strokeBorder(Color.white.opacity(0.12), lineWidth: 1.2)
-                    )
-                    .tint(.mint)
-                // Avatar Picker Header
-                Text("Pick an avatar")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.4))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 4)
-                // Horizontal scroll — avoids overflow on small phones
+                    .font(SanctuaryFont.roundedTitle(16)).foregroundStyle(palette.textPrimary)
+                    .padding(.horizontal, 16).padding(.vertical, 14)
+                    .background(palette.elevatedSurface.opacity(0.8), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.border, lineWidth: 1.2))
+                    .tint(palette.primaryAccent)
+
+                Text("Pick an avatar").font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
+
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
                         ForEach(avatarPresets) { preset in
@@ -359,33 +285,17 @@ private struct OnboardingProfileStepView: View {
                             } label: {
                                 ZStack {
                                     Circle()
-                                        .fill(
-                                            LinearGradient(
-                                                colors: preset.gradient,
-                                                startPoint: .topLeading,
-                                                endPoint: .bottomTrailing
-                                            )
-                                        )
+                                        .fill(LinearGradient(colors: preset.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
                                         .frame(width: 42, height: 42)
-                                        .shadow(
-                                            color: isSelected ? preset.gradient.first?.opacity(0.4) ?? .clear : .clear,
-                                            radius: 6
-                                        )
-                                    Image(systemName: preset.iconName)
-                                        .font(.system(size: 15, weight: .bold))
-                                        .foregroundStyle(.white)
+                                        .shadow(color: isSelected ? (preset.gradient.first?.opacity(0.4) ?? .clear) : .clear, radius: 6)
+                                    Image(systemName: preset.iconName).font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
                                 }
-                                .overlay(
-                                    Circle()
-                                        .strokeBorder(Color.white, lineWidth: isSelected ? 2.5 : 0)
-                                )
-                                .scaleEffect(isSelected ? 1.15 : 1.0)
+                                .overlay(Circle().strokeBorder(palette.primaryAccent, lineWidth: isSelected ? 2.5 : 0))
+                                .scaleEffect(isSelected ? 1.12 : 1.0)
                             }
                             .buttonStyle(.plain)
                         }
-                    }
-                    .padding(.horizontal, 2)
-                    .padding(.vertical, 4)
+                    }.padding(.horizontal, 2).padding(.vertical, 4)
                 }
             }
         }
@@ -393,73 +303,59 @@ private struct OnboardingProfileStepView: View {
 }
 
 private struct OnboardingGeneratingStepView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     let progress: Double
     let statusIndex: Int
 
     private var generatingStatuses: [String] {
         [
-            L("Reviewing your experience level..."),
-            L("Matching your focus areas..."),
-            L("Picking pose recommendations..."),
-            L("Fitting your weekly schedule..."),
-            L("Setting practice goals..."),
-            L("Finishing your plan!")
+            L("Reviewing your experience level..."), L("Matching your focus areas..."),
+            L("Picking pose recommendations..."), L("Fitting your weekly schedule..."),
+            L("Setting practice goals..."), L("Finishing your plan!")
         ]
     }
 
     var body: some View {
-        StepScaffold(
-            title: "Building your plan...",
-            subtitle: "Matching recommendations to your answers",
-            headerIcon: AnyView(GeneratingIndicatorView(progress: progress))
-        ) {
+        let palette = themeManager.palette(for: colorScheme)
+        let header: AnyView = UIImage(named: "onb_sanctuary") != nil
+            ? AnyView(OnboardingHeroArtwork(assetName: "onb_sanctuary", fallbackSymbol: "leaf.fill", palette: palette, size: 112))
+            : AnyView(GeneratingIndicatorView(progress: progress))
+
+        StepScaffold(title: "Building your plan...", subtitle: "Matching recommendations to your answers", headerIcon: header) {
             VStack(spacing: 16) {
-                // Progress Bar
                 ZStack(alignment: .leading) {
+                    Capsule().fill(palette.border).frame(height: 8)
                     Capsule()
-                        .fill(Color.white.opacity(0.08))
-                        .frame(height: 8)
-                    Capsule()
-                        .fill(LinearGradient(colors: [.mint, .teal], startPoint: .leading, endPoint: .trailing))
+                        .fill(LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .leading, endPoint: .trailing))
                         .frame(width: 250 * CGFloat(progress), height: 8)
-                        .shadow(color: .mint.opacity(0.4), radius: 4)
-                }
-                .frame(width: 250)
-                // Status Logs
+                }.frame(width: 250)
+
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(0..<generatingStatuses.count, id: \.self) { idx in
                         let isDone = (statusIndex > idx)
                         let isCurrent = (statusIndex == idx)
                         HStack(spacing: 10) {
                             if isDone {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(.green)
-                                    .font(.system(size: 13, weight: .bold))
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(palette.primaryAccent).font(.system(size: 13, weight: .bold))
                             } else if isCurrent {
-                                ProgressView()
-                                    .tint(.mint)
-                                    .scaleEffect(0.7)
-                                    .frame(width: 13, height: 13)
+                                ProgressView().tint(palette.primaryAccent).scaleEffect(0.7).frame(width: 13, height: 13)
                             } else {
-                                Circle()
-                                    .stroke(Color.white.opacity(0.2), lineWidth: 1.5)
-                                    .frame(width: 13, height: 13)
+                                Circle().stroke(palette.border, lineWidth: 1.5).frame(width: 13, height: 13)
                             }
-                            Text(generatingStatuses[idx])
-                                .font(.system(size: 11, weight: isCurrent ? .bold : .medium, design: .rounded))
-                                .foregroundStyle(isCurrent ? .white : (isDone ? .white.opacity(0.7) : .white.opacity(0.25)))
+                            Text(generatingStatuses[idx]).font(SanctuaryFont.roundedCaption(12))
+                                .foregroundStyle(isCurrent ? palette.textPrimary : palette.textSecondary.opacity(isDone ? 0.9 : 0.45))
                         }
                     }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 10)
-            }
-            .frame(height: 200)
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10)
+            }.frame(height: 200)
         }
     }
 }
 
 private struct OnboardingSummaryStepView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     let mainGoal: String
     let experienceLevel: String
     let focusAreas: Set<String>
@@ -467,49 +363,28 @@ private struct OnboardingSummaryStepView: View {
     let sessionLength: Int
 
     var body: some View {
-        VStack(spacing: 24) {
-            ZStack {
-                Circle()
-                    .fill(RadialGradient(colors: [.mint.opacity(0.25), .clear], center: .center, startRadius: 0, endRadius: 60))
-                    .frame(width: 120, height: 120)
-                    .blur(radius: 8)
-                Image(systemName: "sparkles")
-                    .font(.system(size: 64))
-                    .foregroundStyle(LinearGradient(colors: [.yellow, .mint], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .shadow(color: .mint.opacity(0.4), radius: 15)
-            }
-            Text("Your plan is ready!")
-                .font(.system(.largeTitle, design: .rounded).bold())
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
+        let palette = themeManager.palette(for: colorScheme)
+        VStack(spacing: 22) {
+            OnboardingHeroArtwork(assetName: "onb_ready", fallbackSymbol: "sparkles", palette: palette, size: 120)
+            Text("Your plan is ready!").font(SanctuaryFont.serifDisplay(28)).foregroundStyle(palette.textPrimary).multilineTextAlignment(.center)
             VStack(spacing: 10) {
-                summaryLine("target", L(mainGoal))
-                summaryLine("figure.strengthtraining.traditional", L(experienceLevel))
-                if !focusAreas.isEmpty {
-                    summaryLine("heart.fill", focusAreas.map { L($0) }.joined(separator: ", "))
-                }
-                summaryLine("calendar", weeklyTarget == 7 ? L("Every day") : L("%lld days a week", weeklyTarget))
-                summaryLine("clock", L("%lld min", sessionLength))
+                summaryLine("target", L(mainGoal), palette: palette)
+                summaryLine("figure.strengthtraining.traditional", L(experienceLevel), palette: palette)
+                if !focusAreas.isEmpty { summaryLine("heart.fill", focusAreas.map { L($0) }.joined(separator: ", "), palette: palette) }
+                summaryLine("calendar", weeklyTarget == 7 ? L("Every day") : L("%lld days a week", weeklyTarget), palette: palette)
+                summaryLine("clock", L("%lld min", sessionLength), palette: palette)
             }
         }
     }
 
-    private func summaryLine(_ icon: String, _ text: String) -> some View {
+    private func summaryLine(_ icon: String, _ text: String, palette: SanctuaryPalette) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon)
-                .foregroundStyle(.mint)
-                .frame(width: 24)
-            Text(text)
-                .font(.subheadline.bold())
-                .foregroundStyle(.white.opacity(0.9))
+            Image(systemName: icon).foregroundStyle(palette.primaryAccent).frame(width: 24)
+            Text(text).font(SanctuaryFont.roundedTitle(14)).foregroundStyle(palette.textPrimary)
             Spacer()
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 14))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
-        )
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(palette.elevatedSurface.opacity(0.78), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
     }
 }

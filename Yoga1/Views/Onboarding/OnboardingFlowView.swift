@@ -2,6 +2,10 @@ internal import SwiftUI
 
 struct OnboardingFlowView: View {
     @Environment(AppState.self) private var app
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var step = 0
     @State private var experienceLevel = "onb.level.beginner"
     @State private var mainGoal = "onb.goal.flexibility"
@@ -9,7 +13,6 @@ struct OnboardingFlowView: View {
     @State private var weeklyTarget = 3
     @State private var preferredTime = "onb.time.morning"
     @State private var sessionLength = 10
-    // New profile initialization states
     @State private var nameInput = ""
     @State private var selectedAvatarIndex = 0
     @State private var generatingProgress = 0.0
@@ -22,25 +25,34 @@ struct OnboardingFlowView: View {
     init() {}
 
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+        let activeForeground: Color = palette.isDark ? .black : .white
+
         ZStack {
-            AnimatedGradientBackground(animate: $animateBackground)
+            SanctuaryBackdropView(animate: animateBackground)
+
             VStack(spacing: 20) {
-                // Top Progress tracker
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule()
-                            .fill(Color.white.opacity(0.08))
+                            .fill(palette.border)
                         Capsule()
-                            .fill(LinearGradient(colors: [.mint, .teal], startPoint: .leading, endPoint: .trailing))
+                            .fill(
+                                LinearGradient(
+                                    colors: [palette.primaryAccent, palette.secondaryAccent],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
                             .frame(width: geo.size.width * CGFloat(step) / CGFloat(lastStep))
-                            .shadow(color: .mint.opacity(0.3), radius: 4)
                     }
                 }
                 .frame(height: 6)
                 .padding(.top, 20)
                 .padding(.horizontal)
+
                 Spacer()
-                // Frosted card container with Glassmorphism 2.0 & double shadows
+
                 VStack {
                     OnboardingStepViews(
                         step: step,
@@ -56,74 +68,37 @@ struct OnboardingFlowView: View {
                         generatingStatusIndex: generatingStatusIndex
                     )
                     .id(step)
-                    .transition(.asymmetric(
-                        insertion: .move(edge: .trailing).combined(with: .opacity).combined(with: .scale(scale: 0.92)),
-                        removal: .move(edge: .leading).combined(with: .opacity).combined(with: .scale(scale: 0.92))
-                    ))
+                    .transition(
+                        reduceMotion
+                            ? .opacity
+                            : .asymmetric(
+                                insertion: .move(edge: .trailing).combined(with: .opacity).combined(with: .scale(scale: 0.94)),
+                                removal: .move(edge: .leading).combined(with: .opacity).combined(with: .scale(scale: 0.94))
+                            )
+                    )
                 }
-                .padding(26)
-                .background(
-                    RoundedRectangle(cornerRadius: 32)
-                        .fill(.ultraThinMaterial)
-                )
-                .background(
-                    RoundedRectangle(cornerRadius: 32)
-                        .fill(LinearGradient(colors: [.white.opacity(0.03), .clear], startPoint: .topLeading, endPoint: .bottomTrailing))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 32)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [.white.opacity(0.22), .white.opacity(0.02), .mint.opacity(0.15), .clear],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1.5
-                        )
-                )
-                .shadow(color: .black.opacity(0.35), radius: 20, x: 0, y: 12)
-                .shadow(color: .mint.opacity(0.06), radius: 30, x: 0, y: -10)
+                .padding(24)
+                .sanctuaryGlass(cornerRadius: 32)
                 .padding(.horizontal)
+
                 Spacer()
-                // Control Button
+
                 if step != 8 {
                     Button {
-                        HapticsManager.shared.playLightImpact()
-                        withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) {
-                            if step == 7 {
-                                // Save profile details to state/app before generation
-                                let trimmed = nameInput.trimmingCharacters(in: .whitespacesAndNewlines)
-                                let finalName = trimmed.isEmpty ? L("Yogi") : trimmed
-                                app.updateProfile(name: finalName, avatarData: nil, avatarPresetIndex: selectedAvatarIndex)
-                                step += 1
-                                startPlanGeneration()
-                            } else if step < lastStep {
-                                step += 1
-                            } else {
-                                app.completeOnboarding(
-                                    levelKey: experienceLevel,
-                                    goalKey: mainGoal,
-                                    focusAreas: Array(focusAreas),
-                                    weeklyTarget: weeklyTarget,
-                                    preferredTime: preferredTime,
-                                    sessionLength: sessionLength
-                                )
-                            }
-                        }
+                        handleNextAction()
                     } label: {
                         Text(step == lastStep ? "Begin" : "Next")
-                            .font(.headline.bold())
+                            .font(SanctuaryFont.roundedTitle(16))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
-                            .background(Color.mint, in: Capsule())
-                            .foregroundStyle(.black)
-                            .shadow(color: Color.mint.opacity(0.3), radius: 10, y: 5)
+                            .background(palette.primaryAccent, in: Capsule())
+                            .foregroundStyle(activeForeground)
+                            .shadow(color: palette.primaryAccent.opacity(0.30), radius: 10, y: 5)
                     }
                     .buttonStyle(.tactile)
                     .padding(.horizontal)
                     .padding(.bottom, 30)
                 } else {
-                    // Empty bottom padding during loading animation to keep layout stable
                     Color.clear
                         .frame(height: 78)
                         .padding(.bottom, 30)
@@ -139,26 +114,55 @@ struct OnboardingFlowView: View {
         }
     }
 
+    private func handleNextAction() {
+        HapticsManager.shared.playLightImpact()
+        let anim: Animation? = reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.75)
+
+        withAnimation(anim) {
+            if step == 7 {
+                let trimmed = nameInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                let finalName = trimmed.isEmpty ? L("Yogi") : trimmed
+                app.updateProfile(name: finalName, avatarData: nil, avatarPresetIndex: selectedAvatarIndex)
+                step += 1
+                startPlanGeneration()
+            } else if step < lastStep {
+                step += 1
+            } else {
+                app.completeOnboarding(
+                    levelKey: experienceLevel,
+                    goalKey: mainGoal,
+                    focusAreas: Array(focusAreas),
+                    weeklyTarget: weeklyTarget,
+                    preferredTime: preferredTime,
+                    sessionLength: sessionLength
+                )
+            }
+        }
+    }
+
     private func startPlanGeneration() {
         generatingProgress = 0.0
         generatingStatusIndex = 0
         timerTask?.cancel()
+        let anim: Animation? = reduceMotion ? nil : .easeInOut(duration: 0.4)
+        let stepAnim: Animation? = reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.75)
+
         timerTask = Task { @MainActor in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(500))
                 guard !Task.isCancelled else { break }
                 if generatingStatusIndex < 5 {
-                    withAnimation(.easeInOut(duration: 0.4)) {
+                    withAnimation(anim) {
                         generatingProgress += 0.167
                         generatingStatusIndex += 1
                         HapticsManager.shared.playLightImpact()
                     }
                 } else {
-                    withAnimation(.easeInOut(duration: 0.4)) {
+                    withAnimation(anim) {
                         generatingProgress = 1.0
                     }
                     HapticsManager.shared.playSuccess()
-                    withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) {
+                    withAnimation(stepAnim) {
                         step += 1
                     }
                     timerTask = nil

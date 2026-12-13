@@ -6,6 +6,9 @@ internal import SwiftUI
 struct MeditationPlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var app
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let meditation: Meditation
     let minutes: Int
@@ -27,17 +30,14 @@ struct MeditationPlayerView: View {
         self.minutes = minutes
     }
 
-    private var total: Double {
-        meditation.guided ? meditation.scriptSeconds : Double(minutes * 60)
-    }
-
+    private var total: Double { meditation.guided ? meditation.scriptSeconds : Double(minutes * 60) }
     private var remaining: Double { max(0, total - elapsed) }
 
-    private func segmentIndex(at t: Double) -> Int {
+    private func segmentIndex(at time: Double) -> Int {
         var acc = 0.0
-        for (i, seg) in meditation.segments.enumerated() {
+        for (idx, seg) in meditation.segments.enumerated() {
             acc += seg.seconds
-            if t < acc { return i }
+            if time < acc { return idx }
         }
         return max(0, meditation.segments.count - 1)
     }
@@ -50,20 +50,31 @@ struct MeditationPlayerView: View {
     }
 
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+
         ZStack {
-            LinearGradient(colors: meditation.gradient.map { $0.opacity(0.55) },
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                .ignoresSafeArea()
-            Color.black.opacity(0.45).ignoresSafeArea()
+            SanctuaryBackdropView(animate: isRunning)
+
+            LinearGradient(
+                colors: meditation.gradient.map { $0.opacity(palette.isDark ? 0.28 : 0.16) },
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
 
             if finished {
-                completionCard.transition(.scale.combined(with: .opacity))
+                MeditationCompletionCard(
+                    totalMinutes: max(1, Int((total / 60).rounded())),
+                    streakDays: app.streakDays,
+                    palette: palette
+                ) { dismiss() }
+                    .transition(.scale.combined(with: .opacity))
             } else {
-                playerContent
+                playerContent(palette: palette)
             }
         }
         .onAppear {
-            pulse = true
+            if !reduceMotion { pulse = true }
             startTimer()
         }
         .onDisappear {
@@ -90,112 +101,37 @@ struct MeditationPlayerView: View {
         }
     }
 
-    // MARK: - Player
-
-    private var playerContent: some View {
+    private func playerContent(palette: SanctuaryPalette) -> some View {
         VStack(spacing: 24) {
-            HStack {
-                Button {
-                    if !finished && elapsed > 1 {
-                        showLeaveConfirm = true
-                    } else {
-                        dismiss()
-                    }
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title)
-                        .foregroundStyle(.white.opacity(0.9))
-                }
-                Spacer()
-                Text(meditation.title)
-                    .font(.headline)
-                    .foregroundStyle(.white.opacity(0.9))
-                Spacer()
-                Button {
-                    if soundOn {
-                        AudioManager.shared.pauseAmbient()
-                        soundOn = false
-                    } else {
-                        soundOn = AudioManager.shared.playAmbient()
-                        if soundOn {
-                            HapticsManager.shared.playLightImpact()
-                        } else {
-                            showAmbientUnavailable = true
-                        }
-                    }
-                } label: {
-                    Image(systemName: soundOn ? "speaker.wave.3.fill" : "speaker.slash.fill")
-                        .font(.title3)
-                        .foregroundStyle(.white.opacity(0.9))
-                }
-                .accessibilityLabel(soundOn ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
-            }
-
+            topBar(palette: palette)
             Spacer()
-
-            // Glowing breathing orb
-            ZStack {
-                // Outer glow shadow circle
-                Circle()
-                    .fill(
-                        RadialGradient(colors: meditation.gradient, center: .center,
-                                       startRadius: 10, endRadius: 130)
-                    )
-                    .frame(width: 250, height: 250)
-                    .blur(radius: 20)
-                    .opacity(pulse ? 0.5 : 0.25)
-                    .scaleEffect(pulse ? 1.15 : 0.85)
-                    .animation(.easeInOut(duration: 4.5).repeatForever(autoreverses: true), value: pulse)
-                
-                // Main breathing orb
-                Circle()
-                    .fill(
-                        LinearGradient(colors: meditation.gradient, startPoint: .topLeading, endPoint: .bottomTrailing)
-                    )
-                    .frame(width: 230, height: 230)
-                    .scaleEffect(pulse ? 1.0 : 0.8)
-                    .shadow(color: meditation.gradient.first?.opacity(0.4) ?? .clear, radius: 25)
-                    .animation(.easeInOut(duration: 4.5).repeatForever(autoreverses: true), value: pulse)
-                
-                // Ring tracking the progress
-                Circle()
-                    .trim(from: 0, to: CGFloat(min(1, elapsed / max(1, total))))
-                    .stroke(
-                        LinearGradient(colors: [.white, .white.opacity(0.5)], startPoint: .top, endPoint: .bottom),
-                        style: StrokeStyle(lineWidth: 6, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .frame(width: 260, height: 260)
-                    .shadow(color: .white.opacity(0.15), radius: 4)
-                
-                Text(timeString(remaining))
-                    .font(.system(size: 38, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.15), radius: 3)
-            }
-
+            MeditationBreathingOrbView(
+                meditation: meditation,
+                progress: CGFloat(min(1, elapsed / max(1, total))),
+                timeLabel: timeString(remaining),
+                pulse: pulse,
+                palette: palette
+            )
             Text(currentText)
-                .font(.headline)
+                .font(SanctuaryFont.serifSubtitle(18))
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(palette.textPrimary)
                 .padding(.horizontal, 28)
                 .frame(minHeight: 90)
                 .id(currentText)
                 .transition(.opacity)
-                .animation(.easeInOut(duration: 0.6), value: currentText)
-
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: currentText)
             Spacer()
-
             Button {
                 isRunning.toggle()
                 HapticsManager.shared.playLightImpact()
             } label: {
                 Image(systemName: isRunning ? "pause.fill" : "play.fill")
                     .font(.title)
-                    .foregroundStyle(.black)
+                    .foregroundStyle(palette.isDark ? .black : .white)
                     .frame(width: 72, height: 72)
-                    .background(Color.white.opacity(0.95), in: Circle())
-                    .shadow(color: .black.opacity(0.15), radius: 10, y: 5)
+                    .background(palette.primaryAccent, in: Circle())
+                    .shadow(color: palette.primaryAccent.opacity(0.32), radius: 12, y: 5)
             }
             .buttonStyle(.tactile)
             .padding(.bottom, 30)
@@ -203,35 +139,33 @@ struct MeditationPlayerView: View {
         .padding()
     }
 
-    // MARK: - Completion
-
-    private var completionCard: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 64))
-                .foregroundStyle(.white)
-            Text("Take a moment")
-                .font(.title.bold())
-                .foregroundStyle(.white)
-            Text(L("You meditated for %lld min", max(1, Int((total / 60).rounded()))))
-                .font(.headline)
-                .foregroundStyle(.white.opacity(0.9))
-            if app.streakDays > 0 {
-                Text(L("%lld-day streak 🔥", app.streakDays))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.orange)
+    private func topBar(palette: SanctuaryPalette) -> some View {
+        HStack {
+            Button {
+                if !finished && elapsed > 1 { showLeaveConfirm = true } else { dismiss() }
+            } label: {
+                Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.textPrimary)
+                    .frame(width: 40, height: 40).sanctuaryGlass(cornerRadius: 20)
             }
-            Button("Done") { dismiss() }
-                .font(.headline)
-                .padding(.horizontal, 44).padding(.vertical, 14)
-                .background(.white.opacity(0.9), in: Capsule())
-                .foregroundStyle(.black)
-                .padding(.top, 8)
+            Spacer()
+            Text(meditation.title).font(SanctuaryFont.serifTitle(18)).foregroundStyle(palette.textPrimary)
+            Spacer()
+            Button {
+                if soundOn {
+                    AudioManager.shared.pauseAmbient()
+                    soundOn = false
+                } else {
+                    soundOn = AudioManager.shared.playAmbient()
+                    if soundOn { HapticsManager.shared.playLightImpact() } else { showAmbientUnavailable = true }
+                }
+            } label: {
+                Image(systemName: soundOn ? "speaker.wave.3.fill" : "speaker.slash.fill")
+                    .font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.textPrimary)
+                    .frame(width: 40, height: 40).sanctuaryGlass(cornerRadius: 20)
+            }
+            .accessibilityLabel(soundOn ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
         }
-        .padding(32)
     }
-
-    // MARK: - Timer
 
     private func startTimer() {
         timerTask?.cancel()
@@ -255,11 +189,7 @@ struct MeditationPlayerView: View {
                         HapticsManager.shared.playLightImpact()
                     }
                 }
-
-                if elapsed >= total {
-                    finish()
-                    break
-                }
+                if elapsed >= total { finish(); break }
             }
         }
     }
@@ -275,11 +205,81 @@ struct MeditationPlayerView: View {
         if !app.earnedAchievements.contains("achievement.zen") {
             app.unlockAchievement("achievement.zen")
         }
-        withAnimation(.spring) { finished = true }
+        withAnimation(reduceMotion ? nil : .spring) { finished = true }
     }
 
     private func timeString(_ seconds: Double) -> String {
-        let s = Int(seconds.rounded())
-        return String(format: "%d:%02d", s / 60, s % 60)
+        let totalSeconds = Int(seconds.rounded())
+        return String(format: "%d:%02d", totalSeconds / 60, totalSeconds % 60)
+    }
+}
+
+private struct MeditationBreathingOrbView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let meditation: Meditation
+    let progress: CGFloat
+    let timeLabel: String
+    let pulse: Bool
+    let palette: SanctuaryPalette
+
+    var body: some View {
+        let assetName = "med_cat_\(meditation.category.rawValue)"
+        let orbAnimation: Animation? = reduceMotion ? nil : .easeInOut(duration: 4.5).repeatForever(autoreverses: true)
+
+        ZStack {
+            Circle()
+                .fill(RadialGradient(colors: meditation.gradient.map { $0.opacity(0.45) } + [.clear], center: .center, startRadius: 10, endRadius: 135))
+                .frame(width: 260, height: 260).blur(radius: 18)
+                .opacity(pulse ? 0.65 : 0.30).scaleEffect(pulse && !reduceMotion ? 1.12 : 0.92)
+                .animation(orbAnimation, value: pulse)
+
+            Circle()
+                .fill(LinearGradient(colors: meditation.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: 226, height: 226)
+                .overlay {
+                    if let uiImage = UIImage(named: assetName) {
+                        Image(uiImage: uiImage).resizable().scaledToFill().frame(width: 226, height: 226).clipShape(Circle()).opacity(0.32)
+                    } else {
+                        Image(systemName: meditation.category.icon).font(.system(size: 92)).foregroundStyle(.white.opacity(0.14))
+                    }
+                }
+                .scaleEffect(pulse && !reduceMotion ? 1.0 : 0.86)
+                .shadow(color: (meditation.gradient.first ?? palette.primaryAccent).opacity(0.38), radius: 22)
+                .animation(orbAnimation, value: pulse)
+
+            Circle()
+                .trim(from: 0, to: progress)
+                .stroke(LinearGradient(colors: [.white, palette.primaryAccent.opacity(0.85)], startPoint: .top, endPoint: .bottom),
+                        style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .rotationEffect(.degrees(-90)).frame(width: 256, height: 256)
+
+            Text(timeLabel).font(SanctuaryFont.roundedMetric(38)).foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 4)
+        }
+    }
+}
+
+private struct MeditationCompletionCard: View {
+    let totalMinutes: Int
+    let streakDays: Int
+    let palette: SanctuaryPalette
+    let onDone: () -> Void
+
+    var body: some View {
+        VStack(spacing: 18) {
+            ZStack {
+                Circle().fill(palette.primaryAccent.opacity(0.16)).frame(width: 84, height: 84)
+                Image(systemName: "sparkles").font(.system(size: 40, weight: .semibold)).foregroundStyle(palette.primaryAccent)
+            }
+            Text("Take a moment").font(SanctuaryFont.serifTitle(26)).foregroundStyle(palette.textPrimary)
+            Text(L("You meditated for %lld min", totalMinutes)).font(SanctuaryFont.roundedTitle(16)).foregroundStyle(palette.textSecondary)
+            if streakDays > 0 {
+                Text(L("%lld-day streak 🔥", streakDays)).font(SanctuaryFont.roundedCaption(14)).foregroundStyle(palette.secondaryAccent)
+            }
+            Button("Done", action: onDone)
+                .font(SanctuaryFont.roundedTitle(16)).padding(.horizontal, 44).padding(.vertical, 14)
+                .background(palette.primaryAccent, in: Capsule())
+                .foregroundStyle(palette.isDark ? .black : .white).padding(.top, 8)
+        }
+        .padding(32).sanctuaryGlass(cornerRadius: 28).padding(.horizontal, 24)
     }
 }
