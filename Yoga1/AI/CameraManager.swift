@@ -1,40 +1,38 @@
-
-
 internal import SwiftUI
-import AVFoundation
+@preconcurrency import AVFoundation
 import Vision
-import Combine
+import Observation
 
 // MARK: - CameraManager
 
 @MainActor
-final class CameraManager: ObservableObject {
-    @Published var joints: [VNHumanBodyPoseObservation.JointName: CGPoint] = [:]
-    @Published var handPose: VNHumanHandPoseObservation? = nil
-    @Published var bodyPose: VNHumanBodyPoseObservation? = nil
+@Observable
+final class CameraManager {
+    var joints: [VNHumanBodyPoseObservation.JointName: CGPoint] = [:]
     var isAuthorized = false
-    var authorizationStatus: AVAuthorizationStatus = .notDetermined
+    var authorizationStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
     var isSimulator = false
 
     let session = AVCaptureSession()
     private let videoOutput = AVCaptureVideoDataOutput()
+    private let sessionQueue = DispatchQueue(label: "com.yoga1.sessionQueue", qos: .userInitiated)
+    private let cameraQueue = DispatchQueue(label: "com.yoga1.cameraQueue", qos: .userInitiated)
     private var cameraDelegate: CameraDelegate?
 
-    init() { }
-
-    deinit {
-        videoOutput.setSampleBufferDelegate(nil, queue: nil)
-        if session.isRunning {
-            session.stopRunning()
-        }
-        print("♻️ CameraManager deallocated, Vision pipeline cleared")
+    init() {
+        #if targetEnvironment(simulator)
+        isSimulator = true
+        #endif
     }
+
+    // Opt out of Swift 6.2 synthesized isolated deinit, which aborts in swift_task_deinitOnExecutorImpl on iOS 26.3 Simulator.
+    nonisolated deinit {}
 
     func checkPermission() {
         #if targetEnvironment(simulator)
         isSimulator = true
-        #endif
-
+        return
+        #else
         let status = AVCaptureDevice.authorizationStatus(for: .video)
         authorizationStatus = status
 
@@ -44,35 +42,31 @@ final class CameraManager: ObservableObject {
             setupSession()
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-                Task { @MainActor in
-                    self?.authorizationStatus = granted ? .authorized : .denied
-                    self?.isAuthorized = granted
-                    if granted { self?.setupSession() }
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.authorizationStatus = granted ? .authorized : .denied
+                    self.isAuthorized = granted
+                    if granted { self.setupSession() }
                 }
             }
         default:
             isAuthorized = false
         }
+        #endif
     }
 
     private func setupSession() {
         guard !session.isRunning else { return }
         session.beginConfiguration()
-
-        // ✅ УЛУЧШЕНИЕ: HD720 вместо VGA — Vision работает значительно точнее
         session.sessionPreset = .hd1280x720
 
         guard let videoDevice = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front),
               let videoInput = try? AVCaptureDeviceInput(device: videoDevice),
               session.canAddInput(videoInput) else {
             session.commitConfiguration()
-            #if targetEnvironment(simulator)
-            Task { @MainActor in self.isSimulator = true }
-            #endif
             return
         }
 
-        // Оптимизация: 30 fps, автофокус и авторегулировка экспозиции
         try? videoDevice.lockForConfiguration()
         if videoDevice.isFocusModeSupported(.continuousAutoFocus) {
             videoDevice.focusMode = .continuousAutoFocus
@@ -84,68 +78,80 @@ final class CameraManager: ObservableObject {
 
         session.addInput(videoInput)
 
-        // EMA Smoothing setup
-        var smoothedJoints: [VNHumanBodyPoseObservation.JointName: CGPoint] = [:]
-        let alpha: CGFloat = 0.3 // Smoothing factor (0.0 = completely smooth but slow, 1.0 = raw input)
-
-        let delegate = CameraDelegate(
-            onUpdate: { [weak self] newJoints in
-                Task { @MainActor in
-                    for (key, newPoint) in newJoints {
-                        if let existing = smoothedJoints[key] {
-                            let smoothedPoint = CGPoint(
-                                x: existing.x + alpha * (newPoint.x - existing.x),
-                                y: existing.y + alpha * (newPoint.y - existing.y)
-                            )
-                            smoothedJoints[key] = smoothedPoint
-                        } else {
-                            smoothedJoints[key] = newPoint
-                        }
-                    }
-                    // Remove keys that are no longer detected (to avoid sticky joints)
-                    smoothedJoints = smoothedJoints.filter { newJoints.keys.contains($0.key) }
-                    
-                    self?.joints = smoothedJoints
-                }
-            },
-            onBodyPoseUpdate: { [weak self] newBodyPose in
-                Task { @MainActor in self?.bodyPose = newBodyPose }
-            },
-            onHandUpdate: { [weak self] newHandPose in
-                Task { @MainActor in self?.handPose = newHandPose }
+        let smoother = JointSmoother(alpha: 0.3)
+        let delegate = CameraDelegate { [weak self] newJoints in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.joints = smoother.smooth(newJoints)
             }
-        )
+        }
         self.cameraDelegate = delegate
 
         videoOutput.alwaysDiscardsLateVideoFrames = true
-
-        let cameraQueue = DispatchQueue(label: "com.yoga1.cameraQueue", qos: .userInitiated)
         videoOutput.setSampleBufferDelegate(delegate, queue: cameraQueue)
 
         if session.canAddOutput(videoOutput) {
             session.addOutput(videoOutput)
-            if let connection = videoOutput.connection(with: .video),
-               connection.isVideoOrientationSupported {
-                connection.videoOrientation = .portrait
-                connection.isVideoMirrored = true
+            if let connection = videoOutput.connection(with: .video) {
+                if connection.isVideoRotationAngleSupported(90) {
+                    connection.videoRotationAngle = 90
+                }
+                if connection.isVideoMirroringSupported {
+                    connection.isVideoMirrored = true
+                }
             }
         }
 
         session.commitConfiguration()
-        Task.detached { [weak self] in self?.session.startRunning() }
+        let captureSession = session
+        sessionQueue.async {
+            if !captureSession.isRunning {
+                captureSession.startRunning()
+            }
+        }
     }
 
     func stopSession() {
-        if session.isRunning {
-            Task.detached { [weak self] in self?.session.stopRunning() }
+        videoOutput.setSampleBufferDelegate(nil, queue: nil)
+        let captureSession = session
+        sessionQueue.async {
+            if captureSession.isRunning {
+                captureSession.stopRunning()
+            }
         }
+    }
+}
+
+// MARK: - JointSmoother
+
+@MainActor
+private final class JointSmoother {
+    private var smoothed: [VNHumanBodyPoseObservation.JointName: CGPoint] = [:]
+    private let alpha: CGFloat
+
+    init(alpha: CGFloat) {
+        self.alpha = alpha
+    }
+
+    func smooth(_ newJoints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> [VNHumanBodyPoseObservation.JointName: CGPoint] {
+        for (key, newPoint) in newJoints {
+            if let existing = smoothed[key] {
+                smoothed[key] = CGPoint(
+                    x: existing.x + alpha * (newPoint.x - existing.x),
+                    y: existing.y + alpha * (newPoint.y - existing.y)
+                )
+            } else {
+                smoothed[key] = newPoint
+            }
+        }
+        smoothed = smoothed.filter { newJoints.keys.contains($0.key) }
+        return smoothed
     }
 }
 
 // MARK: - FrameCounter
 
-/// Thread-safe счётчик фреймов с независимыми страйдами для тела и жестов
-final class FrameCounter: @unchecked Sendable {
+nonisolated final class FrameCounter: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
 
@@ -153,7 +159,7 @@ final class FrameCounter: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         count += 1
-        return count % stride == 0
+        return count % max(1, stride) == 0
     }
 
     func reset() {
@@ -165,93 +171,49 @@ final class FrameCounter: @unchecked Sendable {
 
 // MARK: - VisionProcessor
 
-final class VisionProcessor: @unchecked Sendable {
+nonisolated final class VisionProcessor: @unchecked Sendable {
+    private let bodyRequest = VNDetectHumanBodyPoseRequest()
 
-    private let bodyRequest: VNDetectHumanBodyPoseRequest = {
-        let req = VNDetectHumanBodyPoseRequest()
-        return req
-    }()
-
-    private let handRequest: VNDetectHumanHandPoseRequest = {
-        let req = VNDetectHumanHandPoseRequest()
-        req.maximumHandCount = 1
-        return req
-    }()
-
-    func process(sampleBuffer: CMSampleBuffer) throws -> (
-        joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
-        bodyPose: VNHumanBodyPoseObservation?,
-        handPose: VNHumanHandPoseObservation?
-    ) {
-        // Используем корректную ориентацию для фронтальной камеры в Portrait
+    func process(sampleBuffer: CMSampleBuffer) throws -> [VNHumanBodyPoseObservation.JointName: CGPoint] {
         let handler = VNImageRequestHandler(cmSampleBuffer: sampleBuffer, orientation: .up, options: [:])
-        try handler.perform([bodyRequest, handRequest])
+        try handler.perform([bodyRequest])
 
-        let bodyObservation = bodyRequest.results?.first
-        let handObservation = handRequest.results?.first
-        var normalizedJoints: [VNHumanBodyPoseObservation.JointName: CGPoint] = [:]
-
-        if let body = bodyObservation,
-           let recognizedPoints = try? body.recognizedPoints(.all) {
-            // ✅ УЛУЧШЕНИЕ: Снижен порог уверенности 0.3 → 0.2 для лучшей детекции при движении
-            for (key, point) in recognizedPoints where point.confidence > 0.2 {
-                normalizedJoints[key] = CGPoint(x: point.location.x, y: 1.0 - point.location.y)
-            }
+        guard let body = bodyRequest.results?.first,
+              let recognizedPoints = try? body.recognizedPoints(.all) else {
+            return [:]
         }
 
-        return (normalizedJoints, bodyObservation, handObservation)
+        var normalizedJoints: [VNHumanBodyPoseObservation.JointName: CGPoint] = [:]
+        for (key, point) in recognizedPoints where point.confidence > 0.2 {
+            normalizedJoints[key] = CGPoint(x: point.location.x, y: 1.0 - point.location.y)
+        }
+        return normalizedJoints
     }
 }
 
 // MARK: - CameraDelegate
 
-final class CameraDelegate: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, Sendable {
+nonisolated final class CameraDelegate: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     private let onUpdate: @Sendable ([VNHumanBodyPoseObservation.JointName: CGPoint]) -> Void
-    private let onBodyPoseUpdate: @Sendable (VNHumanBodyPoseObservation?) -> Void
-    private let onHandUpdate: @Sendable (VNHumanHandPoseObservation?) -> Void
-
-    // ✅ УЛУЧШЕНИЕ: Разные страйды — тело каждые 2 фрейма (~15fps), жест каждый фрейм (~30fps)
     private let bodyFrameCounter = FrameCounter()
-    private let handFrameCounter = FrameCounter()
     private let visionProcessor = VisionProcessor()
 
-    init(
-        onUpdate: @escaping @Sendable ([VNHumanBodyPoseObservation.JointName: CGPoint]) -> Void,
-        onBodyPoseUpdate: @escaping @Sendable (VNHumanBodyPoseObservation?) -> Void,
-        onHandUpdate: @escaping @Sendable (VNHumanHandPoseObservation?) -> Void
-    ) {
+    init(onUpdate: @escaping @Sendable ([VNHumanBodyPoseObservation.JointName: CGPoint]) -> Void) {
         self.onUpdate = onUpdate
-        self.onBodyPoseUpdate = onBodyPoseUpdate
-        self.onHandUpdate = onHandUpdate
         super.init()
     }
 
-    nonisolated func captureOutput(
+    func captureOutput(
         _ output: AVCaptureOutput,
         didOutput sampleBuffer: CMSampleBuffer,
         from connection: AVCaptureConnection
     ) {
-        // Тело обрабатываем каждые 2 фрейма — баланс CPU/точности
-        let shouldProcessBody = bodyFrameCounter.incrementAndCheck(stride: 2)
-        // Жесты — каждый фрейм для мгновенного отклика
-        let shouldProcessHand = handFrameCounter.incrementAndCheck(stride: 1)
-
-        guard shouldProcessBody || shouldProcessHand else { return }
+        guard bodyFrameCounter.incrementAndCheck(stride: 2) else { return }
 
         do {
-            let result = try visionProcessor.process(sampleBuffer: sampleBuffer)
-
-            if shouldProcessBody {
-                onBodyPoseUpdate(result.bodyPose)
-                onUpdate(result.joints)
-            }
-
-            if shouldProcessHand {
-                onHandUpdate(result.handPose)
-            }
-
+            let joints = try visionProcessor.process(sampleBuffer: sampleBuffer)
+            onUpdate(joints)
         } catch {
-            // Не спамим логами на каждый фрейм — только важные ошибки
             if (error as NSError).code != -10810 {
                 print("⚠️ Vision request failed: \(error.localizedDescription)")
             }
@@ -266,13 +228,13 @@ struct CameraPreview: UIViewRepresentable {
 
     class VideoPreviewView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
-        var videoPreviewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
+        var videoPreviewLayer: AVCaptureVideoPreviewLayer? { layer as? AVCaptureVideoPreviewLayer }
     }
 
     func makeUIView(context: Context) -> VideoPreviewView {
         let view = VideoPreviewView()
-        view.videoPreviewLayer.session = session
-        view.videoPreviewLayer.videoGravity = .resizeAspectFill
+        view.videoPreviewLayer?.session = session
+        view.videoPreviewLayer?.videoGravity = .resizeAspectFill
         return view
     }
 

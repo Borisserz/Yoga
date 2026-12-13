@@ -5,7 +5,7 @@ import AVFoundation
 struct AICameraSessionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var app
-    @StateObject private var cameraManager = CameraManager()
+    @State private var cameraManager = CameraManager()
 
     let poseKey: String
     private let displayName: String
