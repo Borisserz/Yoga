@@ -509,7 +509,7 @@
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Yoga & Relax ";
+				INFOPLIST_KEY_CFBundleDisplayName = "Yoga Coach & relax";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Yoga uses the camera to capture your body silhouette and provide on-device pose alignment guidance during practice. Video is processed on device and is not saved.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Yoga reads your mindful sessions and yoga workouts from Apple Health so you can see synced mindfulness and practice history in the app.";
@@ -551,7 +551,7 @@
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Yoga & Relax ";
+				INFOPLIST_KEY_CFBundleDisplayName = "Yoga Coach & relax";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Yoga uses the camera to capture your body silhouette and provide on-device pose alignment guidance during practice. Video is processed on device and is not saved.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Yoga reads your mindful sessions and yoga workouts from Apple Health so you can see synced mindfulness and practice history in the app.";

@@ -6,6 +6,7 @@ internal import SwiftUI
 @Observable
 final class VersionManager {
     static let shared = VersionManager()
+    static let fallbackAppStoreURLString = "https://apps.apple.com/app/yoga-coach-relax/id6795662863"
 
     enum UpdateRequirement: Equatable {
         case hardUpdate
@@ -26,8 +27,7 @@ final class VersionManager {
         if let url = URL(string: store), !store.isEmpty {
             appStoreURL = url
         } else {
-            // Fallback until App Store Connect assigns a product URL.
-            appStoreURL = URL(string: "https://apps.apple.com/search?term=Yoga%20Epic")
+            appStoreURL = URL(string: Self.fallbackAppStoreURLString)
         }
 
         #if DEBUG || targetEnvironment(simulator)
@@ -50,7 +50,7 @@ final class VersionManager {
         UIApplication.shared.open(url)
     }
 
-    private func evaluate(current: String, minimum: String, recommended: String) -> UpdateRequirement {
+    func evaluate(current: String, minimum: String, recommended: String) -> UpdateRequirement {
         if !minimum.isEmpty && isVersion(current, lessThan: minimum) {
             return .hardUpdate
         }

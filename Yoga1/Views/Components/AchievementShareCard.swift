@@ -84,7 +84,7 @@ struct AchievementCard: View {
         VStack(spacing: 16) {
             HStack(spacing: 8) {
                 Image(systemName: "figure.yoga")
-                Text("Yoga Epic")
+                Text("Yoga Coach & relax")
                     .font(.headline.bold())
                 Spacer()
             }

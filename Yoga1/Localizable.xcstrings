@@ -9578,13 +9578,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We've improved Yoga Epic with important fixes. Please update to continue."
+            "value" : "We've improved Yoga Coach & relax with important fixes. Please update to continue."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Мы улучшили Yoga Epic и внесли важные исправления. Обновите приложение, чтобы продолжить."
+            "value" : "Мы улучшили Yoga Coach & relax и внесли важные исправления. Обновите приложение, чтобы продолжить."
           }
         }
       }
@@ -9595,13 +9595,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A newer version of Yoga Epic is available."
+            "value" : "A newer version of Yoga Coach & relax is available."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Доступна новая версия Yoga Epic."
+            "value" : "Доступна новая версия Yoga Coach & relax."
           }
         }
       }
@@ -9703,19 +9703,19 @@
     "Weekly practice minutes chart" : {
 
     },
-    "Welcome to Yoga Epic" : {
+    "Welcome to Yoga Coach & relax" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Welcome to Yoga Epic"
+            "value" : "Welcome to Yoga Coach & relax"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добро пожаловать в Yoga Epic"
+            "value" : "Добро пожаловать в Yoga Coach & relax"
           }
         }
       }
@@ -9821,6 +9821,40 @@
         }
       }
     },
+    "Yoga Coach & relax" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yoga Coach & relax"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yoga Coach & relax"
+          }
+        }
+      }
+    },
+    "Yoga Coach & relax Premium" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yoga Coach & relax Premium"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yoga Coach & relax Premium"
+          }
+        }
+      }
+    },
     "Yoga data deletion" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9834,40 +9868,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удаление данных Yoga"
-          }
-        }
-      }
-    },
-    "Yoga Epic" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yoga Epic"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yoga Epic"
-          }
-        }
-      }
-    },
-    "Yoga Epic Premium" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yoga Epic Premium"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yoga Epic Premium"
           }
         }
       }

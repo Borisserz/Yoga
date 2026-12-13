@@ -249,7 +249,7 @@ struct OnboardingFlowView: View {
                     .shadow(color: .mint.opacity(0.4), radius: 15)
             }
             .padding(.bottom, 10)
-            Text("Welcome to Yoga Epic")
+            Text("Welcome to Yoga Coach & relax")
                 .font(.system(.largeTitle, design: .rounded).bold())
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)

@@ -14,7 +14,7 @@ final class YogaSmokeUITests: XCTestCase {
     func testOnboardingWelcomeIsVisible() {
         let next = app.buttons["Next"]
         XCTAssertTrue(
-            next.waitForExistence(timeout: 8) || app.staticTexts["Welcome to Yoga Epic"].exists,
+            next.waitForExistence(timeout: 8) || app.staticTexts["Welcome to Yoga Coach & relax"].exists,
             "Onboarding welcome should appear on first launch"
         )
     }
