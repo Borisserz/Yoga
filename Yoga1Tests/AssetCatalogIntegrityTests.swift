@@ -1,0 +1,133 @@
+import UIKit
+import XCTest
+@testable import Yoga1
+
+final class AssetCatalogIntegrityTests: XCTestCase {
+
+    private static let animatedLegacyPoseKeys: Set<String> = [
+        "balasana",
+        "bridge",
+        "cat_cow",
+        "cobra",
+        "corpse",
+        "downward_dog",
+        "tadasana",
+        "vrksasana"
+    ]
+
+    private static let bundledAchievementAssetNames: Set<String> = [
+        "achievement_first_step",
+        "achievement_streak_7",
+        "achievement_streak_30",
+        "achievement_zen",
+        "achievement_mastery_5",
+        "achievement_breath_guru",
+        "achievement_early_yogi",
+        "achievement_journal_entry"
+    ]
+
+    private static let fallbackCategoryAssetNames: [String] = [
+        "category_balance",
+        "category_flexibility",
+        "category_restorative",
+        "category_strength"
+    ]
+
+    @MainActor
+    private static var deferredPostQuotaAssets: [String] {
+        let deferredProgramCovers = ["program_strength", "program_calm"]
+        let meditationCategories = MeditationCategory.allCases.map { "med_cat_\($0.rawValue)" }
+        let breathCoaches = YogaLibrary.breathPatterns.map { $0.titleKey.replacingOccurrences(of: ".", with: "_") }
+        let quests = YogaLibrary.quests.map { $0.keyPrefix.replacingOccurrences(of: ".", with: "_") }
+        let onboarding = ["onb_welcome", "onb_goal", "onb_sanctuary", "onb_ready"]
+        let deferredAchievements = AchievementDefinition.allAchievements
+            .map { $0.id.replacingOccurrences(of: ".", with: "_") }
+            .filter { !bundledAchievementAssetNames.contains($0) }
+        let deferredPoseFrames = YogaLibrary.poses
+            .map(\.key)
+            .filter { !animatedLegacyPoseKeys.contains($0) }
+            .flatMap { ["\($0)_1", "\($0)_2"] }
+
+        return deferredProgramCovers
+            + meditationCategories
+            + breathCoaches
+            + quests
+            + onboarding
+            + deferredAchievements
+            + deferredPoseFrames
+    }
+
+    @MainActor
+    func testAll20PosesHaveBaseImagesAndLegacy8HaveAnimationFrames() {
+        XCTAssertEqual(YogaLibrary.poses.count, 20)
+        for pose in YogaLibrary.poses {
+            XCTAssertNotNil(UIImage(named: pose.key), "Missing base image for \(pose.key)")
+        }
+
+        XCTAssertEqual(Self.animatedLegacyPoseKeys.count, 8)
+        for poseKey in Self.animatedLegacyPoseKeys.sorted() {
+            XCTAssertNotNil(UIImage(named: "\(poseKey)_1"), "Missing _1 frame for \(poseKey)")
+            XCTAssertNotNil(UIImage(named: "\(poseKey)_2"), "Missing _2 frame for \(poseKey)")
+        }
+    }
+
+    @MainActor
+    func testAll6SanctuaryStagesCoversAndCategoryFallbacksExist() {
+        XCTAssertEqual(SanctuaryStage.allCases.count, 6)
+        for stage in SanctuaryStage.allCases {
+            XCTAssertNotNil(UIImage(named: stage.assetName), "Missing \(stage.assetName)")
+        }
+
+        for cover in ["studio_hero", "program_adaptive", "program_flexibility"] {
+            XCTAssertNotNil(UIImage(named: cover), "Missing \(cover)")
+        }
+
+        for categoryAsset in Self.fallbackCategoryAssetNames {
+            XCTAssertNotNil(UIImage(named: categoryAsset), "Missing fallback category image \(categoryAsset)")
+        }
+    }
+
+    @MainActor
+    func testAchievementCatalogAndBundledMedalsIntegrity() {
+        let achievements = AchievementDefinition.allAchievements
+        XCTAssertEqual(achievements.count, 18)
+        XCTAssertTrue(achievements.allSatisfy { !$0.id.lowercased().contains("vip") })
+
+        for assetName in Self.bundledAchievementAssetNames.sorted() {
+            XCTAssertNotNil(UIImage(named: assetName), "Missing bundled trophy badge \(assetName)")
+        }
+
+        XCTAssertNil(UIImage(named: "achievement_vip"), "Legacy VIP trophy asset should not exist")
+    }
+
+    func testCompiledAppIconExistsInMainBundle() throws {
+        let bundleIcons = try XCTUnwrap(Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any])
+        let primaryIcon = try XCTUnwrap(bundleIcons["CFBundlePrimaryIcon"] as? [String: Any])
+        XCTAssertEqual(primaryIcon["CFBundleIconName"] as? String, "AppIcon")
+
+        let iconFiles = try XCTUnwrap(primaryIcon["CFBundleIconFiles"] as? [String])
+        XCTAssertFalse(iconFiles.isEmpty)
+        XCTAssertTrue(iconFiles.contains { UIImage(named: $0) != nil }, "Expected compiled AppIcon image in main bundle")
+    }
+
+    @MainActor
+    func testDeferredPostQuota52AssetManifestMatchesCatalogInvariants() {
+        let deferred = Self.deferredPostQuotaAssets
+        XCTAssertEqual(deferred.count, 52)
+        XCTAssertEqual(Set(deferred).count, 52)
+
+        XCTAssertEqual(MeditationCategory.allCases.count, 6)
+        XCTAssertEqual(YogaLibrary.breathPatterns.count, 3)
+        XCTAssertEqual(YogaLibrary.quests.count, 3)
+
+        let expectedStaticPoseCount = YogaLibrary.poses.count - Self.animatedLegacyPoseKeys.count
+        XCTAssertEqual(expectedStaticPoseCount, 12)
+
+        let expectedDeferredAchievements = AchievementDefinition.allAchievements.count - Self.bundledAchievementAssetNames.count
+        XCTAssertEqual(expectedDeferredAchievements, 10)
+
+        // Post-quota activation: replace this XCTAssertFalse check with:
+        // for name in deferred { XCTAssertNotNil(UIImage(named: name), "Missing \(name)") }
+        XCTAssertFalse(deferred.isEmpty)
+    }
+}
