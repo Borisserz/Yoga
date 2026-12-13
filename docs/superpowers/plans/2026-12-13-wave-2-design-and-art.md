@@ -1,12 +1,12 @@
-# Yoga 2.0 — Wave 2 (Design System, Screens, Sanctuary & Art Pack) Implementation Plan
+# Yoga 2.0 — Wave 2 (3D Design System, Metal Shaders, Sanctuary & 64-Asset 3D Art Pack) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build the Dual Sanctuary `ThemeManager` (Day Warm Mineral/Linen + Night Deep Obsidian/Jade) with iOS 26 Liquid Glass, implement the 6-stage Living `Sanctuary` hub and 18-badge `3D Trophy Vault`, generate and bundle a cohesive Nano Banana art pack (V3 AppIcon, 6 Sanctuary stages, 10 new trophy badges, 4 program covers, refreshed studio hero, and 24 pose animation frames so 20/20 poses animate), and redesign all 5 main tabs to adapt seamlessly to Day & Night themes.
+**Goal:** Build the Dual Sanctuary `ThemeManager` (Day Warm Mineral/Linen + Night Deep Obsidian/Jade) with iOS 26 Liquid Glass and GPU Metal shaders, create the floating 3D Living `Sanctuary` diorama hub and Apple Fitness+-style spinning `3D Trophy Vault`, generate and bundle a cohesive 64-asset Nano Banana 3D art pack (V3 3D AppIcon, 6 floating 3D Sanctuary dioramas, 4 3D program covers, 3D studio hero, 6 meditation 3D scenes, 3 breathing 3D sculptures, 3 quest 3D emblems, 4 onboarding 3D scenes, 10 sculpted 3D trophy medals, and 24 pose animation frames so 20/20 poses animate), and wire the 3D artwork + Dual Sanctuary palette across every screen.
 
-**Architecture:** New `Yoga1/DesignSystem/`, `Yoga1/Domain/`, and `Yoga1/Views/Sanctuary/` folders sync automatically via `PBXFileSystemSynchronizedRootGroup`. `ThemeManager` is `@MainActor @Observable` with `nonisolated deinit {}` and is injected into the SwiftUI environment from `YogaApp.swift`. All animations use native SwiftUI (`Canvas`, `TimelineView`, `MeshGradient`, `#available(iOS 26, *)` `.glassEffect()`) respecting `accessibilityReduceMotion` with zero third-party UI SDKs.
+**Architecture:** New `Yoga1/DesignSystem/`, `Yoga1/Domain/`, and `Yoga1/Views/Sanctuary/` folders sync automatically via `PBXFileSystemSynchronizedRootGroup`. `ThemeManager` is `@MainActor @Observable` with `nonisolated deinit {}` injected via `.environment(themeManager)` from `YogaApp.swift`. Visual depth combines GPU SwiftUI Metal shaders (`SanctuaryShaders.metal`), dynamic specular glare in `Card3DTilt`, interactive 360° spinning `TrophyMedallion3DView`, `#available(iOS 26, *)` `.glassEffect()`, and `TimelineView`/`Canvas` particles — all honoring `accessibilityReduceMotion` with zero third-party UI SDKs.
 
-**Tech Stack:** Swift 6.0 (`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` on `Yoga1`, `nonisolated` on test targets), SwiftUI (`internal import SwiftUI` for `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES`), Swift Charts, SwiftData, iOS 18.6+ / iOS 26+ Liquid Glass, Nano Banana (`image-generator` subagent).
+**Tech Stack:** Swift 6.0 (`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` on `Yoga1`, `nonisolated` on test targets), SwiftUI (`internal import SwiftUI` for `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES`), Metal Shaders (`[[ stitchable ]]`), Swift Charts, SwiftData, iOS 18.6+ / iOS 26+ Liquid Glass, Nano Banana (`image-generator` subagent).
 
 ## Global Constraints
 
@@ -19,12 +19,14 @@
 
 ---
 
-### Task 1: Dual Sanctuary `ThemeManager`, Palette Tokens, Typography & Liquid Glass Modifiers
+### Task 1: Dual Sanctuary `ThemeManager`, Metal Shaders, Specular 3D Cards & Liquid Glass
 
 **Files:**
 - Create: `Yoga1/DesignSystem/SanctuaryTheme.swift`
 - Create: `Yoga1/DesignSystem/SanctuaryTypography.swift`
+- Create: `Yoga1/DesignSystem/SanctuaryShaders.metal`
 - Create: `Yoga1/DesignSystem/SanctuaryGlass.swift`
+- Modify: `Yoga1/Views/Components/Card3DTilt.swift`
 - Modify: `Yoga1/Views/Components/AnimatedGradientBackground.swift`
 - Modify: `Yoga1/Views/Components/LevelRing.swift`
 - Modify: `Yoga1/Core/YogaApp.swift`
@@ -36,7 +38,8 @@
   - `struct SanctuaryPalette: Sendable` (`isDark`, `background`, `secondaryBackground`, `surface`, `elevatedSurface`, `primaryAccent`, `secondaryAccent`, `textPrimary`, `textSecondary`, `border`, `glassTint`, `glowA`, `glowB`, `glowC`)
   - `@MainActor @Observable final class ThemeManager` (`static let shared`, `init(defaults: UserDefaults = .standard)`, `appearanceMode`, `preferredColorScheme`, `palette(for colorScheme: ColorScheme) -> SanctuaryPalette`, `nonisolated deinit {}`)
   - `enum SanctuaryFont` (`serifDisplay`, `serifTitle`, `serifSubtitle`, `roundedTitle`, `roundedMetric`, `roundedBody`, `roundedCaption`)
-  - `View.sanctuaryGlass(cornerRadius: CGFloat = 24, tint: Color? = nil)` and `SanctuaryBackdropView`
+  - Metal shader functions: `sanctuaryAurora`, `specularFoil`, `waterRipple`
+  - `View.sanctuaryGlass(cornerRadius: CGFloat = 24, tint: Color? = nil)` and `View.card3DTilt(maxTilt: Double = 12.0, cornerRadius: CGFloat = 24.0, specularGlare: Bool = true)`
 
 - [ ] **Step 1: Write the failing test in `Yoga1Tests/ThemeManagerTests.swift`**
 
@@ -90,8 +93,9 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -projec
 ```
 Expected: FAIL with compile error (`cannot find 'ThemeManager' in scope`).
 
-- [ ] **Step 3: Create `Yoga1/DesignSystem/SanctuaryTheme.swift`**
+- [ ] **Step 3: Create `Yoga1/DesignSystem/SanctuaryTheme.swift` and `Yoga1/DesignSystem/SanctuaryTypography.swift`**
 
+`Yoga1/DesignSystem/SanctuaryTheme.swift`:
 ```swift
 import Foundation
 import Observation
@@ -213,8 +217,6 @@ extension Color {
 }
 ```
 
-- [ ] **Step 4: Create `Yoga1/DesignSystem/SanctuaryTypography.swift` and `Yoga1/DesignSystem/SanctuaryGlass.swift`**
-
 `Yoga1/DesignSystem/SanctuaryTypography.swift`:
 ```swift
 internal import SwiftUI
@@ -250,6 +252,68 @@ enum SanctuaryFont {
 }
 ```
 
+- [ ] **Step 4: Create `Yoga1/DesignSystem/SanctuaryShaders.metal`**
+
+```metal
+#include <metal_stdlib>
+#include <SwiftUI/SwiftUI_Metal.h>
+using namespace metal;
+
+/// Soft organic silk/aurora wave modulated over the backdrop.
+[[ stitchable ]] half4 sanctuaryAurora(
+    float2 position,
+    half4 currentColor,
+    float2 size,
+    float time,
+    half4 tintPrimary,
+    half4 tintSecondary
+) {
+    float2 uv = position / max(size, float2(1.0));
+    float waveA = sin(uv.x * 3.1 + time * 0.45 + cos(uv.y * 2.4 - time * 0.25));
+    float waveB = cos(uv.y * 2.8 - time * 0.35 + sin(uv.x * 2.0 + time * 0.3));
+    float blend = clamp(0.5 + 0.28 * (waveA + waveB), 0.0, 1.0);
+    half4 aurora = mix(tintPrimary, tintSecondary, half(blend));
+    return mix(currentColor, aurora, half(0.16) * currentColor.a);
+}
+
+/// Diagonal metallic/iridescent foil sweep for 3D cards and unlocked trophy medals.
+[[ stitchable ]] half4 specularFoil(
+    float2 position,
+    half4 currentColor,
+    float2 size,
+    float time,
+    float intensity
+) {
+    if (currentColor.a <= half(0.01)) {
+        return currentColor;
+    }
+    float2 uv = position / max(size, float2(1.0));
+    float diag = uv.x * 0.8 + uv.y * 0.6;
+    float sweepPos = fract(time * 0.22);
+    float band = exp(-pow((diag - sweepPos) * 7.5, 2.0));
+    float rim = smoothstep(0.35, 0.95, length(uv - float2(0.5)));
+    half highlight = half(clamp((band * 0.65 + rim * 0.15) * intensity, 0.0, 0.75));
+    return half4(currentColor.rgb + highlight * currentColor.a, currentColor.a);
+}
+
+/// Gentle water-surface shimmer for floating 3D Sanctuary dioramas.
+[[ stitchable ]] float2 waterRipple(
+    float2 position,
+    float2 size,
+    float time,
+    float amplitude
+) {
+    float2 uv = position / max(size, float2(1.0));
+    // Restrict subtle shimmer to the lower water/mist portion of the diorama.
+    float mask = smoothstep(0.45, 0.95, uv.y);
+    float dx = sin(uv.y * 28.0 + time * 1.8) * amplitude * mask;
+    float dy = cos(uv.x * 22.0 - time * 1.4) * (amplitude * 0.45) * mask;
+    return float2(position.x + dx, position.y + dy);
+}
+```
+
+- [ ] **Step 5: Create `Yoga1/DesignSystem/SanctuaryGlass.swift` & upgrade `Card3DTilt.swift`**
+
 `Yoga1/DesignSystem/SanctuaryGlass.swift`:
 ```swift
 internal import SwiftUI
@@ -270,9 +334,7 @@ struct SanctuaryGlassModifier: ViewModifier {
             content
                 .background(palette.surface.opacity(palette.isDark ? 0.52 : 0.72), in: shape)
                 .glassEffect(.regular.tint(appliedTint), in: shape)
-                .overlay(
-                    shape.strokeBorder(palette.border, lineWidth: 1)
-                )
+                .overlay(shape.strokeBorder(palette.border, lineWidth: 1))
         } else {
             content
                 .background(palette.surface.opacity(palette.isDark ? 0.55 : 0.82), in: shape)
@@ -306,30 +368,45 @@ struct SanctuaryBackdropView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let animate: Bool
 
+    @State private var startDate = Date()
+
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
         let moving = animate && !reduceMotion
 
-        ZStack {
-            palette.background.ignoresSafeArea()
+        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !moving)) { timeline in
+            let elapsed = moving ? Float(timeline.date.timeIntervalSince(startDate)) : 0
+            ZStack {
+                palette.background.ignoresSafeArea()
 
-            Circle()
-                .fill(palette.glowA)
-                .frame(width: 340, height: 340)
-                .blur(radius: 105)
-                .offset(x: moving ? 90 : -90, y: moving ? -180 : -60)
+                Circle()
+                    .fill(palette.glowA)
+                    .frame(width: 340, height: 340)
+                    .blur(radius: 105)
+                    .offset(x: moving ? 90 : -90, y: moving ? -180 : -60)
 
-            Circle()
-                .fill(palette.glowB)
-                .frame(width: 300, height: 300)
-                .blur(radius: 100)
-                .offset(x: moving ? -100 : 100, y: moving ? 190 : 40)
+                Circle()
+                    .fill(palette.glowB)
+                    .frame(width: 300, height: 300)
+                    .blur(radius: 100)
+                    .offset(x: moving ? -100 : 100, y: moving ? 190 : 40)
 
-            Circle()
-                .fill(palette.glowC)
-                .frame(width: 260, height: 260)
-                .blur(radius: 90)
-                .offset(x: moving ? 40 : -40, y: moving ? 30 : 180)
+                Circle()
+                    .fill(palette.glowC)
+                    .frame(width: 260, height: 260)
+                    .blur(radius: 90)
+                    .offset(x: moving ? 40 : -40, y: moving ? 30 : 180)
+            }
+            .visualEffect { content, proxy in
+                content.colorEffect(
+                    ShaderLibrary.sanctuaryAurora(
+                        .float2(proxy.size),
+                        .float(elapsed),
+                        .color(palette.primaryAccent),
+                        .color(palette.secondaryAccent)
+                    )
+                )
+            }
         }
         .ignoresSafeArea()
         .animation(reduceMotion ? nil : .easeInOut(duration: 9).repeatForever(autoreverses: true), value: animate)
@@ -337,7 +414,92 @@ struct SanctuaryBackdropView: View {
 }
 ```
 
-- [ ] **Step 5: Update `AnimatedGradientBackground.swift`, `LevelRing.swift`, and `YogaApp.swift`**
+Upgrade `Yoga1/Views/Components/Card3DTilt.swift` to add dynamic specular glare + shadow shift tracking drag tilt:
+```swift
+internal import SwiftUI
+
+internal struct Card3DTiltModifier: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dragOffset: CGSize = .zero
+    internal let maxTilt: Double
+    internal let cornerRadius: CGFloat
+    internal let specularGlare: Bool
+
+    internal init(maxTilt: Double = 12.0, cornerRadius: CGFloat = 24.0, specularGlare: Bool = true) {
+        self.maxTilt = maxTilt
+        self.cornerRadius = cornerRadius
+        self.specularGlare = specularGlare
+    }
+
+    internal func body(content: Content) -> some View {
+        if reduceMotion {
+            content
+        } else {
+            let normX = dragOffset.width / 60.0
+            let normY = dragOffset.height / 24.0
+            let glareOpacity = specularGlare ? min(0.28, (abs(normX) + abs(normY)) * 0.22 + 0.04) : 0.0
+
+            content
+                .overlay {
+                    if specularGlare {
+                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [.clear, .white.opacity(glareOpacity), .clear],
+                                    startPoint: UnitPoint(x: 0.2 + normX * 0.4, y: 0.1 + normY * 0.3),
+                                    endPoint: UnitPoint(x: 0.8 + normX * 0.4, y: 0.9 + normY * 0.3)
+                                )
+                            )
+                            .allowsHitTesting(false)
+                    }
+                }
+                .rotation3DEffect(
+                    .degrees(Double(dragOffset.width / maxTilt)),
+                    axis: (x: 0.0, y: 1.0, z: 0.0),
+                    anchor: .center,
+                    perspective: 0.5
+                )
+                .rotation3DEffect(
+                    .degrees(Double(-dragOffset.height / maxTilt)),
+                    axis: (x: 1.0, y: 0.0, z: 0.0),
+                    anchor: .center,
+                    perspective: 0.5
+                )
+                .shadow(
+                    color: .black.opacity(0.18),
+                    radius: 14,
+                    x: -dragOffset.width * 0.12,
+                    y: 8 - dragOffset.height * 0.12
+                )
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 28)
+                        .onChanged { value in
+                            let width = value.translation.width
+                            let height = value.translation.height
+                            guard abs(width) >= abs(height) * 0.55 else { return }
+                            dragOffset = CGSize(
+                                width: min(max(width, -60), 60),
+                                height: min(max(height * 0.35, -24), 24)
+                            )
+                        }
+                        .onEnded { _ in
+                            withAnimation(.spring(response: 0.45, dampingFraction: 0.65)) {
+                                dragOffset = .zero
+                            }
+                        }
+                )
+        }
+    }
+}
+
+internal extension View {
+    func card3DTilt(maxTilt: Double = 12.0, cornerRadius: CGFloat = 24.0, specularGlare: Bool = true) -> some View {
+        modifier(Card3DTiltModifier(maxTilt: maxTilt, cornerRadius: cornerRadius, specularGlare: specularGlare))
+    }
+}
+```
+
+- [ ] **Step 6: Update `AnimatedGradientBackground.swift`, `LevelRing.swift`, and `YogaApp.swift`**
 
 `Yoga1/Views/Components/AnimatedGradientBackground.swift`:
 ```swift
@@ -394,21 +556,21 @@ Add `@State private var themeManager = ThemeManager.shared` in `YogaApp`, pass `
             .environment(themeManager)
             .preferredColorScheme(themeManager.preferredColorScheme)
 ```
-(removing `.preferredColorScheme(.dark)`). Also pass `.environment(ThemeManager.shared)` in `#Preview` blocks of any modified views if needed.
+(replacing `.preferredColorScheme(.dark)`). Also ensure `#Preview` blocks in modified views inject `.environment(ThemeManager.shared)`.
 
-- [ ] **Step 6: Run tests to verify pass**
+- [ ] **Step 7: Run tests to verify pass (Metal shaders compile cleanly + `ThemeManagerTests` pass)**
 
 Run:
 ```bash
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project Yoga1.xcodeproj -scheme Yoga1 -destination 'platform=iOS Simulator,id=90F8DCDF-E501-4569-B3A5-943E31118175' -only-testing:Yoga1Tests/ThemeManagerTests
 ```
-Expected: PASS (2/2 tests in `ThemeManagerTests`).
+Expected: PASS (2/2 tests in `ThemeManagerTests`, 0 Metal/Swift warnings).
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 8: Commit**
 
 ```bash
-git add Yoga1/DesignSystem/SanctuaryTheme.swift Yoga1/DesignSystem/SanctuaryTypography.swift Yoga1/DesignSystem/SanctuaryGlass.swift Yoga1/Views/Components/AnimatedGradientBackground.swift Yoga1/Views/Components/LevelRing.swift Yoga1/Core/YogaApp.swift Yoga1Tests/ThemeManagerTests.swift
-git commit -m "feat(design): add Dual Sanctuary ThemeManager, typography, and Liquid Glass modifiers"
+git add Yoga1/DesignSystem/SanctuaryTheme.swift Yoga1/DesignSystem/SanctuaryTypography.swift Yoga1/DesignSystem/SanctuaryShaders.metal Yoga1/DesignSystem/SanctuaryGlass.swift Yoga1/Views/Components/Card3DTilt.swift Yoga1/Views/Components/AnimatedGradientBackground.swift Yoga1/Views/Components/LevelRing.swift Yoga1/Core/YogaApp.swift Yoga1Tests/ThemeManagerTests.swift
+git commit -m "feat(design): add Dual Sanctuary ThemeManager, Metal shaders, specular 3D tilt, and Liquid Glass"
 ```
 
 ---
@@ -489,8 +651,9 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -projec
 ```
 Expected: FAIL (`cannot find 'SanctuaryStage' in scope`, `count` is 8 instead of 18).
 
-- [ ] **Step 3: Create `Yoga1/Domain/SanctuaryStage.swift`**
+- [ ] **Step 3: Create `Yoga1/Domain/SanctuaryStage.swift` & `Yoga1/Domain/AchievementCatalog.swift`**
 
+`Yoga1/Domain/SanctuaryStage.swift`:
 ```swift
 import Foundation
 internal import SwiftUI
@@ -564,9 +727,7 @@ enum SanctuaryStage: Int, CaseIterable, Identifiable, Sendable {
 }
 ```
 
-- [ ] **Step 4: Create `Yoga1/Domain/AchievementCatalog.swift` (18 trophies) and update `AchievementShareCard.swift`, `LegacyStateMigrator.swift`, `AppState.swift`**
-
-Create `Yoga1/Domain/AchievementCatalog.swift`:
+`Yoga1/Domain/AchievementCatalog.swift`:
 ```swift
 import Foundation
 internal import SwiftUI
@@ -808,15 +969,17 @@ struct AchievementDefinition: Identifiable, Hashable, Sendable {
 }
 ```
 
-In `Yoga1/Views/Components/AchievementShareCard.swift`, remove lines 161–234 (`struct AchievementDefinition`), and update `AchievementCard` background to use Dual Sanctuary colors (`SanctuaryPalette.night` / `ThemeManager.shared`).
-In `Yoga1/Persistence/LegacyStateMigrator.swift`, delegate `sanctuaryStage(forXP:)` to `SanctuaryStage.stage(forXP: xp).rawValue`.
-In `Yoga1/Core/AppState.swift`, inside `completeSession(...)` after `updateStreak()`, call:
+- [ ] **Step 4: Wire into `AchievementShareCard.swift`, `LegacyStateMigrator.swift`, `AppState.swift`, and `Localizable.xcstrings`**
+
+1. Remove lines 161–234 (`struct AchievementDefinition`) from `Yoga1/Views/Components/AchievementShareCard.swift` and update `AchievementCard` gradient to use Dual Sanctuary colors (`SanctuaryPalette.night.primaryAccent` / `secondaryAccent`).
+2. In `Yoga1/Persistence/LegacyStateMigrator.swift`, delegate `sanctuaryStage(forXP:)` to `SanctuaryStage.stage(forXP: xp).rawValue`.
+3. In `Yoga1/Core/AppState.swift`, inside `completeSession(...)` after `updateStreak()`, unlock via:
 ```swift
         for key in AchievementDefinition.newlyUnlockedKeys(for: self) {
             unlockAchievement(key)
         }
 ```
-And in `Localizable.xcstrings`, add EN + RU entries for `theme.mode.auto/day/night`, `sanctuary.stage.1..6.title/subtitle`, `ach.cat.*`, and all 10 new `achievement.*` + `.desc` keys.
+4. Add complete `en` and `ru` keys in `Yoga1/Localizable.xcstrings` for `theme.mode.auto/day/night`, `sanctuary.stage.1..6.title/subtitle`, `ach.cat.*`, and all 10 new `achievement.*` + `.desc` entries.
 
 - [ ] **Step 5: Run tests to verify pass**
 
@@ -835,34 +998,214 @@ git commit -m "feat(domain): add 6-stage SanctuaryStage and 18-achievement catal
 
 ---
 
-### Task 3: Living `SanctuaryView` & `3D Trophy Vault` (`TrophyVaultView`)
+### Task 3: Floating 3D `SanctuaryView` & Interactive Spinning `3D Trophy Vault`
 
 **Files:**
 - Create: `Yoga1/Views/Sanctuary/SanctuaryParticleCanvas.swift`
+- Create: `Yoga1/Views/Sanctuary/TrophyMedallion3DView.swift`
 - Create: `Yoga1/Views/Sanctuary/SanctuaryView.swift`
 - Create: `Yoga1/Views/Sanctuary/TrophyVaultView.swift`
 
 **Interfaces:**
-- Consumes: `AppState`, `ThemeManager`, `SanctuaryStage`, `AchievementDefinition`, `AchievementShareSheet`, `.sanctuaryGlass`, `.card3DTilt`.
-- Produces: `SanctuaryView: View` and `TrophyVaultView: View` (all files < 250 lines, 0 SwiftLint errors).
+- Consumes: `AppState`, `ThemeManager`, `SanctuaryStage`, `AchievementDefinition`, `AchievementShareSheet`, `SanctuaryShaders.metal` (`specularFoil`, `waterRipple`), `.sanctuaryGlass`, `.card3DTilt`.
+- Produces: `TrophyMedallion3DView: View`, `SanctuaryView: View`, `TrophyVaultView: View` (each file < 250 lines, 0 SwiftLint errors).
 
 - [ ] **Step 1: Create `Yoga1/Views/Sanctuary/SanctuaryParticleCanvas.swift`**
 
-Implement a `TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion))` + `Canvas` rendering 18 deterministic particles (warm soft petals in Day mode, firefly sparks in Night mode) with graceful static fallback when `reduceMotion` is true.
+`TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion))` + `Canvas` rendering 18 deterministic particles (warm blossom petals in Day mode, luminous firefly sparks in Night mode) with static serene layout when `reduceMotion` is true.
 
-- [ ] **Step 2: Create `Yoga1/Views/Sanctuary/SanctuaryView.swift`**
+- [ ] **Step 2: Create `Yoga1/Views/Sanctuary/TrophyMedallion3DView.swift` (Interactive 360° Spinning 3D Medal)**
 
-Build `SanctuaryView` displaying:
-1. Hero Living Sanctuary card (`sanctuary_stage_<rawValue>` image with `fallbackColors` gradient backdrop, overlaid with `SanctuaryParticleCanvas`, stage pill, serif title & subtitle).
-2. XP progress card toward `stage.nextStage` (or `"Maximum stage reached"` at Stage 6).
-3. Horizontal interactive 6-stage evolution strip (`ScrollView(.horizontal)`) allowing inspection of any unlocked stage preview and showing XP milestones for locked stages.
-4. Entry banner into `TrophyVaultView` showing unlocked count (`\(app.earnedAchievements.count) / \(AchievementDefinition.allAchievements.count)`).
+```swift
+internal import SwiftUI
 
-- [ ] **Step 3: Create `Yoga1/Views/Sanctuary/TrophyVaultView.swift`**
+/// Interactive 360° spinning 3D trophy medallion inspired by Apple Fitness+ awards.
+struct TrophyMedallion3DView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-Build `TrophyVaultView` displaying:
-1. Filter capsule strip (`All` + `AchievementCategory.allCases`).
-2. 2-column `LazyVGrid` of 3D tilt cards (`.card3DTilt(maxTilt: 8, cornerRadius: 22)` + `.sanctuaryGlass`), showing badge image (`UIImage(named:)`) or SF Symbol, title, lock/progress bar (`achievement.progress(for: app)`), and tap action opening detail sheet + `AchievementShareSheet` when unlocked.
+    let achievement: AchievementDefinition
+    let isUnlocked: Bool
+    let progress: Double
+    let size: CGFloat
+    let interactiveSpin: Bool
+
+    @State private var yawDegrees: Double = 0
+    @State private var pitchDegrees: Double = 0
+    @State private var shimmerStart = Date()
+
+    init(
+        achievement: AchievementDefinition,
+        isUnlocked: Bool,
+        progress: Double,
+        size: CGFloat = 180,
+        interactiveSpin: Bool = true
+    ) {
+        self.achievement = achievement
+        self.isUnlocked = isUnlocked
+        self.progress = progress
+        self.size = size
+        self.interactiveSpin = interactiveSpin
+    }
+
+    private var normalizedYaw: Double {
+        let mod = yawDegrees.truncatingRemainder(dividingBy: 360)
+        return mod < 0 ? mod + 360 : mod
+    }
+
+    private var showingBack: Bool {
+        normalizedYaw > 90 && normalizedYaw < 270
+    }
+
+    var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !isUnlocked)) { timeline in
+            let elapsed = (isUnlocked && !reduceMotion)
+                ? Float(timeline.date.timeIntervalSince(shimmerStart))
+                : 0
+            ZStack {
+                // Multi-layer metallic depth rim
+                ForEach(0..<4, id: \.self) { layer in
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: isUnlocked
+                                    ? achievement.gradient
+                                    : [palette.border, palette.surface],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: size, height: size)
+                        .offset(zOffsetForLayer(layer))
+                        .opacity(layer == 0 ? 1 : 0.35)
+                }
+
+                if showingBack {
+                    backFace(palette: palette)
+                        .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+                } else {
+                    frontFace(palette: palette, elapsed: elapsed)
+                }
+            }
+            .frame(width: size, height: size)
+            .rotation3DEffect(.degrees(yawDegrees), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
+            .rotation3DEffect(.degrees(pitchDegrees), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
+            .shadow(color: (achievement.gradient.first ?? palette.primaryAccent).opacity(isUnlocked ? 0.35 : 0.12), radius: 18, y: 10)
+            .gesture(
+                interactiveSpin ? DragGesture(minimumDistance: 6)
+                    .onChanged { value in
+                        yawDegrees += Double(value.translation.width) * 0.08
+                        let clampedPitch = min(max(-Double(value.translation.height) * 0.08, -18), 18)
+                        pitchDegrees = clampedPitch
+                    }
+                    .onEnded { value in
+                        let velocitySpin = Double(value.predictedEndTranslation.width - value.translation.width) * 0.35
+                        withAnimation(.spring(response: 0.6, dampingFraction: 0.72)) {
+                            let target = yawDegrees + velocitySpin
+                            yawDegrees = (target / 360.0).rounded() * 360.0
+                            pitchDegrees = 0
+                        }
+                        HapticsManager.shared.playLightImpact()
+                    } : nil
+            )
+            .onTapGesture {
+                guard interactiveSpin else { return }
+                withAnimation(.spring(response: 0.6, dampingFraction: 0.72)) {
+                    yawDegrees += 180
+                }
+                HapticsManager.shared.playLightImpact()
+            }
+        }
+    }
+
+    private func zOffsetForLayer(_ layer: Int) -> CGSize {
+        let sign = normalizedYaw > 180 ? -1.0 : 1.0
+        return CGSize(width: CGFloat(Double(layer) * 1.4 * sign), height: CGFloat(layer) * 0.8)
+    }
+
+    private func frontFace(palette: SanctuaryPalette, elapsed: Float) -> some View {
+        let assetName = achievement.id.replacingOccurrences(of: ".", with: "_")
+        return ZStack {
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: isUnlocked
+                            ? achievement.gradient.map { $0.opacity(0.26) }
+                            : [palette.surface, palette.secondaryBackground],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            if UIImage(named: assetName) != nil {
+                Image(assetName)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(size * 0.14)
+                    .saturation(isUnlocked ? 1 : 0)
+                    .opacity(isUnlocked ? 1 : 0.38)
+            } else {
+                Image(systemName: achievement.icon)
+                    .font(.system(size: size * 0.36, weight: .bold))
+                    .foregroundStyle(isUnlocked ? palette.primaryAccent : palette.textSecondary)
+            }
+            Circle()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.65), (achievement.gradient.first ?? palette.primaryAccent).opacity(0.45)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 2.5
+                )
+        }
+        .clipShape(Circle())
+        .visualEffect { content, proxy in
+            content.colorEffect(
+                ShaderLibrary.specularFoil(
+                    .float2(proxy.size),
+                    .float(elapsed),
+                    .float(isUnlocked ? 1.0 : 0.0)
+                )
+            )
+        }
+    }
+
+    private func backFace(palette: SanctuaryPalette) -> some View {
+        ZStack {
+            Circle().fill(palette.elevatedSurface)
+            Circle().strokeBorder(palette.primaryAccent.opacity(0.45), lineWidth: 2.5)
+            VStack(spacing: 6) {
+                Text(achievement.category.title.uppercased())
+                    .font(.system(size: max(9, size * 0.065), weight: .black, design: .rounded))
+                    .tracking(1.2)
+                    .foregroundStyle(palette.primaryAccent)
+                Text(isUnlocked ? L("Unlocked") : L("%lld%%", Int(progress * 100)))
+                    .font(.system(size: max(12, size * 0.11), weight: .bold, design: .rounded))
+                    .foregroundStyle(palette.textPrimary)
+                Text("Yoga Coach & relax")
+                    .font(.system(size: max(8, size * 0.055), weight: .medium, design: .serif))
+                    .foregroundStyle(palette.textSecondary)
+            }
+            .padding(12)
+        }
+    }
+}
+```
+
+- [ ] **Step 3: Create `Yoga1/Views/Sanctuary/SanctuaryView.swift` & `Yoga1/Views/Sanctuary/TrophyVaultView.swift`**
+
+1. **`SanctuaryView.swift`**:
+   - Floating isometric 3D diorama hero (`sanctuary_stage_<rawValue>` image with subtle levitation float `offset(y:)` + `waterRipple` GPU shader when `!reduceMotion`, `SanctuaryParticleCanvas` overlay, soft ground shadow underneath, and serif stage title + subtitle).
+   - Quick Day/Night ambiance preview button inside the diorama header.
+   - XP evolution card toward `stage.nextStage`.
+   - Horizontal 6-stage diorama strip letting user preview unlocked stages or see XP milestones for locked ones.
+   - Prominent `.sanctuaryGlass` entry card into `TrophyVaultView` showing unlocked count (`\(app.earnedAchievements.count) / \(AchievementDefinition.allAchievements.count)`).
+2. **`TrophyVaultView.swift`**:
+   - Category filter chips (`All` + `AchievementCategory.allCases`).
+   - 2-column `LazyVGrid` where each cell renders a compact `TrophyMedallion3DView(size: 86, interactiveSpin: false)` inside a `.sanctuaryGlass` card with `.card3DTilt(maxTilt: 8, cornerRadius: 22, specularGlare: true)` and progress bar.
+   - Tapping any badge opens a dedicated 3D inspection sheet featuring the full-size `TrophyMedallion3DView(size: 200, interactiveSpin: true)` (360° drag-to-spin + flip back face) and a `Share` button launching `AchievementShareSheet`.
 
 - [ ] **Step 4: Verify build, SwiftLint, and `Yoga1Tests`**
 
@@ -876,13 +1219,13 @@ Expected: `ZERO_SWIFTLINT_ERRORS` and `TEST SUCCEEDED`.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Yoga1/Views/Sanctuary/SanctuaryParticleCanvas.swift Yoga1/Views/Sanctuary/SanctuaryView.swift Yoga1/Views/Sanctuary/TrophyVaultView.swift
-git commit -m "feat(ui): build Living Sanctuary scene and 18-badge 3D Trophy Vault"
+git add Yoga1/Views/Sanctuary/SanctuaryParticleCanvas.swift Yoga1/Views/Sanctuary/TrophyMedallion3DView.swift Yoga1/Views/Sanctuary/SanctuaryView.swift Yoga1/Views/Sanctuary/TrophyVaultView.swift
+git commit -m "feat(ui): build floating 3D Sanctuary diorama and spinning 3D Trophy Vault"
 ```
 
 ---
 
-### Task 4A: Generate & Bundle Core Visual Art Pack (V3 AppIcon + 6 Sanctuary Stages + 4 Program Covers + Studio Hero)
+### Task 4A: Generate & Bundle Core 3D Art Pack (14 Assets: V3 3D AppIcon + 6 Sanctuary 3D Dioramas + 4 Program Covers + Studio Hero)
 
 **Files:**
 - Modify: `Yoga1/Assets.xcassets/AppIcon.appiconset/` (`AppIcon.png`, `AppIcon-Dark.png`, `AppIcon-Tinted.png`, `Contents.json`)
@@ -890,70 +1233,99 @@ git commit -m "feat(ui): build Living Sanctuary scene and 18-badge 3D Trophy Vau
 - Create: `Yoga1/Assets.xcassets/program_adaptive.imageset/`, `program_flexibility.imageset/`, `program_strength.imageset/`, `program_calm.imageset/`
 - Update: `Yoga1/Assets.xcassets/studio_hero.imageset/`
 
-- [ ] **Step 1: Generate V3 AppIcon variants (`AppIcon.png`, `AppIcon-Dark.png`, `AppIcon-Tinted.png`) via `image-generator` (Nano Banana)**
+- [ ] **Step 1: Generate V3 3D AppIcon (`AppIcon.png`, `AppIcon-Dark.png`, `AppIcon-Tinted.png`) via `image-generator` (Nano Banana)**
 
-Use cohesive minimalist V3 vector/3D sanctuary aesthetic:
-- **Light (`AppIcon.png`, 1024×1024):** stylized lotus / flowing figure silhouette in deep sage green & warm terracotta on warm alabaster/sand radial backdrop, crisp centered composition, no text.
-- **Dark (`AppIcon-Dark.png`, 1024×1024):** same silhouette in luminous jade & warm gold on deep obsidian backdrop, no text.
-- **Tinted (`AppIcon-Tinted.png`, 1024×1024):** high-contrast monochrome white-on-black/transparent silhouette suitable for iOS tinted icon mode.
-Update `AppIcon.appiconset/Contents.json` to reference `AppIcon.png`, `AppIcon-Dark.png`, and `AppIcon-Tinted.png`.
+Sculpted 3D sanctuary aesthetic, zero text:
+- `AppIcon.png`: frosted jade glass lotus resting in a smooth warm terracotta & stoneware arch on warm alabaster cream radial backdrop, soft studio rim lighting, centered 1024×1024.
+- `AppIcon-Dark.png`: luminous emerald-jade crystal lotus inside matte obsidian stoneware arch with subtle warm gold rim glow on deep charcoal `#0C1110` backdrop.
+- `AppIcon-Tinted.png`: clean high-contrast monochrome light-gray/white sculptural lotus silhouette on pure black background for iOS tinted Home Screen rendering.
+Update `AppIcon.appiconset/Contents.json` with all 3 entries (`universal`, `dark`, `tinted`).
 
-- [ ] **Step 2: Generate 6 Sanctuary Stage illustrations (`sanctuary_stage_1`…`6`), 4 Program Covers (`program_adaptive`, `program_flexibility`, `program_strength`, `program_calm`), and `studio_hero` via `image-generator` (Nano Banana)**
+- [ ] **Step 2: Generate 6 Floating Isometric 3D Sanctuary Dioramas + 4 3D Program Covers + 3D Studio Hero via `image-generator`**
 
-Consistent editorial 3D sanctuary style (soft volumetric lighting, calm sage/sand/jade/gold palette, zero embedded text):
-1. `sanctuary_stage_1`: young lotus sprout in a mossy ceramic bowl on sunlit stone.
-2. `sanctuary_stage_2`: serene Japanese stone courtyard with raked sand and moss lantern.
-3. `sanctuary_stage_3`: peaceful bamboo grove with soft morning light rays and wooden deck.
-4. `sanctuary_stage_4`: tranquil lotus pond with blooming pastel lotuses and stepping stones.
-5. `sanctuary_stage_5`: minimalist open-air wooden yoga pavilion floating above soft mist.
-6. `sanctuary_stage_6`: eternal sanctuary temple courtyard bathed in golden twilight and jade glow.
-7. `program_adaptive`, `program_flexibility`, `program_strength`, `program_calm`, `studio_hero`: atmospheric wide editorial sanctuary scenes matching each program's focus.
+Use unified Cinema4D/Octane 3D miniature diorama style (clay/wood/jade/water/frosted-glass materials, soft volumetric lighting, floating island silhouette with gentle water/mist base for `waterRipple` shader, zero embedded text):
+1. `sanctuary_stage_1`: miniature floating moss stone bowl with glowing jade lotus sprout.
+2. `sanctuary_stage_2`: isometric 3D Zen stone courtyard floating island with raked sand, lantern, and sage bonsai.
+3. `sanctuary_stage_3`: lush isometric 3D bamboo grove floating island with wooden meditation deck and sunlit morning mist.
+4. `sanctuary_stage_4`: isometric 3D tranquil lotus pond floating island with pastel lotus blooms, stepping stones, and water reflections.
+5. `sanctuary_stage_5`: minimalist open-air 3D cedar yoga pavilion perched over drifting clouds and calm reflecting pool.
+6. `sanctuary_stage_6`: eternal 3D sanctuary temple courtyard floating island bathed in twilight jade luminescence and warm golden lanterns.
+7. `program_adaptive`, `program_flexibility`, `program_strength`, `program_calm`, `studio_hero`: sculpted 3D studio environments matching each program's focus.
 
-- [ ] **Step 3: Install & resize PNGs into `.imageset` folders with valid `Contents.json` and verify**
-
-Run a Python Pillow script to normalize every image to square `1024×1024` (or `1280×720` for `studio_hero`), write `Contents.json` (`1x` universal scale), and verify all 11 imagesets + 3 AppIcon files exist and are valid non-empty PNGs.
+- [ ] **Step 3: Bundle PNGs into `Assets.xcassets` (`1024×1024` or `1280×720` for `studio_hero`) with valid `Contents.json` and verify**
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add Yoga1/Assets.xcassets/AppIcon.appiconset Yoga1/Assets.xcassets/sanctuary_stage_*.imageset Yoga1/Assets.xcassets/program_*.imageset Yoga1/Assets.xcassets/studio_hero.imageset
-git commit -m "art(assets): bundle V3 AppIcon, 6 Sanctuary stages, program covers, and studio hero"
+git commit -m "art(assets): bundle V3 3D AppIcon, 6 Sanctuary 3D dioramas, program covers, and studio hero"
 ```
 
 ---
 
-### Task 4B: Generate & Bundle 10 New Trophy Vault Badges & 24 Missing Pose Animation Frames (`_1`, `_2`)
+### Task 4B: Generate & Bundle 3D Scenes for Meditation, Breathing, Quests & Onboarding (16 Assets)
+
+**Files:**
+- Create: `Yoga1/Assets.xcassets/med_cat_morning.imageset/`, `med_cat_focus.imageset/`, `med_cat_sleep.imageset/`, `med_cat_stress.imageset/`, `med_cat_anxiety.imageset/`, `med_cat_gratitude.imageset/`
+- Create: `Yoga1/Assets.xcassets/breath_box.imageset/`, `breath_deep.imageset/`, `breath_fire.imageset/`
+- Create: `Yoga1/Assets.xcassets/quest_1.imageset/`, `quest_2.imageset/`, `quest_3.imageset/`
+- Create: `Yoga1/Assets.xcassets/onb_welcome.imageset/`, `onb_goal.imageset/`, `onb_sanctuary.imageset/`, `onb_ready.imageset/`
+
+- [ ] **Step 1: Generate 6 Meditation Category 3D Scenes + 3 Breathing 3D Sculptures via `image-generator`**
+
+Cohesive 3D miniature sculpture / environment style (zero text):
+- `med_cat_morning`: warm golden sunrise light over ceramic incense bowl and sage hills.
+- `med_cat_focus`: floating sapphire-glass crystal prism balanced over smooth dark slate stones.
+- `med_cat_sleep`: glowing crescent moonstone resting on velvety indigo clouds and tranquil water.
+- `med_cat_stress`: jade leaves floating gently above rippled Zen sand pool.
+- `med_cat_anxiety`: soft rose-quartz sphere emitting calm warm amber aura in dark obsidian alcove.
+- `med_cat_gratitude`: luminous lotus lantern surrounded by floating golden fireflies.
+- `breath_box`: glowing translucent cyan glass cube suspended in calm mist (4-4-4-4 visual metaphor).
+- `breath_deep`: smooth layered jade waves flowing around a floating pearl orb.
+- `breath_fire`: warm terracotta & amber sculpted flame crystal radiating gentle energy rings.
+
+- [ ] **Step 2: Generate 3 Quest 3D Emblems + 4 Onboarding 3D Hero Scenes via `image-generator`**
+
+- `quest_1`, `quest_2`, `quest_3`: sculpted 3D challenge talismans (flame lotus, wind ribbon crystal, lightning jade crest).
+- `onb_welcome`, `onb_goal`, `onb_sanctuary`, `onb_ready`: hero 3D illustrations for onboarding welcome, goal selection, living sanctuary preview, and ready-to-begin screen.
+
+- [ ] **Step 3: Bundle all 16 PNGs into `Assets.xcassets` (`1024×1024`) with valid `Contents.json` and verify non-empty PNGs**
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add Yoga1/Assets.xcassets/med_cat_*.imageset Yoga1/Assets.xcassets/breath_*.imageset Yoga1/Assets.xcassets/quest_*.imageset Yoga1/Assets.xcassets/onb_*.imageset
+git commit -m "art(assets): bundle 16 3D scenes for Meditation, Breathing, Quests, and Onboarding"
+```
+
+---
+
+### Task 4C: Generate & Bundle 10 Sculpted 3D Trophy Medals & 24 Missing Pose Animation Frames (34 Assets)
 
 **Files:**
 - Create: 10 trophy `.imageset` folders (`achievement_streak_14`, `achievement_minutes_60`, `achievement_minutes_300`, `achievement_minutes_1000`, `achievement_night_owl`, `achievement_mastery_10`, `achievement_mastery_all`, `achievement_ai_precision_90`, `achievement_sanctuary_grove`, `achievement_sanctuary_eternal`)
 - Create: 24 pose animation `.imageset` folders (`<key>_1.imageset` & `<key>_2.imageset`) for: `warrior_i`, `warrior_ii`, `boat`, `plank`, `seated_forward_bend`, `seated_twist`, `triangle`, `utkatasana`, `bakasana`, `camel`, `half_moon`, `pigeon`.
 
-- [ ] **Step 1: Generate 10 Trophy Vault emblem PNGs via `image-generator` (Nano Banana)**
+- [ ] **Step 1: Generate 10 Sculpted 3D Trophy Medals via `image-generator` (Nano Banana)**
 
-Match existing 8 trophy badges (`achievement_*`): sculpted matte-glass & brushed-metal meditation medal emblems on clean dark/transparent-friendly centered circular composition, zero text.
+Match Apple Fitness+ / FoodTracker 3D Trophy Vault emblem aesthetic: brushed gold, frosted jade crystal, terracotta enamel, and obsidian rim circular medallions centered cleanly with zero text.
 
-- [ ] **Step 2: Generate 24 pose animation phase images (`<key>_1`, `<key>_2`) for the 12 static-only poses**
+- [ ] **Step 2: Generate 24 Pose Animation Phase Frames (`<key>_1`, `<key>_2`) for the 12 Static-Only Poses**
 
-Inspect the existing `<key>.imageset` base image style for each of the 12 poses first so `_1` (entry/prep phase) and `_2` (mid-transition phase) match the exact silhouette/lighting/color style of the existing base pose image (`AnimatedPoseView` cycles `_1` → `_2` → base `<key>`).
+Inspect each base `<key>.imageset` image first so `<key>_1` (entry/setup phase) and `<key>_2` (mid-transition phase) match the exact pose figure lighting, palette, and circular framing used by `AnimatedPoseView`.
 
-- [ ] **Step 3: Bundle into `Assets.xcassets` and verify 20/20 poses have base + `_1` + `_2` and 18/18 achievements have badge assets**
-
-Run Python asset audit confirming:
-- `20/20` animated poses (`base`, `_1`, `_2` = 60 imagesets)
-- `18/18` achievement badges (`achievement_*` = 18 imagesets)
-- `6/6` Sanctuary stages (`sanctuary_stage_1...6`)
-- `4/4` program covers (`program_*`)
+- [ ] **Step 3: Bundle all 34 PNGs into `Assets.xcassets` and verify 20/20 animated poses + 18/18 trophy medals**
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add Yoga1/Assets.xcassets/achievement_*.imageset Yoga1/Assets.xcassets/*_1.imageset Yoga1/Assets.xcassets/*_2.imageset
-git commit -m "art(assets): bundle 10 Trophy Vault badges and 24 pose animation frames"
+git commit -m "art(assets): bundle 10 3D Trophy medals and 24 pose animation frames"
 ```
 
 ---
 
-### Task 5: Redesign `MainTabView` & `TodayView` (Dual Sanctuary + Living Garden Preview + Liquid Glass)
+### Task 5: Redesign `MainTabView` & `TodayView` (Dual Sanctuary + Floating Garden Preview + Liquid Glass)
 
 **Files:**
 - Modify: `Yoga1/Views/Tabs/MainTabView.swift`
@@ -965,11 +1337,11 @@ git commit -m "art(assets): bundle 10 Trophy Vault badges and 24 pose animation 
 
 Read `@Environment(ThemeManager.self)` and `@Environment(\.colorScheme)`, set `.tint(palette.primaryAccent)`.
 
-- [ ] **Step 2: Extract `TodayPlanCardView.swift` and `TodayBentoComponents.swift` and apply Dual Sanctuary Design System**
+- [ ] **Step 2: Extract `TodayPlanCardView.swift` & `TodayBentoComponents.swift` and apply Dual Sanctuary 3D Design System**
 
-1. `TodayPlanCardView.swift`: serif practice title (`SanctuaryFont.serifTitle(24)`), `.sanctuaryGlass(cornerRadius: 28)`, theme-adaptive text (`palette.textPrimary` / `palette.textSecondary`), Day/Night-balanced primary CTA button (`palette.primaryAccent` + contrasting label).
+1. `TodayPlanCardView.swift`: serif practice title (`SanctuaryFont.serifTitle(24)`), `.sanctuaryGlass(cornerRadius: 28)`, `.card3DTilt(specularGlare: true)`, Day/Night-adaptive text (`palette.textPrimary` / `palette.textSecondary`), high-contrast CTA button.
 2. `TodayBentoComponents.swift`:
-   - `SanctuaryPreviewCard`: compact interactive banner showing current `SanctuaryStage` thumbnail (`sanctuary_stage_N`), stage title, XP bar, and `NavigationLink` into `SanctuaryView`.
+   - `SanctuaryPreviewCard`: floating 3D diorama preview (`sanctuary_stage_N`), stage title, XP bar, and `NavigationLink` into `SanctuaryView`.
    - `IntensitySelector3D`, `ProgressHub3D`, `BentoStatsCard`, `BentoQuickActionsRow` (including direct `NavigationLink` to `TrophyVaultView`), all themed via `SanctuaryPalette` and `.sanctuaryGlass`.
 3. `TodayView.swift` stays concise (< 150 lines) composing the greeting, `TodayPlanCardView`, `SanctuaryPreviewCard`, `BentoQuickActionsRow`, `IntensitySelector3D`, `ProgressHub3D`, and `BentoStatsCard`.
 
@@ -986,12 +1358,12 @@ Expected: `ZERO_SWIFTLINT_ERRORS` and `TEST SUCCEEDED`.
 
 ```bash
 git add Yoga1/Views/Tabs/MainTabView.swift Yoga1/Views/Tabs/TodayView.swift Yoga1/Views/Tabs/TodayPlanCardView.swift Yoga1/Views/Tabs/TodayBentoComponents.swift
-git commit -m "feat(ui): redesign MainTabView and TodayView with Dual Sanctuary and garden preview"
+git commit -m "feat(ui): redesign MainTabView and TodayView with Dual Sanctuary and 3D garden preview"
 ```
 
 ---
 
-### Task 6: Redesign `ProgramsTabView`, `SessionStudioView`, `JournalView` & `MoreTabView` (with Theme Picker)
+### Task 6: Redesign Remaining Screens & Wire 3D Art Pack (`Programs`, `Studio`, `Progress`, `Profile`, `Meditation`, `Breathing`, `Quests`, `Onboarding`)
 
 **Files:**
 - Modify: `Yoga1/Views/Tabs/ProgramsTabView.swift`
@@ -1001,29 +1373,32 @@ git commit -m "feat(ui): redesign MainTabView and TodayView with Dual Sanctuary 
 - Modify: `Yoga1/Views/Tabs/MoreTabView.swift`
 - Modify: `Yoga1/Views/Tabs/ProfileStatsGridView.swift`
 - Modify: `Yoga1/Views/Tabs/ProfileAchievementsCarouselView.swift`
+- Modify: `Yoga1/Views/Meditation/MeditationLibraryView.swift`
+- Modify: `Yoga1/Views/Meditation/MeditationPlayerView.swift`
+- Modify: `Yoga1/Views/Features/BreathCoachView.swift`
+- Modify: `Yoga1/Views/Features/ChallengeArenaView.swift`
+- Modify: `Yoga1/Views/Onboarding/OnboardingStepsView.swift`
 - Modify: `Yoga1/Localizable.xcstrings`
 
-- [ ] **Step 1: Redesign `ProgramsTabView.swift`**
+- [ ] **Step 1: Redesign `ProgramsTabView.swift` & `SessionStudioView.swift`**
 
-Replace solid `Color.black` background with `SanctuaryBackdropView`, add `program_*` cover thumbnails (`program_adaptive`, `program_flexibility`, `program_strength`, `program_calm`) with safe fallback, apply `SanctuaryFont.serifTitle` and `.sanctuaryGlass`, and adapt all text colors to `palette.textPrimary` / `palette.textSecondary`.
+1. `ProgramsTabView.swift`: replace solid `Color.black` with `SanctuaryBackdropView`, render `program_adaptive`/`program_flexibility`/`program_strength`/`program_calm` 3D cover headers with `.sanctuaryGlass`, `.card3DTilt`, `SanctuaryFont.serifTitle`, and Day/Night text colors.
+2. `SessionStudioView.swift`: apply Dual Sanctuary palette to the refreshed 3D `studio_hero` banner, segmented picker, category filter chips, and pose rows.
 
-- [ ] **Step 2: Redesign `SessionStudioView.swift`**
+- [ ] **Step 2: Redesign `JournalView.swift`, extract `PoseMasteryCardView.swift`, and update `MoreTabView` / `Profile*`**
 
-Apply Dual Sanctuary palette to the `studio_hero` banner (readable contrast in both Day and Night), segmented picker, category filter chips, and pose rows.
+1. Extract `PoseMasteryCardView.swift` from `JournalView.swift` (using `practicedPoses`/`practicedCount`/`isPracticed` to clear SwiftLint `inclusive_language` warnings), update Swift Charts colors/axes to `SanctuaryPalette`, and add a quick link to `SanctuaryView`.
+2. In `MoreTabView.swift`, add the **Appearance** segmented picker (`Auto / Day / Night`) bound to `ThemeManager` and a **Living Sanctuary & 3D Trophy Vault** card linking to `SanctuaryView` and `TrophyVaultView` (`X / 18`). Update `ProfileStatsGridView` and `ProfileAchievementsCarouselView` (using `TrophyMedallion3DView` compact medals) for Day/Night contrast.
 
-- [ ] **Step 3: Redesign `JournalView.swift` & extract `PoseMasteryCardView.swift`**
+- [ ] **Step 3: Wire New 3D Art Pack into `Meditation`, `BreathCoachView`, `ChallengeArenaView` & `OnboardingStepsView`**
 
-1. Extract the Pose Mastery section into `Yoga1/Views/Features/PoseMasteryCardView.swift` (also replacing `mastered*` identifier names that triggered SwiftLint `inclusive_language` warnings with `practicedPoses` / `practicedCount` / `isPracticed`).
-2. Adapt `JournalView` `Swift Charts` bar gradient, axis grid lines, labels, and journal entry cards to `SanctuaryPalette` + `.sanctuaryGlass`, and add a quick header button to `SanctuaryView`.
+1. `MeditationLibraryView.swift` & `MeditationPlayerView.swift`: display `med_cat_<category.rawValue>` 3D scenes on category/featured cards and behind the player's breathing orb + Dual Sanctuary palette.
+2. `BreathCoachView.swift`: display `breath_box`/`breath_deep`/`breath_fire` (`pattern.titleKey.replacingOccurrences(of: ".", with: "_")`) 3D artwork on pattern selector cards and integrate `.sanctuaryGlass` + `SanctuaryPalette`.
+3. `ChallengeArenaView.swift`: display `quest_1`/`quest_2`/`quest_3` (`quest.keyPrefix.replacingOccurrences(of: ".", with: "_")`) 3D emblems on quest cards with `.card3DTilt(specularGlare: true)` and `.sanctuaryGlass`.
+4. `OnboardingStepsView.swift`: wire `onb_welcome`, `onb_goal`, `onb_sanctuary`, and `onb_ready` 3D hero illustrations into the onboarding steps with `SanctuaryFont.serifDisplay`.
+5. Update `Localizable.xcstrings` with EN + RU keys for `"Appearance"`, `"Living Sanctuary"`, `"3D Trophy Vault"`, `"Explore Vault"`, `"Next Stage"`, `"Maximum stage reached"`, `"Unlocked"`, `"All"`.
 
-- [ ] **Step 4: Update `MoreTabView.swift`, `ProfileStatsGridView.swift`, and `ProfileAchievementsCarouselView.swift`**
-
-1. Add an **Appearance** selector (`Auto` / `Day` / `Night`) in `MoreTabView` bound to `@Bindable var themeManager = themeManager`.
-2. Add a **Living Sanctuary & 3D Trophy Vault** navigation card linking to `SanctuaryView` and `TrophyVaultView` showing unlocked `X / 18` badges.
-3. Update `MoreTabView`, `ProfileStatsGridView`, and `ProfileAchievementsCarouselView` colors, borders, and text contrast to use `SanctuaryPalette` and `.sanctuaryGlass` (adapting cleanly to both Day and Night).
-4. Add EN + RU keys in `Localizable.xcstrings` for `"Appearance"`, `"Living Sanctuary"`, `"3D Trophy Vault"`, `"Explore Vault"`, `"Next Stage"`, `"Maximum stage reached"`.
-
-- [ ] **Step 5: Verify `SwiftLint` 0 errors and `Yoga1Tests` pass**
+- [ ] **Step 4: Verify `SwiftLint` 0 errors and `Yoga1Tests` pass**
 
 Run:
 ```bash
@@ -1032,16 +1407,16 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -projec
 ```
 Expected: `ZERO_SWIFTLINT_ERRORS` and `TEST SUCCEEDED`.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
-git add Yoga1/Views/Tabs/ProgramsTabView.swift Yoga1/Views/Yoga/SessionStudioView.swift Yoga1/Views/Features/JournalView.swift Yoga1/Views/Features/PoseMasteryCardView.swift Yoga1/Views/Tabs/MoreTabView.swift Yoga1/Views/Tabs/ProfileStatsGridView.swift Yoga1/Views/Tabs/ProfileAchievementsCarouselView.swift Yoga1/Localizable.xcstrings
-git commit -m "feat(ui): apply Dual Sanctuary design across Programs, Studio, Progress, and Profile"
+git add Yoga1/Views/Tabs/ProgramsTabView.swift Yoga1/Views/Yoga/SessionStudioView.swift Yoga1/Views/Features/JournalView.swift Yoga1/Views/Features/PoseMasteryCardView.swift Yoga1/Views/Tabs/MoreTabView.swift Yoga1/Views/Tabs/ProfileStatsGridView.swift Yoga1/Views/Tabs/ProfileAchievementsCarouselView.swift Yoga1/Views/Meditation/MeditationLibraryView.swift Yoga1/Views/Meditation/MeditationPlayerView.swift Yoga1/Views/Features/BreathCoachView.swift Yoga1/Views/Features/ChallengeArenaView.swift Yoga1/Views/Onboarding/OnboardingStepsView.swift Yoga1/Localizable.xcstrings
+git commit -m "feat(ui): apply Dual Sanctuary 3D design and 3D art across all tabs and modules"
 ```
 
 ---
 
-### Task 7: Asset Integrity Tests & Wave 2 Verification Gate
+### Task 7: Full 64-Asset Integrity Tests & Wave 2 Verification Gate
 
 **Files:**
 - Create: `Yoga1Tests/AssetCatalogIntegrityTests.swift`
@@ -1064,7 +1439,7 @@ final class AssetCatalogIntegrityTests: XCTestCase {
         }
     }
 
-    func testAll6SanctuaryStagesAndProgramCoversExist() {
+    func testAll6SanctuaryStagesAndProgramAndStudioCoversExist() {
         for stage in SanctuaryStage.allCases {
             XCTAssertNotNil(UIImage(named: stage.assetName), "Missing \(stage.assetName)")
         }
@@ -1073,11 +1448,29 @@ final class AssetCatalogIntegrityTests: XCTestCase {
         }
     }
 
-    func testAll18AchievementBadgesExist() {
+    func testAll18AchievementMedalsExist() {
         XCTAssertEqual(AchievementDefinition.allAchievements.count, 18)
         for def in AchievementDefinition.allAchievements {
             let assetName = def.id.replacingOccurrences(of: ".", with: "_")
             XCTAssertNotNil(UIImage(named: assetName), "Missing trophy badge \(assetName)")
+        }
+    }
+
+    func testAllMeditationBreathingQuestAndOnboarding3DAssetsExist() {
+        for category in MeditationCategory.allCases {
+            let name = "med_cat_\(category.rawValue)"
+            XCTAssertNotNil(UIImage(named: name), "Missing \(name)")
+        }
+        for pattern in YogaLibrary.breathPatterns {
+            let name = pattern.titleKey.replacingOccurrences(of: ".", with: "_")
+            XCTAssertNotNil(UIImage(named: name), "Missing \(name)")
+        }
+        for quest in YogaLibrary.quests {
+            let name = quest.keyPrefix.replacingOccurrences(of: ".", with: "_")
+            XCTAssertNotNil(UIImage(named: name), "Missing \(name)")
+        }
+        for onb in ["onb_welcome", "onb_goal", "onb_sanctuary", "onb_ready"] {
+            XCTAssertNotNil(UIImage(named: onb), "Missing \(onb)")
         }
     }
 }
@@ -1098,7 +1491,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --quiet 
 (cd firebase/functions && npm test)
 ```
 Expected:
-- All `Yoga1Tests` PASS (including `ThemeManagerTests`, `SanctuaryAndAchievementsTests`, `AssetCatalogIntegrityTests`, and all Wave 1 suites)
+- All `Yoga1Tests` PASS (`ThemeManagerTests`, `SanctuaryAndAchievementsTests`, `AssetCatalogIntegrityTests`, and all Wave 1 suites)
 - `ZERO_APP_WARNINGS`
 - `ZERO_SWIFTLINT_ERRORS`
 - `firebase/functions` `npm test` 1/1 passed
@@ -1107,5 +1500,5 @@ Expected:
 
 ```bash
 git add Yoga1Tests/AssetCatalogIntegrityTests.swift
-git commit -m "test(assets): verify 20 animated poses, 6 Sanctuary stages, and 18 trophy badges"
+git commit -m "test(assets): verify all 64 new 3D assets, 20 animated poses, and 18 trophy medals"
 ```
