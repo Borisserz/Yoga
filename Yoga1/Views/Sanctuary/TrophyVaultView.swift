@@ -128,15 +128,16 @@ private struct TrophyGridCell: View {
     }
 
     private var progressCapsule: some View {
-        VStack(spacing: 4) {
+        let clamped = min(max(progress, 0), 1)
+        return VStack(spacing: 4) {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.border)
-                    Capsule().fill(palette.primaryAccent.opacity(0.75)).frame(width: max(4, geo.size.width * min(max(progress, 0), 1)))
+                    Capsule().fill(palette.primaryAccent.opacity(0.75)).frame(width: max(4, geo.size.width * clamped))
                 }
             }
             .frame(height: 6).padding(.horizontal, 12)
-            Text(L("score.percent", Int(progress * 100)))
+            Text(L("score.percent", Int(clamped * 100)))
                 .font(SanctuaryFont.roundedCaption(10))
                 .foregroundStyle(palette.textSecondary)
         }
@@ -201,9 +202,10 @@ private struct TrophyInspectionSheet: View {
             }
             .buttonStyle(.plain)
         } else {
+            let clamped = min(max(progress, 0), 1)
             VStack(spacing: 8) {
-                ProgressView(value: min(max(progress, 0), 1)).tint(palette.primaryAccent)
-                Text(L("Progress: %lld%%", Int(progress * 100))).font(SanctuaryFont.roundedCaption(13)).foregroundStyle(palette.textSecondary)
+                ProgressView(value: clamped).tint(palette.primaryAccent)
+                Text(L("Progress: %lld%%", Int(clamped * 100))).font(SanctuaryFont.roundedCaption(13)).foregroundStyle(palette.textSecondary)
                 Text(String(localized: "Keep practicing to unlock")).font(SanctuaryFont.roundedBody(13)).foregroundStyle(palette.textSecondary)
             }
             .padding(16).sanctuaryGlass(cornerRadius: 20)

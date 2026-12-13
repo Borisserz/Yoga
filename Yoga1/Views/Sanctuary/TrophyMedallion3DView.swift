@@ -42,6 +42,10 @@ struct TrophyMedallion3DView: View {
         normalizedYaw > 90 && normalizedYaw < 270
     }
 
+    private var clampedProgress: Double {
+        min(max(progress, 0), 1)
+    }
+
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !isUnlocked)) { timeline in
@@ -53,10 +57,11 @@ struct TrophyMedallion3DView: View {
             let idlePitch = shouldAutoSway ? cos(Double(elapsed) * 0.55) * 4.0 : 0.0
 
             medallionBody(palette: palette, elapsed: elapsed, idleYaw: idleYaw, idlePitch: idlePitch)
+                .allowsHitTesting(interactiveSpin)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(achievement.title)
-        .accessibilityValue(isUnlocked ? String(localized: "Unlocked") : L("score.percent", Int(progress * 100)))
+        .accessibilityValue(isUnlocked ? String(localized: "Unlocked") : L("score.percent", Int(clampedProgress * 100)))
     }
 
     private func medallionBody(
@@ -65,7 +70,8 @@ struct TrophyMedallion3DView: View {
         idleYaw: Double,
         idlePitch: Double
     ) -> some View {
-        ZStack {
+        let effectiveYaw = yawDegrees + idleYaw
+        let base = ZStack {
             ForEach(0..<4, id: \.self) { layer in
                 Circle()
                     .fill(
@@ -78,7 +84,7 @@ struct TrophyMedallion3DView: View {
                         )
                     )
                     .frame(width: size, height: size)
-                    .offset(zOffsetForLayer(layer))
+                    .offset(zOffsetForLayer(layer, yaw: effectiveYaw))
                     .opacity(layer == 0 ? 1 : 0.35)
             }
 
@@ -90,51 +96,58 @@ struct TrophyMedallion3DView: View {
             }
         }
         .frame(width: size, height: size)
-        .rotation3DEffect(.degrees(yawDegrees + idleYaw), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
+        .rotation3DEffect(.degrees(effectiveYaw), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
         .rotation3DEffect(.degrees(pitchDegrees + idlePitch), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
         .shadow(
             color: (achievement.gradient.first ?? palette.primaryAccent).opacity(isUnlocked ? 0.35 : 0.12),
             radius: 18,
             y: 10
         )
-        .gesture(spinGesture)
-        .onTapGesture {
-            guard interactiveSpin else { return }
-            withAnimation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.72)) {
-                yawDegrees += 180
-            }
-            HapticsManager.shared.playLightImpact()
-        }
+
+        return interactiveWrapper(base, idleYaw: idleYaw)
     }
 
-    private var spinGesture: AnyGesture<DragGesture.Value>? {
-        guard interactiveSpin else { return nil }
-        return AnyGesture(
-            DragGesture(minimumDistance: 6)
-                .onChanged { value in
-                    if !isDragging {
-                        isDragging = true
-                        dragBaseYaw = yawDegrees
-                    }
-                    yawDegrees = dragBaseYaw + Double(value.translation.width) * 0.65
-                    pitchDegrees = min(max(-Double(value.translation.height) * 0.12, -18), 18)
-                }
-                .onEnded { value in
-                    isDragging = false
-                    let velocitySpin = Double(value.predictedEndTranslation.width - value.translation.width) * 0.35
-                    let target = yawDegrees + velocitySpin
+    @ViewBuilder
+    private func interactiveWrapper(_ content: some View, idleYaw: Double) -> some View {
+        if interactiveSpin {
+            content
+                .gesture(spinGesture(idleYaw: idleYaw))
+                .onTapGesture {
                     withAnimation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.72)) {
-                        yawDegrees = (target / 360.0).rounded() * 360.0
-                        pitchDegrees = 0
+                        yawDegrees += 180
                     }
                     HapticsManager.shared.playLightImpact()
                 }
-        )
+        } else {
+            content
+        }
     }
 
-    private func zOffsetForLayer(_ layer: Int) -> CGSize {
-        let sign = normalizedYaw > 180 ? -1.0 : 1.0
-        return CGSize(width: CGFloat(Double(layer) * 1.4 * sign), height: CGFloat(layer) * 0.8)
+    private func spinGesture(idleYaw: Double) -> some Gesture {
+        DragGesture(minimumDistance: 6)
+            .onChanged { value in
+                if !isDragging {
+                    isDragging = true
+                    dragBaseYaw = yawDegrees + idleYaw
+                }
+                yawDegrees = dragBaseYaw + Double(value.translation.width) * 0.65
+                pitchDegrees = min(max(-Double(value.translation.height) * 0.12, -18), 18)
+            }
+            .onEnded { value in
+                isDragging = false
+                let velocitySpin = Double(value.predictedEndTranslation.width - value.translation.width) * 0.35
+                let target = yawDegrees + velocitySpin
+                withAnimation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.72)) {
+                    yawDegrees = (target / 180.0).rounded() * 180.0
+                    pitchDegrees = 0
+                }
+                HapticsManager.shared.playLightImpact()
+            }
+    }
+
+    private func zOffsetForLayer(_ layer: Int, yaw: Double) -> CGSize {
+        let xFactor = sin(Angle.degrees(yaw).radians)
+        return CGSize(width: CGFloat(Double(layer) * 2.2 * xFactor), height: CGFloat(layer) * 0.8)
     }
 
     private func frontFace(palette: SanctuaryPalette, elapsed: Float) -> some View {
@@ -222,7 +235,7 @@ struct TrophyMedallion3DView: View {
                     .font(.system(size: max(9, size * 0.065), weight: .black, design: .rounded))
                     .tracking(1.2)
                     .foregroundStyle(palette.primaryAccent)
-                Text(isUnlocked ? String(localized: "Unlocked") : L("score.percent", Int(progress * 100)))
+                Text(isUnlocked ? String(localized: "Unlocked") : L("score.percent", Int(clampedProgress * 100)))
                     .font(.system(size: max(12, size * 0.11), weight: .bold, design: .rounded))
                     .foregroundStyle(palette.textPrimary)
                 Text(String(localized: "Yoga Coach & relax"))

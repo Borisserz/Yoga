@@ -7,9 +7,10 @@ struct SanctuaryGlassModifier: ViewModifier {
 
     let cornerRadius: CGFloat
     let tint: Color?
+    let paletteOverride: SanctuaryPalette?
 
     func body(content: Content) -> some View {
-        let palette = themeManager.palette(for: colorScheme)
+        let palette = paletteOverride ?? themeManager.palette(for: colorScheme)
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         let appliedTint = tint ?? palette.glassTint
 
@@ -40,8 +41,12 @@ struct SanctuaryGlassModifier: ViewModifier {
 }
 
 extension View {
-    func sanctuaryGlass(cornerRadius: CGFloat = 24, tint: Color? = nil) -> some View {
-        modifier(SanctuaryGlassModifier(cornerRadius: cornerRadius, tint: tint))
+    func sanctuaryGlass(
+        cornerRadius: CGFloat = 24,
+        tint: Color? = nil,
+        paletteOverride: SanctuaryPalette? = nil
+    ) -> some View {
+        modifier(SanctuaryGlassModifier(cornerRadius: cornerRadius, tint: tint, paletteOverride: paletteOverride))
     }
 }
 
@@ -50,11 +55,17 @@ struct SanctuaryBackdropView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let animate: Bool
+    let paletteOverride: SanctuaryPalette?
 
     @State private var startDate = Date()
 
+    init(animate: Bool, paletteOverride: SanctuaryPalette? = nil) {
+        self.animate = animate
+        self.paletteOverride = paletteOverride
+    }
+
     var body: some View {
-        let palette = themeManager.palette(for: colorScheme)
+        let palette = paletteOverride ?? themeManager.palette(for: colorScheme)
         let moving = animate && !reduceMotion
 
         TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !moving)) { timeline in

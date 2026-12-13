@@ -14,19 +14,14 @@ struct SanctuaryView: View {
 
     private var currentStage: SanctuaryStage { SanctuaryStage.stage(forXP: app.totalXP) }
     private var displayedStage: SanctuaryStage { selectedStage ?? currentStage }
-    private var effectivePalette: SanctuaryPalette {
-        guard let previewIsDark else { return themeManager.palette(for: colorScheme) }
-        return previewIsDark ? .night : .day
-    }
+    private var paletteOverride: SanctuaryPalette? { previewIsDark.map { $0 ? .night : .day } }
+    private var effectivePalette: SanctuaryPalette { paletteOverride ?? themeManager.palette(for: colorScheme) }
 
     var body: some View {
         let palette = effectivePalette
         NavigationStack {
             ZStack {
-                SanctuaryBackdropView(animate: !reduceMotion)
-                if previewIsDark != nil {
-                    palette.background.opacity(0.58).ignoresSafeArea().allowsHitTesting(false)
-                }
+                SanctuaryBackdropView(animate: !reduceMotion, paletteOverride: paletteOverride)
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 18) {
                         dioramaHero(palette: palette)
@@ -34,10 +29,10 @@ struct SanctuaryView: View {
                         stageStrip(palette: palette)
                         trophyVaultEntryCard(palette: palette)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .padding(.horizontal, 16).padding(.vertical, 12)
                 }
             }
+            .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
             .navigationTitle(String(localized: "Sanctuary"))
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -56,11 +51,11 @@ struct SanctuaryView: View {
             .padding(.horizontal, 8)
         }
         .padding(18)
-        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(palette.surface.opacity(previewIsDark != nil ? 0.55 : 0.01)))
-        .sanctuaryGlass(cornerRadius: 28, tint: tint)
+        .sanctuaryGlass(cornerRadius: 28, tint: tint, paletteOverride: paletteOverride)
         .overlay {
             SanctuaryParticleCanvas(isDarkOverride: previewIsDark).clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
+        .card3DTilt(maxTilt: 10, cornerRadius: 28, specularGlare: true)
     }
 
     private func dioramaHeader(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
@@ -84,7 +79,11 @@ struct SanctuaryView: View {
             }
             Spacer()
             Button {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { previewIsDark = !palette.isDark }
+                let baseIsDark = themeManager.palette(for: colorScheme).isDark
+                let nextIsDark = !palette.isDark
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
+                    previewIsDark = (nextIsDark == baseIsDark) ? nil : nextIsDark
+                }
                 HapticsManager.shared.playLightImpact()
             } label: {
                 Label(L(palette.isDark ? "theme.mode.night" : "theme.mode.day"), systemImage: palette.isDark ? "moon.stars.fill" : "sun.max.fill")
@@ -170,7 +169,7 @@ struct SanctuaryView: View {
                 Text(String(localized: "Max stage reached")).font(SanctuaryFont.roundedBody(13)).foregroundStyle(palette.secondaryAccent)
             }
         }
-        .padding(18).sanctuaryGlass(cornerRadius: 24)
+        .padding(18).sanctuaryGlass(cornerRadius: 24, paletteOverride: paletteOverride)
     }
 
     private func stageStrip(palette: SanctuaryPalette) -> some View {
@@ -209,7 +208,7 @@ struct SanctuaryView: View {
                     .foregroundStyle(stage == currentStage ? palette.primaryAccent : palette.textSecondary)
             }
             .frame(width: 112).padding(.vertical, 12).padding(.horizontal, 8)
-            .sanctuaryGlass(cornerRadius: 20, tint: isSelected ? palette.primaryAccent.opacity(0.22) : nil)
+            .sanctuaryGlass(cornerRadius: 20, tint: isSelected ? palette.primaryAccent.opacity(0.22) : nil, paletteOverride: paletteOverride)
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(isSelected ? palette.primaryAccent : .clear, lineWidth: 1.6))
             .opacity(isUnlocked ? 1.0 : 0.68)
         }
@@ -217,17 +216,13 @@ struct SanctuaryView: View {
     }
 
     private func trophyVaultEntryCard(palette: SanctuaryPalette) -> some View {
-        let iconBg = LinearGradient(
-            colors: [palette.secondaryAccent.opacity(0.32), palette.primaryAccent.opacity(0.24)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
+        let iconColors = [palette.secondaryAccent.opacity(0.32), palette.primaryAccent.opacity(0.24)]
         return NavigationLink {
             TrophyVaultView()
         } label: {
             HStack(spacing: 14) {
                 ZStack {
-                    Circle().fill(iconBg).frame(width: 54, height: 54)
+                    Circle().fill(LinearGradient(colors: iconColors, startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 54, height: 54)
                     Image(systemName: "trophy.fill").font(.system(size: 22, weight: .bold)).foregroundStyle(palette.secondaryAccent)
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -240,7 +235,7 @@ struct SanctuaryView: View {
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(palette.textSecondary)
             }
-            .padding(18).sanctuaryGlass(cornerRadius: 24)
+            .padding(18).sanctuaryGlass(cornerRadius: 24, paletteOverride: paletteOverride)
             .card3DTilt(maxTilt: 8, cornerRadius: 24, specularGlare: true)
         }
         .buttonStyle(.plain)
