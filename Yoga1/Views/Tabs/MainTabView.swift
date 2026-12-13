@@ -2,11 +2,15 @@ internal import SwiftUI
 
 struct MainTabView: View {
     @Environment(AppState.self) private var app
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
 
     init() {}
 
     var body: some View {
         @Bindable var app = app
+        let palette = themeManager.palette(for: colorScheme)
+
         TabView(selection: $app.selectedTab) {
             TodayView()
                 .tabItem { Label("Today", systemImage: "sun.max.fill") }
@@ -28,6 +32,6 @@ struct MainTabView: View {
                 .tabItem { Label("Profile", systemImage: "person.crop.circle") }
                 .tag(4)
         }
-        .tint(.mint)
+        .tint(palette.primaryAccent)
     }
 }
