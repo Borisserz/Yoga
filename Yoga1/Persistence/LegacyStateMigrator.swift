@@ -13,42 +13,42 @@ enum LegacyStateMigrator {
     ) {
         guard !defaults.bool(forKey: migratedFlagKey) else { return }
 
-        let existingSessionIDs = Set(
-            ((try? context.fetch(FetchDescriptor<SessionRecordModel>())) ?? []).map(\.recordId)
-        )
-        for session in app.sessions where !existingSessionIDs.contains(session.id) {
-            context.insert(
-                SessionRecordModel(
-                    recordId: session.id,
-                    date: session.date,
-                    durationMinutes: session.durationMinutes,
-                    poseKey: session.poseKey,
-                    accuracy: session.accuracy
-                )
-            )
-        }
-
-        let existingEntryIDs = Set(
-            ((try? context.fetch(FetchDescriptor<JournalEntryModel>())) ?? []).map(\.entryId)
-        )
-        for entry in app.journalEntries where !existingEntryIDs.contains(entry.id) {
-            context.insert(
-                JournalEntryModel(
-                    entryId: entry.id,
-                    date: entry.date,
-                    text: entry.text,
-                    moodKey: app.moodKey
-                )
-            )
-        }
-
-        let existingSanctuary = (try? context.fetch(FetchDescriptor<SanctuaryStateModel>())) ?? []
-        if existingSanctuary.isEmpty {
-            let stage = sanctuaryStage(forXP: app.totalXP)
-            context.insert(SanctuaryStateModel(stage: stage, gardenXP: app.totalXP))
-        }
-
         do {
+            let existingSessionIDs = Set(
+                try context.fetch(FetchDescriptor<SessionRecordModel>()).map(\.recordId)
+            )
+            for session in app.sessions where !existingSessionIDs.contains(session.id) {
+                context.insert(
+                    SessionRecordModel(
+                        recordId: session.id,
+                        date: session.date,
+                        durationMinutes: session.durationMinutes,
+                        poseKey: session.poseKey,
+                        accuracy: session.accuracy
+                    )
+                )
+            }
+
+            let existingEntryIDs = Set(
+                try context.fetch(FetchDescriptor<JournalEntryModel>()).map(\.entryId)
+            )
+            for entry in app.journalEntries where !existingEntryIDs.contains(entry.id) {
+                context.insert(
+                    JournalEntryModel(
+                        entryId: entry.id,
+                        date: entry.date,
+                        text: entry.text,
+                        moodKey: app.moodKey
+                    )
+                )
+            }
+
+            let existingSanctuary = try context.fetch(FetchDescriptor<SanctuaryStateModel>())
+            if existingSanctuary.isEmpty {
+                let stage = sanctuaryStage(forXP: app.totalXP)
+                context.insert(SanctuaryStateModel(stage: stage, gardenXP: app.totalXP))
+            }
+
             if context.hasChanges {
                 try context.save()
             }

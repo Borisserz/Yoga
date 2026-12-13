@@ -71,11 +71,6 @@ final class AppState {
     // Opt out of Swift 6.2 synthesized isolated deinit, which aborts in swift_task_deinitOnExecutorImpl on iOS 26.3 Simulator.
     nonisolated deinit {}
 
-    func attachModelContext(_ context: ModelContext, defaults: UserDefaults? = nil) {
-        self.modelContext = context
-        LegacyStateMigrator.migrateIfNeeded(app: self, context: context, defaults: defaults ?? self.defaults)
-    }
-
     // MARK: - Display helpers
 
     var mood: String { L(moodKey) }
@@ -243,19 +238,6 @@ final class AppState {
         persist()
     }
 
-    private func syncSanctuaryXP() {
-        guard let modelContext else { return }
-        let states = (try? modelContext.fetch(FetchDescriptor<SanctuaryStateModel>())) ?? []
-        let targetStage = LegacyStateMigrator.sanctuaryStage(forXP: totalXP)
-        if let state = states.first {
-            state.gardenXP = totalXP
-            state.stage = max(state.stage, targetStage)
-        } else {
-            modelContext.insert(SanctuaryStateModel(stage: targetStage, gardenXP: totalXP))
-        }
-        try? modelContext.save()
-    }
-
     private func updateStreak() {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
@@ -301,7 +283,7 @@ final class AppState {
                     moodKey: moodKey
                 )
             )
-            try? modelContext.save()
+            saveModelContext(modelContext)
         }
         unlockAchievement("achievement.journal_entry")
         persist()
@@ -344,18 +326,6 @@ final class AppState {
             clearSwiftDataRecords(in: modelContext)
         }
         defaults.removeObject(forKey: LegacyStateMigrator.migratedFlagKey)
-    }
-
-    private func clearSwiftDataRecords(in context: ModelContext) {
-        ((try? context.fetch(FetchDescriptor<SessionRecordModel>())) ?? []).forEach(context.delete)
-        ((try? context.fetch(FetchDescriptor<JournalEntryModel>())) ?? []).forEach(context.delete)
-        ((try? context.fetch(FetchDescriptor<CustomFlowModel>())) ?? []).forEach(context.delete)
-        ((try? context.fetch(FetchDescriptor<SanctuaryStateModel>())) ?? []).forEach(context.delete)
-        let days = (try? context.fetch(FetchDescriptor<CourseDay>())) ?? []
-        for day in days {
-            day.isCompleted = false
-        }
-        try? context.save()
     }
 
     // MARK: - Persistence
@@ -446,6 +416,50 @@ final class AppState {
             avatarStorage.save(legacyAvatar)
             avatarData = legacyAvatar
             persist()
+        }
+    }
+}
+
+// MARK: - SwiftData Sync
+
+extension AppState {
+    func attachModelContext(_ context: ModelContext, defaults: UserDefaults? = nil) {
+        self.modelContext = context
+        LegacyStateMigrator.migrateIfNeeded(app: self, context: context, defaults: defaults ?? self.defaults)
+    }
+
+    private func syncSanctuaryXP() {
+        guard let modelContext else { return }
+        let states = (try? modelContext.fetch(FetchDescriptor<SanctuaryStateModel>())) ?? []
+        let targetStage = LegacyStateMigrator.sanctuaryStage(forXP: totalXP)
+        if let state = states.first {
+            state.gardenXP = totalXP
+            state.stage = max(state.stage, targetStage)
+        } else {
+            modelContext.insert(SanctuaryStateModel(stage: targetStage, gardenXP: totalXP))
+        }
+        saveModelContext(modelContext)
+    }
+
+    private func clearSwiftDataRecords(in context: ModelContext) {
+        ((try? context.fetch(FetchDescriptor<SessionRecordModel>())) ?? []).forEach(context.delete)
+        ((try? context.fetch(FetchDescriptor<JournalEntryModel>())) ?? []).forEach(context.delete)
+        ((try? context.fetch(FetchDescriptor<CustomFlowModel>())) ?? []).forEach(context.delete)
+        ((try? context.fetch(FetchDescriptor<SanctuaryStateModel>())) ?? []).forEach(context.delete)
+        let days = (try? context.fetch(FetchDescriptor<CourseDay>())) ?? []
+        for day in days {
+            day.isCompleted = false
+        }
+        saveModelContext(context)
+    }
+
+    private func saveModelContext(_ context: ModelContext) {
+        do {
+            try context.save()
+        } catch {
+            #if DEBUG
+            print("SwiftData save failed: \(error.localizedDescription)")
+            #endif
         }
     }
 }
