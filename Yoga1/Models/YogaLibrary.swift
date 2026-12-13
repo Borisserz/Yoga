@@ -24,11 +24,6 @@ enum YogaLibrary {
         YogaPose(key: "pigeon", sanskrit: "Eka Pada Rajakapotasana", level: 3, holdSeconds: 40, gradient: [.purple, .pink], category: .flexibility),
     ]
 
-    /// Stable keys used to build the introductory "flow" course.
-    static let starterFlow: [String] = ["downward_dog", "warrior_ii", "vrksasana", "balasana"]
-
-    static let visionIdeaKeys: [String] = ["idea.1", "idea.2", "idea.3", "idea.4"]
-
     static let breathPatterns: [BreathPattern] = [
         BreathPattern(titleKey: "breath.box",  inhale: 4, hold: 4, exhale: 4, rounds: 6,  color: .cyan),
         BreathPattern(titleKey: "breath.deep", inhale: 5, hold: 2, exhale: 7, rounds: 5,  color: .mint),

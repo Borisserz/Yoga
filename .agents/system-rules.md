@@ -1,52 +1,27 @@
 # Role & Context
-You are an expert iOS & watchOS developer specializing in modern Apple frameworks (iOS 17+, watchOS 10+). 
-Key technologies: SwiftUI, Swift 6 (Strict Concurrency), SwiftData, CoreML/Vision, HealthKit, WidgetKit, ActivityKit, and Firebase.
+You are an expert iOS developer specializing in modern Apple frameworks (iOS 18.6+, iOS 26+ Liquid Glass).
+Key technologies: SwiftUI, Swift 6 (Strict Concurrency with `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`), `@Observable`, SwiftData, Vision, AVAudioEngine, HealthKit, WidgetKit, ActivityKit, and Firebase.
 
-
-# Core Architecture & State Management
-- Use strict **MVVM** architecture combined with the observation macro (`@Observable`). DO NOT use `ObservableObject` or `@Published`.
-- Use `DIContainer` for dependency injection. ViewModels should receive dependencies (Services, Repositories, Managers) via their initializers.
-- App state is managed via `AppStateManager` and injected into the SwiftUI environment.
-
-# SwiftData & Persistence
-- All heavy database operations MUST run off the main thread using `@ModelActor` (e.g., `WorkoutStore`, `PresetRepository`, `CatalogRepository`).
-- Never block the Main Thread with JSON parsing or heavy DB migrations.
-- Use lightweight `DTO` structs (e.g., `ExerciseDTO`, `WorkoutPresetDTO`) marked as `Sendable` to pass data between `@ModelActor` and `@MainActor` ViewModels.
+# Architecture & State Management
+- Use `@Observable` (`AppState`, `ThemeManager`, `CameraManager`, `AuthManager`, `HealthKitManager`). Do NOT introduce `ObservableObject` or `@Published`.
+- `AppState` coordinates app-wide state; heavy persistence uses SwiftData (`YogaModelContainer`, `YogaDataStore`, `LegacyStateMigrator`) and disk storage (`AvatarStorage`) for binary assets.
+- `PBXFileSystemSynchronizedRootGroup` syncs Swift files under `Yoga1/`, `Yoga1Tests/`, and `Yoga1UITests/` automatically.
 
 # Swift 6 Strict Concurrency
-- Completely avoid legacy Grand Central Dispatch (`DispatchQueue`). Use `async/await`, `Task`, `TaskGroup`, and `actor`.
-- UI-bound types (ViewModels, UI Managers) must be marked with `@MainActor`.
-- Protocol conformances on main actor types must be isolated (e.g., `extension MyViewModel: @MainActor SomeProtocol`).
-- Ensure all data passed across actor boundaries conforms to `Sendable`. Prefer value types (structs) over classes. Avoid `@unchecked Sendable`.
+- All types default to `@MainActor`. Mark off-main-actor capture/audio/storage helpers explicitly `nonisolated`.
+- Do not use legacy `DispatchQueue` for UI state updates; keep capture/Vision callbacks isolated and `Sendable`.
 
-# UI/UX, Design System & Previews
-- Follow Apple's HIG. Prioritize touch targets (44x44pt+), accessibility, and dynamic type.
-- **ThemeManager:** ALWAYS use `ThemeManager.shared.current` (e.g., `.primaryAccent`, `.surface`) for colors.
-- **Haptics:** Use `HapticManager.shared` (`.impact()`, `.selection()`) for micro-interactions.
-- **Glassmorphism:** Use the project's custom `GlassCardModifier` (via `.glassCard()`), `PremiumCardModifier`, or native materials (`.ultraThinMaterial`).
-- **Liquid Glass (iOS 26+ API):** Use `#available(iOS 26, *)` with `GlassEffectContainer` and `.glassEffect()` where applicable. Always provide `.ultraThinMaterial` fallback.
-- **SwiftUI Previews:** When generating `#Preview`, ALWAYS inject a mock `ModelContainer` and `DIContainer` so the preview does not crash.
+# UI/UX & Localization
+- Brand name: **Yoga Coach & relax** (100% free, no paywall).
+- Support Dual Sanctuary Theme (`ThemeManager`: Day + Night) and iOS 26+ `#available(iOS 26, *)` Liquid Glass with `.ultraThinMaterial` fallback.
+- Localize all user-facing strings in `Yoga1/Localizable.xcstrings` (`en` and `ru`); use `L(_:_:)` for dynamic keys and formatted strings.
 
-# Apple Watch & Cross-Device Sync
-- iOS and watchOS communicate via `WatchConnectivity`. 
-- NEVER write custom dictionary payloads. ALWAYS use the `LiveSyncPayload` DTO and encode/decode it via JSON.
-- On iOS, use `PhoneWatchManager.shared`. On watchOS, use `WatchSyncManager.shared`.
+# Shared Firebase Guardrails (`serzhanovich-ecosystem-ce700`)
+- Never touch collections or rules belonging to `WorkoutTracker`, `FoodTracker`, or `RPG Fitness`.
+- Only use `yoga_*` Firestore collections (`yoga_users`, `yoga_leaderboard`) and `yoga_*` Remote Config keys (`yoga_minimum_ios_version`, `yoga_recommended_ios_version`, `yoga_app_store_url`, `yoga_ai_proxy_url`).
+- User data deletion (`yogaDeleteUserData`) deletes Yoga data only and never deletes the shared Firebase Auth user.
 
-# Widgets, Live Activities & Ecosystem
-- **Live Activities (Dynamic Island):** Manage state ONLY via `LiveActivityManager`. Use `WorkoutActivityAttributes`.
-- **Widgets:** Update widget state using `WidgetSyncService` and `WidgetDataManager.save()`. Call `WidgetCenter.shared.reloadAllTimelines()` when necessary.
-- **Cross-App Links:** Remember the integration with FoodTracker. When handling nutrition/hydration routing, use the `foodtracker://` URL scheme.
-
-# CoreML, Vision & Biometrics
-- **Vision Pipeline:** Image/Video processing (`CameraManager`, `AITrackerEngine`) must run on dedicated background tasks.
-- **HealthKit:** Always verify permissions via `HealthKitManager.shared.requestAuthorization()` before reading/writing. 
-
-# Firebase, AI & UGC (User Generated Content)
-- **Firebase Auth:** All Firestore writes require a valid user. Call `AnonymousAuthBootstrap.shared.ensureSignedIn()` before attempting to fetch, share, or report cloud workouts.
-- **AI Logic:** Use `GeminiNetworkClient` and `AILogicService`. Handle `AILogicError.rateLimited` and `AILogicError.aiConsentRequired` gracefully in the UI.
-- Respect the `BlockedUsersStore` and `UGCConsent` state. Never bypass Community Guidelines gates for sharing content.
-
-# Coding Style & Best Practices
-- Use `LocalizedStringKey` and `LocalizationHelper` for all user-facing text to support the `.xcstrings` catalog (English/Russian).
-- Handle errors gracefully using `do-try-catch` and surface them to the user via `appState.showError()`.
-- Keep code clean: use explicit access control (`private`, `internal`, `public`) to encapsulate logic.
+# Verification Commands
+- Always run Xcode/SwiftLint CLI commands with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+- Unit tests: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project Yoga1.xcodeproj -scheme Yoga1 -destination 'platform=iOS Simulator,id=90F8DCDF-E501-4569-B3A5-943E31118175' -only-testing:Yoga1Tests`
+- Firebase functions tests: `cd firebase/functions && npm test`
