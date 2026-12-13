@@ -6,7 +6,7 @@ struct PoseDetailView: View {
     let pose: YogaPose
     @State private var progress: Double = 0
     @State private var isPlaying = false
-    @State private var timer: Timer?
+    @State private var timerTask: Task<Void, Never>?
     @State private var showAICamera = false
     @State private var pulseOrb = false
     @State private var animateBackground = false
@@ -277,22 +277,27 @@ struct PoseDetailView: View {
     private func start() {
         isPlaying = true
         progress = 0
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { t in
-            let step = 0.1 / Double(pose.holdSeconds)
-            progress += step
-            if progress >= 1 {
-                progress = 1
-                t.invalidate()
-                isPlaying = false
-                app.completeSession(minutes: max(1, pose.holdSeconds / 60), poseKey: pose.key)
+        timerTask?.cancel()
+        timerTask = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard !Task.isCancelled else { break }
+                let step = 0.1 / Double(pose.holdSeconds)
+                progress += step
+                if progress >= 1 {
+                    progress = 1
+                    isPlaying = false
+                    app.completeSession(minutes: max(1, pose.holdSeconds / 60), poseKey: pose.key)
+                    timerTask = nil
+                    break
+                }
             }
         }
     }
 
     private func stop() {
-        timer?.invalidate()
-        timer = nil
+        timerTask?.cancel()
+        timerTask = nil
         isPlaying = false
     }
 }

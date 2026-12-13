@@ -18,7 +18,7 @@ struct MeditationPlayerView: View {
     @State private var logged = false
     @State private var lastSegmentIndex = -1
     @State private var lastBellMinute = 0
-    @State private var timer: Timer?
+    @State private var timerTask: Task<Void, Never>?
     @State private var showLeaveConfirm = false
     @State private var showAmbientUnavailable = false
 
@@ -67,7 +67,8 @@ struct MeditationPlayerView: View {
             startTimer()
         }
         .onDisappear {
-            timer?.invalidate()
+            timerTask?.cancel()
+            timerTask = nil
             AudioManager.shared.stop()
             soundOn = false
         }
@@ -78,7 +79,8 @@ struct MeditationPlayerView: View {
         }
         .confirmationDialog("Leave Session?", isPresented: $showLeaveConfirm, titleVisibility: .visible) {
             Button("Discard", role: .destructive) {
-                timer?.invalidate()
+                timerTask?.cancel()
+                timerTask = nil
                 AudioManager.shared.stop()
                 dismiss()
             }
@@ -232,31 +234,39 @@ struct MeditationPlayerView: View {
     // MARK: - Timer
 
     private func startTimer() {
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
-            guard isRunning, !finished else { return }
-            elapsed += 0.1
+        timerTask?.cancel()
+        timerTask = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard !Task.isCancelled else { break }
+                guard isRunning, !finished else { continue }
+                elapsed += 0.1
 
-            if meditation.guided {
-                let idx = segmentIndex(at: elapsed)
-                if idx != lastSegmentIndex {
-                    lastSegmentIndex = idx
-                    HapticsManager.shared.playLightImpact()
+                if meditation.guided {
+                    let idx = segmentIndex(at: elapsed)
+                    if idx != lastSegmentIndex {
+                        lastSegmentIndex = idx
+                        HapticsManager.shared.playLightImpact()
+                    }
+                } else {
+                    let minute = Int(elapsed) / 60
+                    if minute > lastBellMinute {
+                        lastBellMinute = minute
+                        HapticsManager.shared.playLightImpact()
+                    }
                 }
-            } else {
-                let minute = Int(elapsed) / 60
-                if minute > lastBellMinute {
-                    lastBellMinute = minute
-                    HapticsManager.shared.playLightImpact()
+
+                if elapsed >= total {
+                    finish()
+                    break
                 }
             }
-
-            if elapsed >= total { finish() }
         }
     }
 
     private func finish() {
-        timer?.invalidate()
+        timerTask?.cancel()
+        timerTask = nil
         guard !logged else { return }
         logged = true
         HapticsManager.shared.playSuccess()

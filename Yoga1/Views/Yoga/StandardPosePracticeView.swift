@@ -12,7 +12,7 @@ struct StandardPosePracticeView: View {
 
     @State private var progress: Double = 0
     @State private var isPlaying = false
-    @State private var timer: Timer?
+    @State private var practiceTask: Task<Void, Never>?
     @State private var pulseOrb = false
     @State private var ringBreath = false
     @State private var appear = false
@@ -341,13 +341,15 @@ struct StandardPosePracticeView: View {
         finished = false
         logged = false
         stopTimer()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
-            guard isPlaying, !finished else { return }
-            let step = 0.1 / Double(holdSeconds)
-            progress = min(1, progress + step)
-            syncStep()
-            if progress >= 1 {
-                completePractice(fullHold: true)
+        practiceTask = Task { @MainActor in
+            while (try? await Task.sleep(for: .milliseconds(100))) != nil {
+                guard isPlaying, !finished else { continue }
+                progress = min(1, progress + 0.1 / Double(holdSeconds))
+                syncStep()
+                if progress >= 1 {
+                    completePractice(fullHold: true)
+                    break
+                }
             }
         }
     }
@@ -395,8 +397,8 @@ struct StandardPosePracticeView: View {
     }
 
     private func stopTimer() {
-        timer?.invalidate()
-        timer = nil
+        practiceTask?.cancel()
+        practiceTask = nil
     }
 }
 

@@ -1,13 +1,11 @@
 import XCTest
 @testable import Yoga1
 
-@MainActor
 final class AdaptivePlanEngineTests: XCTestCase {
 
     private var suiteName: String!
     private var defaults: UserDefaults!
     private var tempDir: URL!
-    private var avatarStorage: AvatarStorage!
 
     override func setUpWithError() throws {
         suiteName = "com.borisdev.Yoga.plan.\(UUID().uuidString)"
@@ -15,7 +13,6 @@ final class AdaptivePlanEngineTests: XCTestCase {
         tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("YogaPlan-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        avatarStorage = AvatarStorage(directoryURL: tempDir)
     }
 
     override func tearDownWithError() throws {
@@ -27,7 +24,9 @@ final class AdaptivePlanEngineTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testRecommendedIntensityEasesBackAfterGap() {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
         let app = AppState(defaults: defaults, avatarStorage: avatarStorage)
         app.sessions = [
             SessionRecord(
@@ -40,14 +39,18 @@ final class AdaptivePlanEngineTests: XCTestCase {
         XCTAssertEqual(AdaptivePlanEngine.recommendedIntensity(for: app), .restore)
     }
 
+    @MainActor
     func testRecommendedIntensityEnergizesAfterHighAccuracy() {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
         let app = AppState(defaults: defaults, avatarStorage: avatarStorage)
         app.completeSession(minutes: 10, poseKey: "tadasana", accuracy: 0.90)
 
         XCTAssertEqual(AdaptivePlanEngine.recommendedIntensity(for: app), .energize)
     }
 
+    @MainActor
     func testDailyPlanIsDeterministicWithinSameDayAndContainsPoses() {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
         let app = AppState(defaults: defaults, avatarStorage: avatarStorage)
         let fixedDate = Date(timeIntervalSince1970: 1_760_000_000)
 

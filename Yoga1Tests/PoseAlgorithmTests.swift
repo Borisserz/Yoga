@@ -10,6 +10,7 @@ final class PoseAlgorithmTests: XCTestCase {
     // NOTE: CameraManager normalizes coordinates so y = 0 is the top and y = 1
     // is the bottom of the frame.
 
+    @MainActor
     func testTadasanaCorrectWhenStandingStraight() {
         let joints: Joints = [
             .leftShoulder: CGPoint(x: 0.50, y: 0.20),
@@ -22,6 +23,7 @@ final class PoseAlgorithmTests: XCTestCase {
         XCTAssertTrue(isCorrect)
     }
 
+    @MainActor
     func testTadasanaFailsWhenKneesBent() {
         // Knee pushed forward so the hip-knee-ankle angle is far from straight.
         let joints: Joints = [
@@ -35,18 +37,21 @@ final class PoseAlgorithmTests: XCTestCase {
         XCTAssertFalse(isCorrect)
     }
 
+    @MainActor
     func testAlgorithmReportsMissingJoints() {
         let (isCorrect, feedback) = TadasanaAlgorithm().analyze(joints: [:])
         XCTAssertFalse(isCorrect)
         XCTAssertFalse(feedback.isEmpty)
     }
 
+    @MainActor
     func testFactoryReturnsAlgorithmForKnownKey() {
         // Known keys must not fall through to the generic algorithm.
         let algo = YogaPoseAnalyzer.getAlgorithm(for: "tadasana")
         XCTAssertTrue(algo is TadasanaAlgorithm)
     }
 
+    @MainActor
     func testFactoryFallsBackForUnknownKey() {
         let algo = YogaPoseAnalyzer.getAlgorithm(for: "does_not_exist")
         XCTAssertTrue(algo is GenericPoseAlgorithm)
@@ -54,6 +59,7 @@ final class PoseAlgorithmTests: XCTestCase {
 
     // MARK: - New pose algorithms
 
+    @MainActor
     func testFactoryWiresUpNewAlgorithms() {
         XCTAssertTrue(YogaPoseAnalyzer.getAlgorithm(for: "plank") is PlankAlgorithm)
         XCTAssertTrue(YogaPoseAnalyzer.getAlgorithm(for: "cobra") is CobraAlgorithm)
@@ -66,6 +72,7 @@ final class PoseAlgorithmTests: XCTestCase {
         XCTAssertTrue(YogaPoseAnalyzer.getAlgorithm(for: "seated_forward_bend") is SeatedForwardBendAlgorithm)
     }
 
+    @MainActor
     func testPlankCorrectWhenBodyIsOneLine() {
         let joints: Joints = [
             .leftShoulder: CGPoint(x: 0.20, y: 0.50),
@@ -78,6 +85,7 @@ final class PoseAlgorithmTests: XCTestCase {
         XCTAssertTrue(PlankAlgorithm().analyze(joints: joints).isCorrect)
     }
 
+    @MainActor
     func testPlankFailsWhenHipsSag() {
         let joints: Joints = [
             .leftShoulder: CGPoint(x: 0.20, y: 0.40),
@@ -90,6 +98,7 @@ final class PoseAlgorithmTests: XCTestCase {
         XCTAssertFalse(PlankAlgorithm().analyze(joints: joints).isCorrect)
     }
 
+    @MainActor
     func testBoatCorrectWhenFeetLiftedInV() {
         let joints: Joints = [
             .leftShoulder: CGPoint(x: 0.35, y: 0.45),
@@ -102,6 +111,7 @@ final class PoseAlgorithmTests: XCTestCase {
         XCTAssertTrue(BoatAlgorithm().analyze(joints: joints).isCorrect)
     }
 
+    @MainActor
     func testBoatFailsWhenFeetOnFloor() {
         let joints: Joints = [
             .leftShoulder: CGPoint(x: 0.35, y: 0.45),
@@ -114,6 +124,7 @@ final class PoseAlgorithmTests: XCTestCase {
         XCTAssertFalse(BoatAlgorithm().analyze(joints: joints).isCorrect)
     }
 
+    @MainActor
     func testTriangleCorrectWithWideStanceAndOpenArms() {
         let joints: Joints = [
             .leftHip:     CGPoint(x: 0.30, y: 0.50),
@@ -128,6 +139,7 @@ final class PoseAlgorithmTests: XCTestCase {
         XCTAssertTrue(TriangleAlgorithm().analyze(joints: joints).isCorrect)
     }
 
+    @MainActor
     func testCobraCorrectWhenChestLiftedHipsDown() {
         let joints: Joints = [
             .leftShoulder: CGPoint(x: 0.30, y: 0.55),
@@ -140,6 +152,7 @@ final class PoseAlgorithmTests: XCTestCase {
         XCTAssertTrue(CobraAlgorithm().analyze(joints: joints).isCorrect)
     }
 
+    @MainActor
     func testDownwardDogWorksFromRightSide() {
         let joints: Joints = [
             .rightWrist: CGPoint(x: 0.20, y: 0.85),
@@ -150,6 +163,7 @@ final class PoseAlgorithmTests: XCTestCase {
         XCTAssertTrue(DownwardDogAlgorithm().analyze(joints: joints).isCorrect)
     }
 
+    @MainActor
     func testTadasanaWorksFromRightSide() {
         let joints: Joints = [
             .rightShoulder: CGPoint(x: 0.50, y: 0.20),
@@ -161,6 +175,7 @@ final class PoseAlgorithmTests: XCTestCase {
         XCTAssertTrue(TadasanaAlgorithm().analyze(joints: joints).isCorrect)
     }
 
+    @MainActor
     func testUtkatasanaWorksFromRightSide() {
         let joints: Joints = [
             .rightWrist: CGPoint(x: 0.65, y: 0.15),
@@ -172,6 +187,7 @@ final class PoseAlgorithmTests: XCTestCase {
         XCTAssertTrue(UtkatasanaAlgorithm().analyze(joints: joints).isCorrect)
     }
 
+    @MainActor
     func testBakasanaWorksFromRightSide() {
         let joints: Joints = [
             .rightWrist: CGPoint(x: 0.40, y: 0.85),

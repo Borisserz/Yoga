@@ -2,6 +2,7 @@ import XCTest
 
 /// Navigates every main tab after forcing a completed-onboarding seed via launch env.
 final class YogaTabCoverageUITests: XCTestCase {
+    @MainActor
     func testAllMainTabsRenderWithoutCrash() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-ui-testing", "-skip-onboarding"]

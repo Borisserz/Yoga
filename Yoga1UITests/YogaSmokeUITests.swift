@@ -2,16 +2,23 @@ import XCTest
 
 /// Smoke UI coverage for App Store readiness.
 final class YogaSmokeUITests: XCTestCase {
+    @MainActor
     private var app: XCUIApplication!
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+    }
+
+    @MainActor
+    private func launchApp() {
         app = XCUIApplication()
         app.launchArguments += ["-ui-testing"]
         app.launch()
     }
 
+    @MainActor
     func testOnboardingWelcomeIsVisible() {
+        launchApp()
         let next = app.buttons["Next"]
         XCTAssertTrue(
             next.waitForExistence(timeout: 8) || app.staticTexts["Welcome to Yoga Coach & relax"].exists,
@@ -19,7 +26,9 @@ final class YogaSmokeUITests: XCTestCase {
         )
     }
 
+    @MainActor
     func testAdvanceOnboardingWithoutCrash() {
+        launchApp()
         // Tap through as many Next CTAs as appear without hanging forever.
         for _ in 0..<12 {
             let next = app.buttons["Next"]
@@ -40,7 +49,9 @@ final class YogaSmokeUITests: XCTestCase {
         XCTAssertTrue(app.state == .runningForeground || app.state == .runningBackground)
     }
 
+    @MainActor
     func testMainTabsExistAfterOnboardingSkipIfPresent() {
+        launchApp()
         let tabBar = app.tabBars.firstMatch
         if tabBar.waitForExistence(timeout: 5) {
             XCTAssertTrue(tabBar.buttons["Today"].exists)
@@ -53,7 +64,9 @@ final class YogaSmokeUITests: XCTestCase {
         }
     }
 
+    @MainActor
     func testPracticeTabOpensLibrary() {
+        launchApp()
         completeOnboardingIfNeeded()
         let tabBar = app.tabBars.firstMatch
         guard tabBar.waitForExistence(timeout: 8) else { return }
@@ -69,7 +82,9 @@ final class YogaSmokeUITests: XCTestCase {
         )
     }
 
+    @MainActor
     func testProgramsTabLoads() {
+        launchApp()
         completeOnboardingIfNeeded()
         let tabBar = app.tabBars.firstMatch
         guard tabBar.waitForExistence(timeout: 8) else { return }
@@ -82,7 +97,9 @@ final class YogaSmokeUITests: XCTestCase {
         )
     }
 
+    @MainActor
     func testProgressTabLoads() {
+        launchApp()
         completeOnboardingIfNeeded()
         let tabBar = app.tabBars.firstMatch
         guard tabBar.waitForExistence(timeout: 8) else { return }
@@ -94,7 +111,9 @@ final class YogaSmokeUITests: XCTestCase {
         )
     }
 
+    @MainActor
     func testProfileShowsLegalLinks() {
+        launchApp()
         completeOnboardingIfNeeded()
         let tabBar = app.tabBars.firstMatch
         guard tabBar.waitForExistence(timeout: 8) else { return }
@@ -117,6 +136,7 @@ final class YogaSmokeUITests: XCTestCase {
 
     // MARK: - Helpers
 
+    @MainActor
     private func completeOnboardingIfNeeded() {
         guard !app.tabBars.firstMatch.waitForExistence(timeout: 2) else { return }
         for _ in 0..<12 {

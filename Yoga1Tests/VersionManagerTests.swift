@@ -1,9 +1,9 @@
 import XCTest
 @testable import Yoga1
 
-@MainActor
 final class VersionManagerTests: XCTestCase {
 
+    @MainActor
     func testFallbackAppStoreURLPointsToLiveListing() {
         XCTAssertEqual(
             VersionManager.fallbackAppStoreURLString,
@@ -11,6 +11,7 @@ final class VersionManagerTests: XCTestCase {
         )
     }
 
+    @MainActor
     func testEvaluateReturnsHardSoftAndNoUpdate() {
         let vm = VersionManager.shared
         XCTAssertEqual(vm.evaluate(current: "1.0.0", minimum: "1.1.0", recommended: "1.2.0"), .hardUpdate)

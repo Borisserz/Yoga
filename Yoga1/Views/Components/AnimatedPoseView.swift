@@ -5,7 +5,7 @@ struct AnimatedPoseView: View {
     let size: CGFloat
     
     @State private var currentFrame = 1
-    @State private var timer: Timer? = nil
+    @State private var animationTask: Task<Void, Never>?
     
     // Check if the animated transition frames exist in Assets
     private var hasAnimationFrames: Bool {
@@ -73,26 +73,29 @@ struct AnimatedPoseView: View {
     
     private func startAnimation() {
         guard hasAnimationFrames else { return }
-        var tickIndex = 0
+        stopAnimation()
         currentFrame = 1
-        
-        timer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { _ in
-            tickIndex = (tickIndex + 1) % 5
-            
-            withAnimation(.easeInOut(duration: 0.35)) {
-                if tickIndex == 0 {
-                    currentFrame = 1 // Prep (0.6s)
-                } else if tickIndex == 1 {
-                    currentFrame = 2 // Transition (0.6s)
-                } else {
-                    currentFrame = 3 // Hold pose (1.8s total across ticks 2, 3, and 4)
+        animationTask = Task { @MainActor in
+            var tickIndex = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled else { break }
+                tickIndex = (tickIndex + 1) % 5
+                withAnimation(.easeInOut(duration: 0.35)) {
+                    if tickIndex == 0 {
+                        currentFrame = 1 // Prep (0.6s)
+                    } else if tickIndex == 1 {
+                        currentFrame = 2 // Transition (0.6s)
+                    } else {
+                        currentFrame = 3 // Hold pose (1.8s total across ticks 2, 3, and 4)
+                    }
                 }
             }
         }
     }
-    
+
     private func stopAnimation() {
-        timer?.invalidate()
-        timer = nil
+        animationTask?.cancel()
+        animationTask = nil
     }
 }

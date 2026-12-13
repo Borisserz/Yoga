@@ -2,14 +2,11 @@ import XCTest
 import SwiftData
 @testable import Yoga1
 
-@MainActor
 final class LegacyStateMigrationTests: XCTestCase {
 
     private var suiteName: String!
     private var defaults: UserDefaults!
     private var tempDir: URL!
-    private var avatarStorage: AvatarStorage!
-    private var container: ModelContainer!
 
     override func setUpWithError() throws {
         suiteName = "com.borisdev.Yoga.migration.\(UUID().uuidString)"
@@ -17,8 +14,6 @@ final class LegacyStateMigrationTests: XCTestCase {
         tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("YogaMigration-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        avatarStorage = AvatarStorage(directoryURL: tempDir)
-        container = try YogaModelContainer.makeContainer(inMemory: true)
     }
 
     override func tearDownWithError() throws {
@@ -30,7 +25,10 @@ final class LegacyStateMigrationTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testMigrationCopiesSessionsJournalAndSanctuaryXPIdempotently() throws {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
+        let container = try YogaModelContainer.makeContainer(inMemory: true)
         let app = AppState(defaults: defaults, avatarStorage: avatarStorage)
         app.completeSession(minutes: 12, poseKey: "vrksasana", accuracy: 0.85)
         app.addEntry("Felt grounded after tree pose.")
@@ -53,7 +51,10 @@ final class LegacyStateMigrationTests: XCTestCase {
         XCTAssertTrue(defaults.bool(forKey: LegacyStateMigrator.migratedFlagKey))
     }
 
+    @MainActor
     func testAttachedContextMirrorsNewSessionsAndEntriesAndClearsOnReset() throws {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
+        let container = try YogaModelContainer.makeContainer(inMemory: true)
         let app = AppState(defaults: defaults, avatarStorage: avatarStorage)
         let context = ModelContext(container)
         app.attachModelContext(context, defaults: defaults)
@@ -82,7 +83,10 @@ final class LegacyStateMigrationTests: XCTestCase {
         XCTAssertFalse(defaults.bool(forKey: LegacyStateMigrator.migratedFlagKey))
     }
 
+    @MainActor
     func testMigrationDeduplicatesExistingUUIDsAndPreservesSanctuaryState() throws {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
+        let container = try YogaModelContainer.makeContainer(inMemory: true)
         let app = AppState(defaults: defaults, avatarStorage: avatarStorage)
         app.completeSession(minutes: 10, poseKey: "tadasana", accuracy: 0.8)
         app.completeSession(minutes: 15, poseKey: "cobra", accuracy: 0.9)
@@ -131,6 +135,7 @@ final class LegacyStateMigrationTests: XCTestCase {
         XCTAssertTrue(defaults.bool(forKey: LegacyStateMigrator.migratedFlagKey))
     }
 
+    @MainActor
     func testSanctuaryStageThresholds() {
         XCTAssertEqual(LegacyStateMigrator.sanctuaryStage(forXP: 0), 1)
         XCTAssertEqual(LegacyStateMigrator.sanctuaryStage(forXP: 99), 1)

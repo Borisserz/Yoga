@@ -1,13 +1,11 @@
 import XCTest
 @testable import Yoga1
 
-@MainActor
 final class AppStatePersistenceTests: XCTestCase {
 
     private var suiteName: String!
     private var defaults: UserDefaults!
     private var tempDir: URL!
-    private var avatarStorage: AvatarStorage!
 
     override func setUpWithError() throws {
         suiteName = "com.borisdev.Yoga.tests.\(UUID().uuidString)"
@@ -15,7 +13,6 @@ final class AppStatePersistenceTests: XCTestCase {
         tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("YogaAvatarTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        avatarStorage = AvatarStorage(directoryURL: tempDir)
     }
 
     override func tearDownWithError() throws {
@@ -27,7 +24,9 @@ final class AppStatePersistenceTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testDisplayNamePersistsAcrossRestarts() {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
         let first = AppState(defaults: defaults, avatarStorage: avatarStorage)
         first.updateProfile(name: "  Maya  ", avatarData: nil, avatarPresetIndex: 2)
 
@@ -36,7 +35,9 @@ final class AppStatePersistenceTests: XCTestCase {
         XCTAssertEqual(reloaded.avatarPresetIndex, 2)
     }
 
+    @MainActor
     func testAvatarDataSavesToFileAndNotUserDefaultsSnapshot() throws {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
         let sampleImage = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
         let first = AppState(defaults: defaults, avatarStorage: avatarStorage)
         first.updateProfile(name: "Boris", avatarData: sampleImage, avatarPresetIndex: 0)
@@ -49,7 +50,9 @@ final class AppStatePersistenceTests: XCTestCase {
         XCTAssertNil(object["avatarData"], "Avatar binary should live on disk, not inside UserDefaults JSON")
     }
 
+    @MainActor
     func testLegacyAvatarDataInUserDefaultsMigratesToFileOnLoad() throws {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
         let legacyBytes = Data([1, 2, 3, 4, 5])
         let legacyPayload: [String: Any] = [
             "hasCompletedOnboarding": true,
@@ -73,7 +76,9 @@ final class AppStatePersistenceTests: XCTestCase {
         XCTAssertEqual(avatarStorage.load(), legacyBytes)
     }
 
+    @MainActor
     func testResetClearsDisplayNameMoodKeyAndAvatarFile() {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
         let sampleImage = Data([10, 20, 30])
         let app = AppState(defaults: defaults, avatarStorage: avatarStorage)
         app.updateProfile(name: "Elena", avatarData: sampleImage, avatarPresetIndex: 4)

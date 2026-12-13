@@ -14,7 +14,7 @@ struct OnboardingFlowView: View {
     @State private var selectedAvatarIndex = 0
     @State private var generatingProgress = 0.0
     @State private var generatingStatusIndex = 0
-    @State private var timer: Timer?
+    @State private var timerTask: Task<Void, Never>?
     // 0: Welcome, 1: Level, 2: Goal, 3: Focus, 4: Cadence, 5: Time, 6: Length, 7: Profile, 8: Generating, 9: Summary
     private let lastStep = 9
     @State private var animateBackground = false
@@ -133,25 +133,36 @@ struct OnboardingFlowView: View {
         .onAppear {
             animateBackground = true
         }
+        .onDisappear {
+            timerTask?.cancel()
+            timerTask = nil
+        }
     }
 
     private func startPlanGeneration() {
         generatingProgress = 0.0
         generatingStatusIndex = 0
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { t in
-            withAnimation(.easeInOut(duration: 0.4)) {
-                generatingProgress += 0.167
+        timerTask?.cancel()
+        timerTask = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled else { break }
                 if generatingStatusIndex < 5 {
-                    generatingStatusIndex += 1
-                    HapticsManager.shared.playLightImpact()
+                    withAnimation(.easeInOut(duration: 0.4)) {
+                        generatingProgress += 0.167
+                        generatingStatusIndex += 1
+                        HapticsManager.shared.playLightImpact()
+                    }
                 } else {
-                    t.invalidate()
-                    generatingProgress = 1.0
+                    withAnimation(.easeInOut(duration: 0.4)) {
+                        generatingProgress = 1.0
+                    }
                     HapticsManager.shared.playSuccess()
                     withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) {
                         step += 1
                     }
+                    timerTask = nil
+                    break
                 }
             }
         }

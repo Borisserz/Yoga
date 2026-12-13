@@ -71,7 +71,9 @@ final class NotificationManager {
     /// Sync entry used at app launch. Does not auto-schedule — prefs drive `refreshSchedules`.
     func requestAuthorization() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { [weak self] _, error in
-            self?.refreshPermissionStatus()
+            Task { @MainActor [weak self] in
+                await self?.refreshPermissionStatus()
+            }
             #if DEBUG
             if let error {
                 print("Notification permission error: \(error.localizedDescription)")
@@ -97,8 +99,9 @@ final class NotificationManager {
 
     func refreshPermissionStatus() {
         UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
-            DispatchQueue.main.async {
-                self?.authorizationStatus = settings.authorizationStatus
+            let status = settings.authorizationStatus
+            Task { @MainActor [weak self] in
+                self?.authorizationStatus = status
             }
         }
     }

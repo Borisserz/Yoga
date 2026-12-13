@@ -14,7 +14,7 @@ struct GuidedSessionView: View {
     @State private var index = 0
     @State private var progress: Double = 0
     @State private var isPlaying = true
-    @State private var timer: Timer?
+    @State private var timerTask: Task<Void, Never>?
     @State private var showAICamera = false
     @State private var finished = false
     @State private var logged = false
@@ -88,7 +88,7 @@ struct GuidedSessionView: View {
                 pulseOrb = true
             }
         }
-        .onDisappear { timer?.invalidate() }
+        .onDisappear { stopTimer() }
         .fullScreenCover(isPresented: $showAICamera) {
             if let pose = current {
                 AICameraSessionView(poseKey: pose.key)
@@ -96,7 +96,7 @@ struct GuidedSessionView: View {
         }
         .confirmationDialog("Leave Session?", isPresented: $showLeaveConfirm, titleVisibility: .visible) {
             Button("Discard", role: .destructive) {
-                timer?.invalidate()
+                stopTimer()
                 dismiss()
             }
             Button("Keep Training", role: .cancel) {}
@@ -290,18 +290,27 @@ struct GuidedSessionView: View {
     // MARK: - Timer / flow
 
     private func startTimer() {
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
-            guard isPlaying, !finished, let pose = current else { return }
-            // Wall-clock practice time while playing (FoodTracker / WorkoutTracker elapsed pattern).
-            practiceElapsedSeconds += 0.1
-            withAnimation(.linear(duration: 0.1)) {
-                progress += 0.1 / Double(max(1, pose.holdSeconds))
-            }
-            if progress >= 1 {
-                advance(poseFullyHeld: true)
+        stopTimer()
+        timerTask = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard !Task.isCancelled else { break }
+                guard isPlaying, !finished, let pose = current else { continue }
+                // Wall-clock practice time while playing (FoodTracker / WorkoutTracker elapsed pattern).
+                practiceElapsedSeconds += 0.1
+                withAnimation(.linear(duration: 0.1)) {
+                    progress += 0.1 / Double(max(1, pose.holdSeconds))
+                }
+                if progress >= 1 {
+                    advance(poseFullyHeld: true)
+                }
             }
         }
+    }
+
+    private func stopTimer() {
+        timerTask?.cancel()
+        timerTask = nil
     }
 
     /// Manual Next/Finish — block empty finish like WorkoutTracker's hasAnyCompletedSet.
@@ -341,7 +350,7 @@ struct GuidedSessionView: View {
     }
 
     private func finish() {
-        timer?.invalidate()
+        stopTimer()
         guard !logged else { return }
         logged = true
         HapticsManager.shared.playSuccess()
