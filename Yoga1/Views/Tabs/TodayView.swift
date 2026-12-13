@@ -108,6 +108,8 @@ struct TodayView: View {
                     Text("\(app.streakDays)")
                         .font(SanctuaryFont.roundedCaption(9))
                         .foregroundStyle(iconForeground)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                 }
                 .offset(x: 4, y: 4)
             }

@@ -172,7 +172,7 @@ private struct BentoQuickActionCard: View {
                     .lineLimit(2).multilineTextAlignment(.leading)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .topLeading)
         .padding(14)
         .sanctuaryGlass(cornerRadius: 22, tint: accentColor.opacity(palette.isDark ? 0.14 : 0.10))
     }
@@ -222,7 +222,7 @@ struct IntensitySelector3D: View {
     private func intensityChip(for opt: PracticeIntensity?, palette: SanctuaryPalette) -> some View {
         let isActive = (selection == opt)
         let accent = accentColor(for: opt, palette: palette)
-        let activeForeground: Color = palette.isDark ? .black : .white
+        let activeForeground: Color = (opt == .energize) ? .white : (palette.isDark ? .black : .white)
         let activeGradient = LinearGradient(colors: [accent, accent.opacity(0.85)], startPoint: .topLeading, endPoint: .bottomTrailing)
 
         return Button {
@@ -311,6 +311,7 @@ struct ProgressHub3D: View {
             Image(systemName: "sparkles").font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.primaryAccent)
         }
         .frame(width: 100, height: 100)
+        .accessibilityHidden(true)
     }
 
     private func metricsColumn(palette: SanctuaryPalette) -> some View {

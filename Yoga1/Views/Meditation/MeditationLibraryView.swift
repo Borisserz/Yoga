@@ -13,43 +13,41 @@ struct MeditationLibraryView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                AnimatedGradientBackground(animate: $animateBackground)
-                
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        Text("Find your calm")
-                            .font(.title3.bold())
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 4)
-                        
-                        NavigationLink {
-                            MeditationDetailView(meditation: MeditationLibrary.featured)
-                        } label: {
-                            FeaturedMeditationCard(meditation: MeditationLibrary.featured)
-                        }
-                        .buttonStyle(.tactile)
+        ZStack {
+            AnimatedGradientBackground(animate: $animateBackground)
 
-                        MeditationCategoryRow(selection: $category)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("Find your calm")
+                        .font(.title3.bold())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 4)
 
-                        LazyVStack(spacing: 12) {
-                            ForEach(items) { meditation in
-                                NavigationLink {
-                                    MeditationDetailView(meditation: meditation)
-                                } label: {
-                                    MeditationRowCard(meditation: meditation)
-                                }
-                                .buttonStyle(.tactile)
+                    NavigationLink {
+                        MeditationDetailView(meditation: MeditationLibrary.featured)
+                    } label: {
+                        FeaturedMeditationCard(meditation: MeditationLibrary.featured)
+                    }
+                    .buttonStyle(.tactile)
+
+                    MeditationCategoryRow(selection: $category)
+
+                    LazyVStack(spacing: 12) {
+                        ForEach(items) { meditation in
+                            NavigationLink {
+                                MeditationDetailView(meditation: meditation)
+                            } label: {
+                                MeditationRowCard(meditation: meditation)
                             }
+                            .buttonStyle(.tactile)
                         }
                     }
-                    .padding()
                 }
+                .padding()
             }
-            .navigationTitle("Meditation")
-            .onAppear { animateBackground = true }
         }
+        .navigationTitle("Meditation")
+        .onAppear { animateBackground = true }
     }
 }
 
@@ -232,7 +230,14 @@ struct MeditationDetailView: View {
                             .blur(radius: 5)
                         
                         Circle()
-                            .stroke(LinearGradient(colors: meditation.gradient, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.2), lineWidth: 1.5)
+                            .stroke(
+                                LinearGradient(
+                                    colors: meditation.gradient,
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ).opacity(0.2),
+                                lineWidth: 1.5
+                            )
                             .frame(width: 170, height: 170)
                             .scaleEffect(pulseOrb ? 1.10 : 0.98)
                         

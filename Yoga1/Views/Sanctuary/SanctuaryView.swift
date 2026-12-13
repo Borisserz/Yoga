@@ -19,23 +19,21 @@ struct SanctuaryView: View {
 
     var body: some View {
         let palette = effectivePalette
-        NavigationStack {
-            ZStack {
-                SanctuaryBackdropView(animate: !reduceMotion, paletteOverride: paletteOverride)
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 18) {
-                        dioramaHero(palette: palette)
-                        evolutionCard(palette: palette)
-                        stageStrip(palette: palette)
-                        trophyVaultEntryCard(palette: palette)
-                    }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
+        ZStack {
+            SanctuaryBackdropView(animate: !reduceMotion, paletteOverride: paletteOverride)
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 18) {
+                    dioramaHero(palette: palette)
+                    evolutionCard(palette: palette)
+                    stageStrip(palette: palette)
+                    trophyVaultEntryCard(palette: palette)
                 }
+                .padding(.horizontal, 16).padding(.vertical, 12)
             }
-            .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
-            .navigationTitle(String(localized: "Sanctuary"))
-            .navigationBarTitleDisplayMode(.inline)
         }
+        .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
+        .navigationTitle(String(localized: "Sanctuary"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func dioramaHero(palette: SanctuaryPalette) -> some View {
