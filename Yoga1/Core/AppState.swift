@@ -1,6 +1,7 @@
 internal import SwiftUI
 import Foundation
 import Observation
+import SwiftData
 
 /// Single source of truth for app-wide state.
 ///
@@ -53,6 +54,7 @@ final class AppState {
     private let storageKey = "yoga_app_state_v2"
     private let defaults: UserDefaults
     private let avatarStorage: AvatarStorage
+    private var modelContext: ModelContext?
 
     init(defaults: UserDefaults = .standard, avatarStorage: AvatarStorage = .shared) {
         self.defaults = defaults
@@ -68,6 +70,11 @@ final class AppState {
 
     // Opt out of Swift 6.2 synthesized isolated deinit, which aborts in swift_task_deinitOnExecutorImpl on iOS 26.3 Simulator.
     nonisolated deinit {}
+
+    func attachModelContext(_ context: ModelContext, defaults: UserDefaults? = nil) {
+        self.modelContext = context
+        LegacyStateMigrator.migrateIfNeeded(app: self, context: context, defaults: defaults ?? self.defaults)
+    }
 
     // MARK: - Display helpers
 
@@ -180,11 +187,24 @@ final class AppState {
         let awarded = max(0, minutes)
         guard awarded > 0 else { return }
         completedMinutes += awarded
-        sessions.append(SessionRecord(durationMinutes: awarded, poseKey: poseKey, accuracy: accuracy))
+        let record = SessionRecord(durationMinutes: awarded, poseKey: poseKey, accuracy: accuracy)
+        sessions.append(record)
+        if let modelContext {
+            modelContext.insert(
+                SessionRecordModel(
+                    recordId: record.id,
+                    date: record.date,
+                    durationMinutes: awarded,
+                    poseKey: poseKey,
+                    accuracy: accuracy
+                )
+            )
+        }
 
         // Award XP: time practiced plus an accuracy bonus from the AI coach.
         let accuracyBonus = Int((accuracy ?? 0) * 20)
         totalXP += awarded * 10 + accuracyBonus
+        syncSanctuaryXP()
         lastSessionScore = accuracy != nil ? Int((accuracy ?? 0) * 100) : 0
 
         updateStreak()
@@ -223,6 +243,19 @@ final class AppState {
         persist()
     }
 
+    private func syncSanctuaryXP() {
+        guard let modelContext else { return }
+        let states = (try? modelContext.fetch(FetchDescriptor<SanctuaryStateModel>())) ?? []
+        let targetStage = LegacyStateMigrator.sanctuaryStage(forXP: totalXP)
+        if let state = states.first {
+            state.gardenXP = totalXP
+            state.stage = max(state.stage, targetStage)
+        } else {
+            modelContext.insert(SanctuaryStateModel(stage: targetStage, gardenXP: totalXP))
+        }
+        try? modelContext.save()
+    }
+
     private func updateStreak() {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
@@ -257,7 +290,19 @@ final class AppState {
     func addEntry(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        journalEntries.insert(JournalEntry(text: trimmed), at: 0)
+        let entry = JournalEntry(text: trimmed)
+        journalEntries.insert(entry, at: 0)
+        if let modelContext {
+            modelContext.insert(
+                JournalEntryModel(
+                    entryId: entry.id,
+                    date: entry.date,
+                    text: trimmed,
+                    moodKey: moodKey
+                )
+            )
+            try? modelContext.save()
+        }
         unlockAchievement("achievement.journal_entry")
         persist()
     }
@@ -295,6 +340,22 @@ final class AppState {
         avatarPresetIndex = 0
         avatarStorage.delete()
         defaults.removeObject(forKey: storageKey)
+        if let modelContext {
+            clearSwiftDataRecords(in: modelContext)
+        }
+        defaults.removeObject(forKey: LegacyStateMigrator.migratedFlagKey)
+    }
+
+    private func clearSwiftDataRecords(in context: ModelContext) {
+        ((try? context.fetch(FetchDescriptor<SessionRecordModel>())) ?? []).forEach(context.delete)
+        ((try? context.fetch(FetchDescriptor<JournalEntryModel>())) ?? []).forEach(context.delete)
+        ((try? context.fetch(FetchDescriptor<CustomFlowModel>())) ?? []).forEach(context.delete)
+        ((try? context.fetch(FetchDescriptor<SanctuaryStateModel>())) ?? []).forEach(context.delete)
+        let days = (try? context.fetch(FetchDescriptor<CourseDay>())) ?? []
+        for day in days {
+            day.isCompleted = false
+        }
+        try? context.save()
     }
 
     // MARK: - Persistence
