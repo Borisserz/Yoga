@@ -3,6 +3,7 @@ internal import SwiftUI
 // MARK: - Step Indicators
 
 struct LevelIndicatorView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sweepAngle: Double = -90
     @State private var pulseAxis = false
     var body: some View {
@@ -27,6 +28,7 @@ struct LevelIndicatorView: View {
             Circle().fill(Color.mint).frame(width: 10, height: 10).overlay(Circle().stroke(Color.white, lineWidth: 1.5))
                 .scaleEffect(pulseAxis ? 1.2 : 0.9).shadow(color: .mint.opacity(0.6), radius: 6)
         }.onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { sweepAngle = 90 }
             withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { pulseAxis = true }
         }
@@ -34,6 +36,7 @@ struct LevelIndicatorView: View {
 }
 
 struct GoalIndicatorView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var rotateOuter = false
     @State private var rotateInner = false
     @State private var pulseWave = false
@@ -52,6 +55,7 @@ struct GoalIndicatorView: View {
                 .foregroundStyle(LinearGradient(colors: [.mint, .teal], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .shadow(color: .mint.opacity(0.45), radius: 10)
         }.onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.linear(duration: 16).repeatForever(autoreverses: false)) { rotateOuter = true }
             withAnimation(.linear(duration: 10).repeatForever(autoreverses: false)) { rotateInner = true }
             withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: false)) { pulseWave = true }
@@ -60,6 +64,7 @@ struct GoalIndicatorView: View {
 }
 
 struct FocusIndicatorView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scale = false
     @State private var rotate = false
     var body: some View {
@@ -76,6 +81,7 @@ struct FocusIndicatorView: View {
                 .foregroundStyle(LinearGradient(colors: [.pink, .red], startPoint: .top, endPoint: .bottom))
                 .scaleEffect(scale ? 1.08 : 0.94).shadow(color: .red.opacity(0.4), radius: 12)
         }.onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { scale = true }
             withAnimation(.linear(duration: 12).repeatForever(autoreverses: false)) { rotate = true }
         }
@@ -83,6 +89,7 @@ struct FocusIndicatorView: View {
 }
 
 struct CadenceIndicatorView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var float = false
     @State private var shadowScale = false
     var body: some View {
@@ -93,6 +100,7 @@ struct CadenceIndicatorView: View {
                 .foregroundStyle(LinearGradient(colors: [.mint, .teal], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .offset(y: float ? -5 : 5).shadow(color: .mint.opacity(0.4), radius: 8)
         }.onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { float = true }
             withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { shadowScale = true }
         }
@@ -100,6 +108,7 @@ struct CadenceIndicatorView: View {
 }
 
 struct TimeIndicatorView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var orbitalRotation: Double = 0
     var body: some View {
         ZStack {
@@ -138,96 +147,62 @@ struct TimeIndicatorView: View {
                 Rectangle().fill(Color.white.opacity(i % 6 == 0 ? 0.25 : 0.08))
                     .frame(width: 1, height: i % 6 == 0 ? 5 : 2.5).offset(y: -48).rotationEffect(.degrees(Double(i) * 15))
             }
-        }.onAppear { withAnimation(.linear(duration: 18).repeatForever(autoreverses: false)) { orbitalRotation = 360 } }
+        }.onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.linear(duration: 18).repeatForever(autoreverses: false)) { orbitalRotation = 360 }
+        }
     }
 }
 
 struct LengthIndicatorView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var gearRotation: Double = 0
     @State private var sandPulse = false
     @State private var tiltAngle: Double = -10
-
     var body: some View {
         ZStack {
-            Circle()
-                .fill(Color.black.opacity(0.35))
-                .frame(width: 96, height: 96)
-                .overlay(
-                    Circle()
-                        .stroke(Color.white.opacity(0.06), lineWidth: 1.2)
-                )
+            Circle().fill(Color.black.opacity(0.35)).frame(width: 96, height: 96)
+                .overlay(Circle().stroke(Color.white.opacity(0.06), lineWidth: 1.2))
             ZStack {
-                Circle()
-                    .stroke(style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 9]))
-                    .foregroundStyle(.mint.opacity(0.18))
-                    .frame(width: 76, height: 76)
+                Circle().stroke(style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 9]))
+                    .foregroundStyle(.mint.opacity(0.18)).frame(width: 76, height: 76)
                 ForEach(0..<8) { i in
-                    Rectangle()
-                        .fill(Color.mint.opacity(0.12))
-                        .frame(width: 6, height: 6)
-                        .offset(y: -38)
-                        .rotationEffect(.degrees(Double(i) * 45))
+                    Rectangle().fill(Color.mint.opacity(0.12)).frame(width: 6, height: 6).offset(y: -38).rotationEffect(.degrees(Double(i) * 45))
                 }
-            }
-            .rotationEffect(.degrees(gearRotation))
-            VStack(spacing: 0) {
-                ZStack {
-                    Image(systemName: "hourglass")
-                        .font(.system(size: 42))
-                        .foregroundStyle(LinearGradient(colors: [.mint, .teal], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .shadow(color: .mint.opacity(0.35), radius: 8)
-                    Rectangle()
-                        .fill(Color.mint.opacity(0.6))
-                        .frame(width: 2, height: 18)
-                        .opacity(sandPulse ? 0.3 : 0.9)
-                        .shadow(color: .mint.opacity(0.5), radius: 2)
-                        .offset(y: 1)
-                }
-                .rotationEffect(.degrees(tiltAngle))
-            }
-        }
-        .onAppear {
-            withAnimation(.linear(duration: 25).repeatForever(autoreverses: false)) {
-                gearRotation = 360
-            }
-            withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) {
-                sandPulse = true
-            }
-            withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: true)) {
-                tiltAngle = 10
-            }
+            }.rotationEffect(.degrees(gearRotation))
+            ZStack {
+                Image(systemName: "hourglass").font(.system(size: 42))
+                    .foregroundStyle(LinearGradient(colors: [.mint, .teal], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .shadow(color: .mint.opacity(0.35), radius: 8)
+                Rectangle().fill(Color.mint.opacity(0.6)).frame(width: 2, height: 18)
+                    .opacity(sandPulse ? 0.3 : 0.9).shadow(color: .mint.opacity(0.5), radius: 2).offset(y: 1)
+            }.rotationEffect(.degrees(tiltAngle))
+        }.onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.linear(duration: 25).repeatForever(autoreverses: false)) { gearRotation = 360 }
+            withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { sandPulse = true }
+            withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: true)) { tiltAngle = 10 }
         }
     }
 }
 
 struct ProfileIndicatorView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let avatarIndex: Int
     @State private var pulseOuter = false
-
     var body: some View {
         ZStack {
             Circle()
-                .stroke(
-                    LinearGradient(colors: [.white.opacity(0.15), .mint.opacity(0.2)], startPoint: .top, endPoint: .bottom),
-                    lineWidth: 2
-                )
-                .frame(width: 104, height: 104)
-                .scaleEffect(pulseOuter ? 1.08 : 0.96)
-                .opacity(pulseOuter ? 0.3 : 0.7)
+                .stroke(LinearGradient(colors: [.white.opacity(0.15), .mint.opacity(0.2)], startPoint: .top, endPoint: .bottom), lineWidth: 2)
+                .frame(width: 104, height: 104).scaleEffect(pulseOuter ? 1.08 : 0.96).opacity(pulseOuter ? 0.3 : 0.7)
             let preset = avatarPresets[safe: avatarIndex] ?? avatarPresets[0]
-            Circle()
-                .fill(LinearGradient(colors: preset.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 88, height: 88)
-                .shadow(color: preset.gradient.first?.opacity(0.4) ?? .clear, radius: 12)
-            Image(systemName: preset.iconName)
-                .font(.system(size: 32, weight: .bold))
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.2), radius: 4)
-        }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) {
-                pulseOuter = true
-            }
+            Circle().fill(LinearGradient(colors: preset.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: 88, height: 88).shadow(color: preset.gradient.first?.opacity(0.4) ?? .clear, radius: 12)
+            Image(systemName: preset.iconName).font(.system(size: 32, weight: .bold))
+                .foregroundStyle(.white).shadow(color: .black.opacity(0.2), radius: 4)
+        }.onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { pulseOuter = true }
         }
     }
 }

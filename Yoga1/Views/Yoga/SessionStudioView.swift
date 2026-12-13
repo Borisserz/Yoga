@@ -75,7 +75,7 @@ struct SessionStudioView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("PRACTICE STUDIO")
                         .font(SanctuaryFont.roundedCaption(10))
-                        .foregroundStyle(palette.primaryAccent)
+                        .foregroundStyle(SanctuaryPalette.night.primaryAccent)
                         .tracking(2.2)
 
                     Text("Space of Flow")
@@ -283,7 +283,8 @@ private struct FilterChip: View {
     let action: () -> Void
 
     var body: some View {
-        let activeText: Color = palette.isDark ? .black : .white
+        let forcesLightText = (tint == .indigo || tint == .purple || tint == .blue)
+        let activeText: Color = forcesLightText ? .white : (palette.isDark ? .black : .white)
 
         Button(action: action) {
             HStack(spacing: 8) {

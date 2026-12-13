@@ -88,9 +88,9 @@ struct BreathCoachView: View {
                 .font(SanctuaryFont.roundedTitle(16))
                 .foregroundStyle(running ? palette.textPrimary : activeText)
                 .frame(maxWidth: .infinity).padding(.vertical, 16)
-                .background(running ? AnyShapeStyle(palette.elevatedSurface) : AnyShapeStyle(selected.color), in: Capsule())
+                .background(running ? AnyShapeStyle(palette.elevatedSurface) : AnyShapeStyle(palette.primaryAccent), in: Capsule())
                 .overlay(Capsule().strokeBorder(running ? palette.border : Color.clear, lineWidth: 1))
-                .shadow(color: running ? .clear : selected.color.opacity(0.28), radius: 10, y: 4)
+                .shadow(color: running ? .clear : palette.primaryAccent.opacity(0.28), radius: 10, y: 4)
             }
             .buttonStyle(.tactile)
 

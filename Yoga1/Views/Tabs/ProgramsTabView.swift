@@ -71,7 +71,7 @@ private struct ProgramCourseCard: View {
     let palette: SanctuaryPalette
 
     var body: some View {
-        let accentColors = ProgramCourseCatalog.paletteFor(course)
+        let accentColors = ProgramCourseCatalog.paletteFor(course, palette: palette)
         let completed = course.days.filter { $0.isCompleted }.count
         let total = course.days.count
         let progress = total > 0 ? Double(completed) / Double(total) : 0.0
@@ -93,7 +93,7 @@ private struct ProgramCourseCard: View {
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
-        let diffColor = ProgramCourseCatalog.difficultyColor(course.level)
+        let diffColor = ProgramCourseCatalog.difficultyColor(course.level, palette: palette)
 
         return ZStack(alignment: .topTrailing) {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -173,7 +173,7 @@ private struct ProgramCourseCard: View {
     }
 
     private func progressSection(completed: Int, total: Int, progress: Double, accentColors: [Color]) -> some View {
-        let barColor = accentColors.first ?? palette.primaryAccent
+        let barColor = palette.primaryAccent
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -331,12 +331,12 @@ private enum ProgramCourseCatalog {
         return UIImage(named: "program_calm") ?? UIImage(named: "category_restorative")
     }
 
-    static func paletteFor(_ course: YogaCourse) -> [Color] {
+    static func paletteFor(_ course: YogaCourse, palette: SanctuaryPalette) -> [Color] {
         let key = course.title.lowercased()
         if key.contains("flexibility") { return [.orange, .pink] }
         if key.contains("strength") { return [.red, .purple] }
         if key.contains("calm") { return [.indigo, .cyan] }
-        return [.mint, .teal]
+        return [palette.primaryAccent, palette.secondaryAccent]
     }
 
     static func iconFor(_ course: YogaCourse) -> String {
@@ -355,11 +355,11 @@ private enum ProgramCourseCatalog {
         }
     }
 
-    static func difficultyColor(_ level: Int) -> Color {
+    static func difficultyColor(_ level: Int, palette: SanctuaryPalette) -> Color {
         switch level {
         case 3: return .red
         case 2: return .orange
-        default: return .mint
+        default: return palette.primaryAccent
         }
     }
 

@@ -97,7 +97,8 @@ private struct MeditationCategoryChip: View {
     let action: () -> Void
 
     var body: some View {
-        let activeText: Color = palette.isDark ? .black : .white
+        let forcesLightText = (tint == .indigo || tint == .purple || tint == .blue)
+        let activeText: Color = forcesLightText ? .white : (palette.isDark ? .black : .white)
         Button(action: action) {
             HStack(spacing: 6) {
                 if let assetName, let uiImage = UIImage(named: assetName) {

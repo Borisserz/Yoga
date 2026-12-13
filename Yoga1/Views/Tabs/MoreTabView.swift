@@ -22,8 +22,8 @@ struct MoreTabView: View {
     @State private var showResetSuccess = false
     @State private var resetOutcome: YogaCloudDeletionResult = .unavailable
     @State private var isResetting = false
-    private static let supportURL = URL(string: "https://borisserzhanovich.github.io/workouttracker-privacy/Support%20-%20Yoga.html")!
-    private static let privacyPolicyURL = URL(string: "https://borisserzhanovich.github.io/workouttracker-privacy/Privacy%20Policy%20-%20Yoga.html")!
+    private static let supportURL = URL(string: "https://borisserz.github.io/workouttracker-privacy/Support%20-%20Yoga.html")!
+    private static let privacyPolicyURL = URL(string: "https://borisserz.github.io/workouttracker-privacy/Privacy%20Policy%20-%20Yoga.html")!
     init() {}
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)

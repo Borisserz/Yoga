@@ -9,8 +9,10 @@ struct PoseMasteryCardView: View {
     let sessions: [SessionRecord]
     let onSelectPose: (YogaPose) -> Void
 
+    private static let studioPoseKeys = Set(YogaLibrary.poses.map(\.key))
+
     private var practicedPoses: Set<String> {
-        Set(sessions.compactMap { $0.poseKey })
+        Set(sessions.compactMap(\.poseKey)).intersection(Self.studioPoseKeys)
     }
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
@@ -20,7 +22,7 @@ struct PoseMasteryCardView: View {
         let practiced = practicedPoses
         let practicedCount = practiced.count
         let totalPoses = YogaLibrary.poses.count
-        let ratio = totalPoses > 0 ? Double(practicedCount) / Double(totalPoses) : 0.0
+        let ratio = min(1.0, max(0.0, totalPoses > 0 ? Double(practicedCount) / Double(totalPoses) : 0.0))
 
         VStack(alignment: .leading, spacing: 16) {
             headerRow(practicedCount: practicedCount, totalPoses: totalPoses, palette: palette)
@@ -58,7 +60,8 @@ struct PoseMasteryCardView: View {
     }
 
     private func progressTrack(ratio: Double, palette: SanctuaryPalette) -> some View {
-        GeometryReader { geo in
+        let clampedRatio = min(1.0, max(0.0, ratio))
+        return GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule()
                     .fill(palette.border)
@@ -70,7 +73,7 @@ struct PoseMasteryCardView: View {
                             endPoint: .trailing
                         )
                     )
-                    .frame(width: max(6, geo.size.width * CGFloat(ratio)))
+                    .frame(width: max(6, geo.size.width * CGFloat(clampedRatio)))
             }
         }
         .frame(height: 6)
