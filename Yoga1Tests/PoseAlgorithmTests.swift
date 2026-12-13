@@ -139,4 +139,46 @@ final class PoseAlgorithmTests: XCTestCase {
         ]
         XCTAssertTrue(CobraAlgorithm().analyze(joints: joints).isCorrect)
     }
+
+    func testDownwardDogWorksFromRightSide() {
+        let joints: Joints = [
+            .rightWrist: CGPoint(x: 0.20, y: 0.85),
+            .rightShoulder: CGPoint(x: 0.35, y: 0.65),
+            .rightHip: CGPoint(x: 0.55, y: 0.35),
+            .rightAnkle: CGPoint(x: 0.80, y: 0.85)
+        ]
+        XCTAssertTrue(DownwardDogAlgorithm().analyze(joints: joints).isCorrect)
+    }
+
+    func testTadasanaWorksFromRightSide() {
+        let joints: Joints = [
+            .rightShoulder: CGPoint(x: 0.50, y: 0.20),
+            .rightHip: CGPoint(x: 0.50, y: 0.50),
+            .rightKnee: CGPoint(x: 0.50, y: 0.75),
+            .rightAnkle: CGPoint(x: 0.50, y: 0.95),
+            .leftAnkle: CGPoint(x: 0.52, y: 0.95)
+        ]
+        XCTAssertTrue(TadasanaAlgorithm().analyze(joints: joints).isCorrect)
+    }
+
+    func testUtkatasanaWorksFromRightSide() {
+        let joints: Joints = [
+            .rightWrist: CGPoint(x: 0.65, y: 0.15),
+            .rightShoulder: CGPoint(x: 0.55, y: 0.35),
+            .rightHip: CGPoint(x: 0.42, y: 0.60),
+            .rightKnee: CGPoint(x: 0.62, y: 0.72),
+            .rightAnkle: CGPoint(x: 0.58, y: 0.95)
+        ]
+        XCTAssertTrue(UtkatasanaAlgorithm().analyze(joints: joints).isCorrect)
+    }
+
+    func testBakasanaWorksFromRightSide() {
+        let joints: Joints = [
+            .rightWrist: CGPoint(x: 0.40, y: 0.85),
+            .rightElbow: CGPoint(x: 0.42, y: 0.68),
+            .rightKnee: CGPoint(x: 0.48, y: 0.65),
+            .rightAnkle: CGPoint(x: 0.68, y: 0.68)
+        ]
+        XCTAssertTrue(BakasanaAlgorithm().analyze(joints: joints).isCorrect)
+    }
 }

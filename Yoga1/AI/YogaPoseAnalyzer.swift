@@ -91,17 +91,27 @@ struct DownwardDogAlgorithm: YogaPoseAlgorithm {
     
     init() {}
     
+    private struct Side {
+        let wrist: CGPoint
+        let shoulder: CGPoint
+        let hip: CGPoint
+        let ankle: CGPoint
+    }
+    
     func analyze(joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> (isCorrect: Bool, feedback: String) {
-        guard let leftWrist = joints[.leftWrist],
-              let leftShoulder = joints[.leftShoulder],
-              let leftHip = joints[.leftHip],
-              let leftAnkle = joints[.leftAnkle] else {
+        let resolved: Side? = resolveSide { names in
+            guard let wr = joints[names.wrist], let sh = joints[names.shoulder],
+                  let hp = joints[names.hip], let an = joints[names.ankle] else { return nil }
+            return Side(wrist: wr, shoulder: sh, hip: hp, ankle: an)
+        }
+
+        guard let side = resolved else {
             return (false, String(localized: "Turn sideways to the camera"))
         }
         
         // Downward dog forms a triangle (hands, hips, feet)
         // Check angle at hips (should be around 60-90 degrees)
-        let hipAngle = leftShoulder.angle(to: leftHip, p3: leftAnkle)
+        let hipAngle = side.shoulder.angle(to: side.hip, p3: side.ankle)
         
         if hipAngle > 110 {
             return (false, String(localized: "Lift your hips higher to sharpen the angle"))
@@ -112,7 +122,7 @@ struct DownwardDogAlgorithm: YogaPoseAlgorithm {
         }
         
         // Check arms straightness
-        let armAngle = leftWrist.angle(to: leftShoulder, p3: leftHip)
+        let armAngle = side.wrist.angle(to: side.shoulder, p3: side.hip)
         if armAngle < 150 {
             return (false, String(localized: "Straighten your arms and lengthen your back"))
         }
@@ -128,18 +138,29 @@ struct TadasanaAlgorithm: YogaPoseAlgorithm {
     
     init() {}
     
+    private struct Side {
+        let ankle: CGPoint
+        let knee: CGPoint
+        let hip: CGPoint
+        let shoulder: CGPoint
+    }
+    
     func analyze(joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> (isCorrect: Bool, feedback: String) {
+        let legAndTorso: Side? = resolveSide { names in
+            guard let an = joints[names.ankle], let kn = joints[names.knee],
+                  let hp = joints[names.hip], let sh = joints[names.shoulder] else { return nil }
+            return Side(ankle: an, knee: kn, hip: hp, shoulder: sh)
+        }
+
         guard let leftAnkle = joints[.leftAnkle],
               let rightAnkle = joints[.rightAnkle],
-              let leftKnee = joints[.leftKnee],
-              let leftHip = joints[.leftHip],
-              let leftShoulder = joints[.leftShoulder] else {
+              let s = legAndTorso else {
             return (false, String(localized: "Step fully into the frame"))
         }
         
         // Tadasana: Standing perfectly straight.
         // Check if knees are straight
-        let kneeAngle = leftHip.angle(to: leftKnee, p3: leftAnkle)
+        let kneeAngle = s.hip.angle(to: s.knee, p3: s.ankle)
         if kneeAngle < 165 {
             return (false, String(localized: "Straighten your knees"))
         }
@@ -151,7 +172,7 @@ struct TadasanaAlgorithm: YogaPoseAlgorithm {
         }
         
         // Check if shoulders are above hips (standing straight)
-        let spineAngle = leftKnee.angle(to: leftHip, p3: leftShoulder)
+        let spineAngle = s.knee.angle(to: s.hip, p3: s.shoulder)
         if spineAngle < 165 {
             return (false, String(localized: "Straighten your back and open your shoulders"))
         }
@@ -167,17 +188,27 @@ struct UtkatasanaAlgorithm: YogaPoseAlgorithm {
     
     init() {}
     
+    private struct Side {
+        let ankle: CGPoint
+        let knee: CGPoint
+        let hip: CGPoint
+        let shoulder: CGPoint
+        let wrist: CGPoint
+    }
+    
     func analyze(joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> (isCorrect: Bool, feedback: String) {
-        guard let leftAnkle = joints[.leftAnkle],
-              let leftKnee = joints[.leftKnee],
-              let leftHip = joints[.leftHip],
-              let leftShoulder = joints[.leftShoulder],
-              let leftWrist = joints[.leftWrist] else {
+        let resolved: Side? = resolveSide { names in
+            guard let an = joints[names.ankle], let kn = joints[names.knee],
+                  let hp = joints[names.hip], let sh = joints[names.shoulder], let wr = joints[names.wrist] else { return nil }
+            return Side(ankle: an, knee: kn, hip: hp, shoulder: sh, wrist: wr)
+        }
+
+        guard let s = resolved else {
             return (false, String(localized: "Turn sideways to the camera"))
         }
         
         // Chair pose: Knees bent, hips low, arms raised.
-        let kneeAngle = leftHip.angle(to: leftKnee, p3: leftAnkle)
+        let kneeAngle = s.hip.angle(to: s.knee, p3: s.ankle)
         if kneeAngle > 140 {
             return (false, String(localized: "Sit lower, bend your knees"))
         }
@@ -185,13 +216,13 @@ struct UtkatasanaAlgorithm: YogaPoseAlgorithm {
             return (false, String(localized: "Don't squat so deep"))
         }
         
-        let hipAngle = leftKnee.angle(to: leftHip, p3: leftShoulder)
+        let hipAngle = s.knee.angle(to: s.hip, p3: s.shoulder)
         if hipAngle < 90 {
             return (false, String(localized: "Lift your chest, don't lean too far forward"))
         }
         
         // Arms should be raised (wrist higher than shoulder) -> y is 0 at top, 1 at bottom
-        if leftWrist.y > leftShoulder.y {
+        if s.wrist.y > s.shoulder.y {
             return (false, String(localized: "Raise your arms overhead"))
         }
         
@@ -262,23 +293,33 @@ struct BakasanaAlgorithm: YogaPoseAlgorithm {
     
     init() {}
     
+    private struct Side {
+        let wrist: CGPoint
+        let elbow: CGPoint
+        let knee: CGPoint
+        let ankle: CGPoint
+    }
+    
     func analyze(joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> (isCorrect: Bool, feedback: String) {
-        guard let leftWrist = joints[.leftWrist],
-              let leftElbow = joints[.leftElbow],
-              let leftKnee = joints[.leftKnee],
-              let leftAnkle = joints[.leftAnkle] else {
+        let resolved: Side? = resolveSide { names in
+            guard let wr = joints[names.wrist], let el = joints[names.elbow],
+                  let kn = joints[names.knee], let an = joints[names.ankle] else { return nil }
+            return Side(wrist: wr, elbow: el, knee: kn, ankle: an)
+        }
+
+        guard let s = resolved else {
             return (false, String(localized: "The camera must see your full body from the side"))
         }
         
         // Crow pose: Weight on hands, knees on elbows, feet off the ground.
         // Wrists are at the bottom (y close to 1)
         // Ankles must be higher than wrists (lower Y value)
-        if leftAnkle.y > leftWrist.y - 0.05 {
+        if s.ankle.y > s.wrist.y - 0.05 {
             return (false, String(localized: "Lift your feet off the floor"))
         }
         
         // Knees must be close to elbows
-        let kneeElbowDist = hypot(leftKnee.x - leftElbow.x, leftKnee.y - leftElbow.y)
+        let kneeElbowDist = hypot(s.knee.x - s.elbow.x, s.knee.y - s.elbow.y)
         if kneeElbowDist > 0.2 {
             return (false, String(localized: "Draw your knees higher toward your armpits"))
         }
@@ -332,18 +373,35 @@ struct SidePoints {
 
 /// Returns the most complete body side (left preferred, right as fallback).
 func bestSide(_ joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> SidePoints? {
-    func side(_ s: VNHumanBodyPoseObservation.JointName,
-              _ e: VNHumanBodyPoseObservation.JointName,
-              _ w: VNHumanBodyPoseObservation.JointName,
-              _ h: VNHumanBodyPoseObservation.JointName,
-              _ k: VNHumanBodyPoseObservation.JointName,
-              _ a: VNHumanBodyPoseObservation.JointName) -> SidePoints? {
-        guard let sh = joints[s], let el = joints[e], let wr = joints[w],
-              let hp = joints[h], let kn = joints[k], let an = joints[a] else { return nil }
+    resolveSide { names in
+        guard let sh = joints[names.shoulder], let el = joints[names.elbow], let wr = joints[names.wrist],
+              let hp = joints[names.hip], let kn = joints[names.knee], let an = joints[names.ankle] else { return nil }
         return SidePoints(shoulder: sh, elbow: el, wrist: wr, hip: hp, knee: kn, ankle: an)
     }
-    return side(.leftShoulder, .leftElbow, .leftWrist, .leftHip, .leftKnee, .leftAnkle)
-        ?? side(.rightShoulder, .rightElbow, .rightWrist, .rightHip, .rightKnee, .rightAnkle)
+}
+
+/// Side-specific Vision joint names for partial bilateral resolution.
+struct SideJointNames {
+    let shoulder: VNHumanBodyPoseObservation.JointName
+    let elbow: VNHumanBodyPoseObservation.JointName
+    let wrist: VNHumanBodyPoseObservation.JointName
+    let hip: VNHumanBodyPoseObservation.JointName
+    let knee: VNHumanBodyPoseObservation.JointName
+    let ankle: VNHumanBodyPoseObservation.JointName
+
+    static let left = SideJointNames(
+        shoulder: .leftShoulder, elbow: .leftElbow, wrist: .leftWrist,
+        hip: .leftHip, knee: .leftKnee, ankle: .leftAnkle
+    )
+    static let right = SideJointNames(
+        shoulder: .rightShoulder, elbow: .rightElbow, wrist: .rightWrist,
+        hip: .rightHip, knee: .rightKnee, ankle: .rightAnkle
+    )
+}
+
+/// Resolves a pose-specific subset of side joints, preferring the left side with right-side fallback.
+func resolveSide<T>(_ extract: (SideJointNames) -> T?) -> T? {
+    extract(.left) ?? extract(.right)
 }
 
 // MARK: - Plank (Phalakasana)
