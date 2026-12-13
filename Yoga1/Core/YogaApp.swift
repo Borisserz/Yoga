@@ -21,6 +21,7 @@ struct YogaApp: App {
     @State private var app: AppState
     @State private var authManager: AuthManager
     @State private var versionManager = VersionManager.shared
+    @State private var themeManager = ThemeManager.shared
     @Environment(\.scenePhase) private var scenePhase
 
     private let modelContainer: ModelContainer
@@ -53,6 +54,7 @@ struct YogaApp: App {
                         app: app,
                         authManager: authManager,
                         versionManager: versionManager,
+                        themeManager: themeManager,
                         scenePhase: scenePhase
                     )
                 }
@@ -70,6 +72,7 @@ private struct RootContainerView: View {
     let app: AppState
     let authManager: AuthManager
     let versionManager: VersionManager
+    let themeManager: ThemeManager
     let scenePhase: ScenePhase
 
     var body: some View {
@@ -77,7 +80,8 @@ private struct RootContainerView: View {
         ContentView()
             .environment(app)
             .environment(authManager)
-            .preferredColorScheme(.dark)
+            .environment(themeManager)
+            .preferredColorScheme(themeManager.preferredColorScheme)
             .alert(L("update.soft.title"), isPresented: Binding(
                 get: {
                     versionManager.updateRequirement == .softUpdate
