@@ -176,7 +176,7 @@ struct MoreTabView: View {
             ) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(resetOutcomeMessage)
+                Text(resetOutcome.localizedMessage)
             }
             .onAppear {
                 animateBackground = true
@@ -199,16 +199,6 @@ struct MoreTabView: View {
         }
         .sheet(isPresented: $showMinutesDetail) {
             MinutesStatsDetailView()
-        }
-    }
-    private var resetOutcomeMessage: String {
-        switch resetOutcome {
-        case .deleted:
-            return String(localized: "Your Yoga leaderboard entry and Yoga cloud statistics were deleted. Local data and reminders were cleared. Data from other apps was not affected.")
-        case .failed(let message):
-            return L("Data was not deleted: %@ Check your connection and try again.", message)
-        case .unavailable:
-            return String(localized: "Local data and reminders were cleared, but Yoga cloud deletion is currently unavailable.")
         }
     }
     /// Deletes Yoga-only cloud documents before replacing this device's anonymous session.

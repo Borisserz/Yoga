@@ -27,20 +27,7 @@ struct ContentView: View {
                 app.pendingDeletionResult = nil
             }
         } message: {
-            Text(deletionMessage(for: app.pendingDeletionResult))
-        }
-    }
-
-    private func deletionMessage(for outcome: YogaCloudDeletionResult?) -> String {
-        switch outcome {
-        case .deleted:
-            return String(
-                localized: "Your Yoga leaderboard entry and Yoga cloud statistics were deleted. Local data and reminders were cleared. Data from other apps was not affected."
-            )
-        case .failed(let message):
-            return L("Data was not deleted: %@ Check your connection and try again.", message)
-        case .unavailable, nil:
-            return String(localized: "Local data and reminders were cleared, but Yoga cloud deletion is currently unavailable.")
+            Text((app.pendingDeletionResult ?? .unavailable).localizedMessage)
         }
     }
 }

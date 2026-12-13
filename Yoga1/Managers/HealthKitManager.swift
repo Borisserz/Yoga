@@ -117,7 +117,7 @@ final class HealthKitManager {
         let builder = HKWorkoutBuilder(healthStore: healthStore, configuration: config, device: .local())
         do {
             try await builder.beginCollection(at: startDate)
-            if calories > 0 {
+            if calories > 0, healthStore.authorizationStatus(for: activeEnergyType) == .sharingAuthorized {
                 let energy = HKQuantity(unit: .kilocalorie(), doubleValue: calories)
                 let sample = HKCumulativeQuantitySample(
                     type: activeEnergyType,

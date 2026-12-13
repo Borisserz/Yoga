@@ -93,7 +93,7 @@ struct OnboardingFlowView: View {
                             if step == 7 {
                                 // Save profile details to state/app before generation
                                 let trimmed = nameInput.trimmingCharacters(in: .whitespacesAndNewlines)
-                                let finalName = trimmed.isEmpty ? L("Yogi") : nameInput
+                                let finalName = trimmed.isEmpty ? L("Yogi") : trimmed
                                 app.updateProfile(name: finalName, avatarData: nil, avatarPresetIndex: selectedAvatarIndex)
                                 step += 1
                                 startPlanGeneration()

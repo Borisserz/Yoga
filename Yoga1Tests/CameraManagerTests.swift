@@ -16,6 +16,12 @@ final class CameraManagerTests: XCTestCase {
         XCTAssertTrue(counter.incrementAndCheck(stride: 2))
     }
 
+    func testFrameCounterGuardsZeroStride() {
+        let counter = FrameCounter()
+        XCTAssertTrue(counter.incrementAndCheck(stride: 0))
+        XCTAssertTrue(counter.incrementAndCheck(stride: -3))
+    }
+
     @MainActor
     func testCameraManagerStartsWithSafeDefaults() {
         let manager = CameraManager()

@@ -322,6 +322,7 @@ final class AppState {
         avatarPresetIndex = 0
         avatarStorage.delete()
         defaults.removeObject(forKey: storageKey)
+        defaults.removeObject(forKey: "hasCompletedOnboarding")
         if let modelContext {
             clearSwiftDataRecords(in: modelContext)
         }
@@ -413,9 +414,10 @@ final class AppState {
         if let diskAvatar = avatarStorage.load() {
             avatarData = diskAvatar
         } else if let legacyAvatar = snapshot.avatarData {
-            avatarStorage.save(legacyAvatar)
             avatarData = legacyAvatar
-            persist()
+            if avatarStorage.save(legacyAvatar) {
+                persist()
+            }
         }
     }
 }
@@ -430,27 +432,39 @@ extension AppState {
 
     private func syncSanctuaryXP() {
         guard let modelContext else { return }
-        let states = (try? modelContext.fetch(FetchDescriptor<SanctuaryStateModel>())) ?? []
-        let targetStage = LegacyStateMigrator.sanctuaryStage(forXP: totalXP)
-        if let state = states.first {
-            state.gardenXP = totalXP
-            state.stage = max(state.stage, targetStage)
-        } else {
-            modelContext.insert(SanctuaryStateModel(stage: targetStage, gardenXP: totalXP))
+        do {
+            let states = try modelContext.fetch(FetchDescriptor<SanctuaryStateModel>())
+            let targetStage = LegacyStateMigrator.sanctuaryStage(forXP: totalXP)
+            if let state = states.first {
+                state.gardenXP = totalXP
+                state.stage = max(state.stage, targetStage)
+            } else {
+                modelContext.insert(SanctuaryStateModel(stage: targetStage, gardenXP: totalXP))
+            }
+            saveModelContext(modelContext)
+        } catch {
+            #if DEBUG
+            print("SwiftData syncSanctuaryXP fetch failed: \(error.localizedDescription)")
+            #endif
         }
-        saveModelContext(modelContext)
     }
 
     private func clearSwiftDataRecords(in context: ModelContext) {
-        ((try? context.fetch(FetchDescriptor<SessionRecordModel>())) ?? []).forEach(context.delete)
-        ((try? context.fetch(FetchDescriptor<JournalEntryModel>())) ?? []).forEach(context.delete)
-        ((try? context.fetch(FetchDescriptor<CustomFlowModel>())) ?? []).forEach(context.delete)
-        ((try? context.fetch(FetchDescriptor<SanctuaryStateModel>())) ?? []).forEach(context.delete)
-        let days = (try? context.fetch(FetchDescriptor<CourseDay>())) ?? []
-        for day in days {
-            day.isCompleted = false
+        do {
+            try context.fetch(FetchDescriptor<SessionRecordModel>()).forEach(context.delete)
+            try context.fetch(FetchDescriptor<JournalEntryModel>()).forEach(context.delete)
+            try context.fetch(FetchDescriptor<CustomFlowModel>()).forEach(context.delete)
+            try context.fetch(FetchDescriptor<SanctuaryStateModel>()).forEach(context.delete)
+            let days = try context.fetch(FetchDescriptor<CourseDay>())
+            for day in days {
+                day.isCompleted = false
+            }
+            saveModelContext(context)
+        } catch {
+            #if DEBUG
+            print("SwiftData clearSwiftDataRecords fetch failed: \(error.localizedDescription)")
+            #endif
         }
-        saveModelContext(context)
     }
 
     private func saveModelContext(_ context: ModelContext) {

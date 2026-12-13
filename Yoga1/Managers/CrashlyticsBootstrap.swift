@@ -18,7 +18,7 @@ enum CrashlyticsBootstrap {
         #else
         crashlytics.setCrashlyticsCollectionEnabled(true)
         #endif
-        crashlytics.log("YogaEpic Crashlytics configured")
+        crashlytics.log("Yoga Coach & relax Crashlytics configured")
         #endif
     }
 }

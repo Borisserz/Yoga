@@ -95,4 +95,93 @@ final class AppStatePersistenceTests: XCTestCase {
         XCTAssertEqual(app.completedMinutes, 0)
         XCTAssertEqual(app.totalXP, 0)
     }
+
+    @MainActor
+    func testResetClearsLegacyHasCompletedOnboardingKey() {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
+        defaults.set(true, forKey: "hasCompletedOnboarding")
+        let app = AppState(defaults: defaults, avatarStorage: avatarStorage)
+        XCTAssertTrue(app.hasCompletedOnboarding)
+
+        app.reset()
+
+        let reloaded = AppState(defaults: defaults, avatarStorage: avatarStorage)
+        XCTAssertFalse(reloaded.hasCompletedOnboarding)
+        XCTAssertNil(defaults.object(forKey: "hasCompletedOnboarding"))
+    }
+
+    @MainActor
+    func testLegacyAvatarMigrationStripsAvatarDataFromUserDefaults() throws {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
+        let legacyBytes = Data([1, 2, 3, 4, 5])
+        let legacyPayload: [String: Any] = [
+            "hasCompletedOnboarding": true,
+            "earnedAchievements": [],
+            "completedMinutes": 15,
+            "streakDays": 2,
+            "moodKey": "mood.calm",
+            "journalEntries": [],
+            "sessions": [],
+            "totalXP": 150,
+            "lastSessionScore": 0,
+            "onboardingLevelKey": "onb.level.beginner",
+            "onboardingGoalKey": "onb.goal.flexibility",
+            "avatarData": legacyBytes.base64EncodedString()
+        ]
+        let encoded = try JSONSerialization.data(withJSONObject: legacyPayload)
+        defaults.set(encoded, forKey: "yoga_app_state_v2")
+
+        let app = AppState(defaults: defaults, avatarStorage: avatarStorage)
+        XCTAssertEqual(app.avatarData, legacyBytes)
+        XCTAssertEqual(avatarStorage.load(), legacyBytes)
+
+        let rawJSON = try XCTUnwrap(defaults.data(forKey: "yoga_app_state_v2"))
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: rawJSON) as? [String: Any])
+        XCTAssertNil(object["avatarData"], "Migration should strip avatarData from UserDefaults")
+    }
+
+    func testAvatarStorageSaveAndDeleteReturnBoolStatus() throws {
+        let storage = AvatarStorage(directoryURL: tempDir)
+        XCTAssertTrue(storage.delete(), "Deleting when no file exists should succeed")
+        XCTAssertTrue(storage.save(Data([1, 2, 3])))
+        XCTAssertTrue(storage.delete())
+        XCTAssertNil(storage.load())
+
+        let blockingFile = tempDir.appendingPathComponent("not-a-directory")
+        try Data([0x01]).write(to: blockingFile)
+        let failingStorage = AvatarStorage(directoryURL: blockingFile)
+        XCTAssertFalse(failingStorage.save(Data([4, 5, 6])))
+    }
+
+    @MainActor
+    func testFailedLegacyAvatarMigrationDoesNotStripUserDefaultsAvatarData() throws {
+        let blockingFile = tempDir.appendingPathComponent("not-a-directory")
+        try Data([0x01]).write(to: blockingFile)
+        let failingStorage = AvatarStorage(directoryURL: blockingFile)
+
+        let legacyBytes = Data([7, 8, 9])
+        let legacyPayload: [String: Any] = [
+            "hasCompletedOnboarding": true,
+            "earnedAchievements": [],
+            "completedMinutes": 10,
+            "streakDays": 1,
+            "moodKey": "mood.calm",
+            "journalEntries": [],
+            "sessions": [],
+            "totalXP": 100,
+            "lastSessionScore": 0,
+            "onboardingLevelKey": "onb.level.beginner",
+            "onboardingGoalKey": "onb.goal.flexibility",
+            "avatarData": legacyBytes.base64EncodedString()
+        ]
+        let encoded = try JSONSerialization.data(withJSONObject: legacyPayload)
+        defaults.set(encoded, forKey: "yoga_app_state_v2")
+
+        let app = AppState(defaults: defaults, avatarStorage: failingStorage)
+        XCTAssertEqual(app.avatarData, legacyBytes)
+
+        let rawJSON = try XCTUnwrap(defaults.data(forKey: "yoga_app_state_v2"))
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: rawJSON) as? [String: Any])
+        XCTAssertNotNil(object["avatarData"], "Failed disk migration must keep UserDefaults backup intact")
+    }
 }

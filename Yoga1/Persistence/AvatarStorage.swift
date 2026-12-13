@@ -24,14 +24,22 @@ nonisolated struct AvatarStorage: Sendable {
         resolvedDirectoryURL()?.appendingPathComponent(fileName)
     }
 
-    func save(_ data: Data?) {
-        guard let dir = resolvedDirectoryURL(), let url = fileURL() else { return }
+    @discardableResult
+    func save(_ data: Data?) -> Bool {
+        guard let dir = resolvedDirectoryURL(), let url = fileURL() else { return false }
         guard let data else {
-            delete()
-            return
+            return delete()
         }
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try? data.write(to: url, options: [.atomic])
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try data.write(to: url, options: [.atomic])
+            return true
+        } catch {
+            #if DEBUG
+            print("AvatarStorage save failed: \(error.localizedDescription)")
+            #endif
+            return false
+        }
     }
 
     func load() -> Data? {
@@ -39,8 +47,22 @@ nonisolated struct AvatarStorage: Sendable {
         return try? Data(contentsOf: url)
     }
 
-    func delete() {
-        guard let url = fileURL() else { return }
-        try? FileManager.default.removeItem(at: url)
+    @discardableResult
+    func delete() -> Bool {
+        guard let url = fileURL() else { return false }
+        guard FileManager.default.fileExists(atPath: url.path) else { return true }
+        do {
+            try FileManager.default.removeItem(at: url)
+            return true
+        } catch {
+            let nsError = error as NSError
+            if nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileNoSuchFileError {
+                return true
+            }
+            #if DEBUG
+            print("AvatarStorage delete failed: \(error.localizedDescription)")
+            #endif
+            return false
+        }
     }
 }
