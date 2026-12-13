@@ -244,9 +244,6 @@ final class AppState {
             streakDays = 1
         }
         lastSessionDate = today
-
-        if streakDays >= 7 { unlockAchievement("achievement.streak_7") }
-        if streakDays >= 30 { unlockAchievement("achievement.streak_30") }
     }
     
     func updateProfile(name: String, avatarData: Data?, avatarPresetIndex: Int) {

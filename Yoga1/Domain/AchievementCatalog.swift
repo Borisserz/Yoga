@@ -185,57 +185,57 @@ struct AchievementDefinition: Identifiable, Hashable, Sendable {
         )
     ]
 
+    private static let studioPoseKeys = Set(YogaLibrary.poses.map(\.key))
+
+    @MainActor
+    private static func practicedStudioPoseCount(for app: AppState) -> Int {
+        Set(app.sessions.compactMap(\.poseKey)).intersection(studioPoseKeys).count
+    }
+
+    @MainActor
+    private static func milestoneStatus(for id: String, app: AppState) -> (progress: Double, isMet: Bool) {
+        let uniquePoses = practicedStudioPoseCount(for: app)
+        let targets: [String: (current: Int, goal: Int)] = [
+            "achievement.first_step": (app.sessions.isEmpty ? 0 : 1, 1),
+            "achievement.streak_7": (app.streakDays, 7),
+            "achievement.streak_14": (app.streakDays, 14),
+            "achievement.streak_30": (app.streakDays, 30),
+            "achievement.minutes_60": (app.completedMinutes, 60),
+            "achievement.minutes_300": (app.completedMinutes, 300),
+            "achievement.minutes_1000": (app.completedMinutes, 1000),
+            "achievement.mastery_5": (uniquePoses, 5),
+            "achievement.mastery_10": (uniquePoses, 10),
+            "achievement.mastery_all": (uniquePoses, max(1, studioPoseKeys.count)),
+            "achievement.ai_precision_90": (app.lastSessionScore, 90),
+            "achievement.sanctuary_grove": (app.totalXP, SanctuaryStage.bambooGrove.minimumXP),
+            "achievement.sanctuary_eternal": (app.totalXP, SanctuaryStage.eternalSanctuary.minimumXP),
+            "achievement.journal_entry": (app.journalEntries.isEmpty ? 0 : 1, 1)
+        ]
+        guard let target = targets[id] else { return (0, false) }
+        let ratio = min(1.0, max(0.0, Double(target.current) / Double(max(1, target.goal))))
+        return (ratio, target.current >= target.goal)
+    }
+
     @MainActor
     func progress(for app: AppState) -> Double {
         if app.earnedAchievements.contains(id) { return 1.0 }
-        let uniquePoses = Set(app.sessions.compactMap(\.poseKey)).count
-        let totalPoses = max(1, YogaLibrary.poses.count)
-        let ratios: [String: Double] = [
-            "achievement.first_step": app.sessions.isEmpty ? 0 : 1,
-            "achievement.streak_7": Double(app.streakDays) / 7.0,
-            "achievement.streak_14": Double(app.streakDays) / 14.0,
-            "achievement.streak_30": Double(app.streakDays) / 30.0,
-            "achievement.minutes_60": Double(app.completedMinutes) / 60.0,
-            "achievement.minutes_300": Double(app.completedMinutes) / 300.0,
-            "achievement.minutes_1000": Double(app.completedMinutes) / 1000.0,
-            "achievement.mastery_5": Double(uniquePoses) / 5.0,
-            "achievement.mastery_10": Double(uniquePoses) / 10.0,
-            "achievement.mastery_all": Double(uniquePoses) / Double(totalPoses),
-            "achievement.ai_precision_90": Double(app.lastSessionScore) / 90.0,
-            "achievement.sanctuary_grove": Double(app.totalXP) / Double(SanctuaryStage.bambooGrove.minimumXP),
-            "achievement.sanctuary_eternal": Double(app.totalXP) / Double(SanctuaryStage.eternalSanctuary.minimumXP),
-            "achievement.journal_entry": app.journalEntries.isEmpty ? 0 : 1
-        ]
-        return min(1, ratios[id] ?? 0)
+        return Self.milestoneStatus(for: id, app: app).progress
     }
 
     @MainActor
     static func newlyUnlockedKeys(for app: AppState, at date: Date = Date()) -> [String] {
-        let uniquePoses = Set(app.sessions.compactMap(\.poseKey)).count
-        let stage = SanctuaryStage.stage(forXP: app.totalXP)
         let hour = Calendar.current.component(.hour, from: date)
-
-        let rules: [(String, Bool)] = [
-            ("achievement.first_step", !app.sessions.isEmpty),
-            ("achievement.mastery_5", uniquePoses >= 5),
-            ("achievement.mastery_10", uniquePoses >= 10),
-            ("achievement.mastery_all", uniquePoses >= YogaLibrary.poses.count),
-            ("achievement.minutes_60", app.completedMinutes >= 60),
-            ("achievement.minutes_300", app.completedMinutes >= 300),
-            ("achievement.minutes_1000", app.completedMinutes >= 1000),
-            ("achievement.streak_7", app.streakDays >= 7),
-            ("achievement.streak_14", app.streakDays >= 14),
-            ("achievement.streak_30", app.streakDays >= 30),
-            ("achievement.ai_precision_90", app.lastSessionScore >= 90),
-            ("achievement.journal_entry", !app.journalEntries.isEmpty),
-            ("achievement.sanctuary_grove", stage.rawValue >= SanctuaryStage.bambooGrove.rawValue),
-            ("achievement.sanctuary_eternal", stage == .eternalSanctuary),
-            ("achievement.early_yogi", !app.sessions.isEmpty && hour < 9),
-            ("achievement.night_owl", !app.sessions.isEmpty && hour >= 21)
-        ]
-
-        return rules.compactMap { key, unlocked in
-            unlocked && !app.earnedAchievements.contains(key) ? key : nil
+        return allAchievements.compactMap { definition in
+            let id = definition.id
+            guard !app.earnedAchievements.contains(id) else { return nil }
+            switch id {
+            case "achievement.early_yogi":
+                return (!app.sessions.isEmpty && hour < 9) ? id : nil
+            case "achievement.night_owl":
+                return (!app.sessions.isEmpty && hour >= 21) ? id : nil
+            default:
+                return milestoneStatus(for: id, app: app).isMet ? id : nil
+            }
         }
     }
 }
