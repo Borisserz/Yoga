@@ -61,13 +61,6 @@ enum LegacyStateMigrator {
     }
 
     static func sanctuaryStage(forXP xp: Int) -> Int {
-        switch xp {
-        case 2000...: return 6
-        case 1200...: return 5
-        case 700...: return 4
-        case 350...: return 3
-        case 100...: return 2
-        default: return 1
-        }
+        SanctuaryStage.stage(forXP: xp).rawValue
     }
 }

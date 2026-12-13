@@ -205,19 +205,8 @@ final class AppState {
         updateStreak()
         pulseAnimation.toggle()
 
-        // First real practice — not onboarding alone.
-        unlockAchievement("achievement.first_step")
-
-        // 1. Mastery of 5 poses:
-        let uniquePoses = Set(sessions.compactMap { $0.poseKey })
-        if uniquePoses.count >= 5 {
-            unlockAchievement("achievement.mastery_5")
-        }
-
-        // 2. Early morning yogi:
-        let hour = Calendar.current.component(.hour, from: Date())
-        if hour < 9 {
-            unlockAchievement("achievement.early_yogi")
+        for key in AchievementDefinition.newlyUnlockedKeys(for: self) {
+            unlockAchievement(key)
         }
 
         AnalyticsManager.shared.log(event: "session_complete",

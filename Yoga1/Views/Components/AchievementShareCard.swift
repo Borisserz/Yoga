@@ -132,8 +132,15 @@ struct AchievementCard: View {
         .padding(24)
         .frame(width: 340, height: 420)
         .background(
-            LinearGradient(colors: [.purple, .blue, .mint],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(
+                colors: [
+                    SanctuaryPalette.night.surface,
+                    SanctuaryPalette.night.primaryAccent.opacity(0.85),
+                    SanctuaryPalette.night.secondaryAccent.opacity(0.75)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
         )
         .clipShape(RoundedRectangle(cornerRadius: 28))
     }
@@ -156,79 +163,4 @@ private struct CardStat: View {
         .padding(.vertical, 10)
         .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
     }
-}
-
-struct AchievementDefinition: Identifiable, Hashable, Sendable {
-    let id: String
-    let icon: String
-    let gradient: [Color]
-    /// English fallback when String Catalog is missing `id.desc`.
-    let fallbackDescription: String
-
-    var title: String { L(id) }
-
-    var description: String {
-        let key = id + ".desc"
-        let resolved = L(key)
-        return resolved == key ? fallbackDescription : resolved
-    }
-
-    static func resolvedTitle(forKey key: String) -> String {
-        allAchievements.first(where: { $0.id == key })?.title ?? L(key)
-    }
-
-    static func resolvedDesc(forKey key: String) -> String {
-        allAchievements.first(where: { $0.id == key })?.description ?? L(key + ".desc")
-    }
-
-    static let allAchievements: [AchievementDefinition] = [
-        AchievementDefinition(
-            id: "achievement.first_step",
-            icon: "figure.yoga",
-            gradient: [.indigo, .cyan],
-            fallbackDescription: "Complete your first practice session."
-        ),
-        AchievementDefinition(
-            id: "achievement.streak_7",
-            icon: "flame.fill",
-            gradient: [.orange, .pink],
-            fallbackDescription: "Practice on 7 days in a row."
-        ),
-        AchievementDefinition(
-            id: "achievement.streak_30",
-            icon: "bolt.fill",
-            gradient: [.purple, .indigo],
-            fallbackDescription: "Keep a 30-day practice streak."
-        ),
-        AchievementDefinition(
-            id: "achievement.zen",
-            icon: "heart.fill",
-            gradient: [.mint, .green],
-            fallbackDescription: "Finish a meditation session."
-        ),
-        AchievementDefinition(
-            id: "achievement.mastery_5",
-            icon: "checkmark.seal.fill",
-            gradient: [.teal, .blue],
-            fallbackDescription: "Practice 5 different poses."
-        ),
-        AchievementDefinition(
-            id: "achievement.breath_guru",
-            icon: "wind",
-            gradient: [.cyan, .blue],
-            fallbackDescription: "Complete a full breathing coach pattern."
-        ),
-        AchievementDefinition(
-            id: "achievement.early_yogi",
-            icon: "sunrise.fill",
-            gradient: [.orange, .yellow],
-            fallbackDescription: "Practice before 9 AM."
-        ),
-        AchievementDefinition(
-            id: "achievement.journal_entry",
-            icon: "doc.plaintext.fill",
-            gradient: [.pink, .purple],
-            fallbackDescription: "Write your first journal entry."
-        ),
-    ]
 }
