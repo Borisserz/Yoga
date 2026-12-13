@@ -239,7 +239,19 @@ struct LeaderboardView: View {
                         } else {
                             ZStack {
                                 Circle()
-                                    .fill(isUnlocked ? LinearGradient(colors: def.gradient.map { $0.opacity(0.2) }, startPoint: .top, endPoint: .bottom) : LinearGradient(colors: [Color.white.opacity(0.04)], startPoint: .top, endPoint: .bottom))
+                                    .fill(
+                                        isUnlocked
+                                            ? LinearGradient(
+                                                colors: def.gradient.map { $0.opacity(0.2) },
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            )
+                                            : LinearGradient(
+                                                colors: [Color.white.opacity(0.04)],
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            )
+                                    )
                                     .frame(width: 36, height: 36)
                                 
                                 Image(systemName: def.icon)
