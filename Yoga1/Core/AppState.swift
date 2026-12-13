@@ -40,18 +40,23 @@ final class AppState {
     var selectedTab: Int = 0
     var activePose: YogaPose?
     var pulseAnimation: Bool = false
+    var pendingDeletionResult: YogaCloudDeletionResult?
 
     /// Set by `AuthManager` once Firebase resolves the user.
     var currentUserId: String = "local_user"
     var displayName: String = "Yogi"
-    
+
     // MARK: Avatar properties
-    var avatarData: Data? = nil
+    var avatarData: Data?
     var avatarPresetIndex: Int = 0
 
     private let storageKey = "yoga_app_state_v2"
+    private let defaults: UserDefaults
+    private let avatarStorage: AvatarStorage
 
-    init() {
+    init(defaults: UserDefaults = .standard, avatarStorage: AvatarStorage = .shared) {
+        self.defaults = defaults
+        self.avatarStorage = avatarStorage
         load()
         // UI tests can force the main shell without walking the 10-step onboarding.
         let args = ProcessInfo.processInfo.arguments
@@ -60,6 +65,9 @@ final class AppState {
             hasCompletedOnboarding = true
         }
     }
+
+    // Opt out of Swift 6.2 synthesized isolated deinit, which aborts in swift_task_deinitOnExecutorImpl on iOS 26.3 Simulator.
+    nonisolated deinit {}
 
     // MARK: - Display helpers
 
@@ -238,9 +246,11 @@ final class AppState {
     }
     
     func updateProfile(name: String, avatarData: Data?, avatarPresetIndex: Int) {
-        self.displayName = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Yogi" : name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.displayName = trimmed.isEmpty ? "Yogi" : trimmed
         self.avatarData = avatarData
         self.avatarPresetIndex = avatarPresetIndex
+        avatarStorage.save(avatarData)
         persist()
     }
 
@@ -267,6 +277,7 @@ final class AppState {
         completedMinutes = 0
         streakDays = 0
         lastSessionDate = nil
+        moodKey = "mood.calm"
         journalEntries = []
         sessions = []
         totalXP = 0
@@ -279,9 +290,11 @@ final class AppState {
         preferredTimeKey = "onb.time.morning"
         sessionLengthMinutes = 10
         selectedTab = 0
+        displayName = "Yogi"
         avatarData = nil
         avatarPresetIndex = 0
-        UserDefaults.standard.removeObject(forKey: storageKey)
+        avatarStorage.delete()
+        defaults.removeObject(forKey: storageKey)
     }
 
     // MARK: - Persistence
@@ -303,6 +316,7 @@ final class AppState {
         var weeklyTargetDays: Int?
         var preferredTimeKey: String?
         var sessionLengthMinutes: Int?
+        var displayName: String?
         var avatarData: Data?
         var avatarPresetIndex: Int?
         var completedQuestKeys: [String]?
@@ -326,20 +340,22 @@ final class AppState {
             weeklyTargetDays: weeklyTargetDays,
             preferredTimeKey: preferredTimeKey,
             sessionLengthMinutes: sessionLengthMinutes,
-            avatarData: avatarData,
+            displayName: displayName,
+            avatarData: nil,
             avatarPresetIndex: avatarPresetIndex,
             completedQuestKeys: completedQuestKeys
         )
         if let data = try? JSONEncoder().encode(snapshot) {
-            UserDefaults.standard.set(data, forKey: storageKey)
+            defaults.set(data, forKey: storageKey)
         }
     }
 
     private func load() {
-        guard let data = UserDefaults.standard.data(forKey: storageKey),
+        guard let data = defaults.data(forKey: storageKey),
               let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data) else {
             // Migrate the legacy onboarding flag if present.
-            hasCompletedOnboarding = UserDefaults.standard.bool(forKey: "hasCompletedOnboarding")
+            hasCompletedOnboarding = defaults.bool(forKey: "hasCompletedOnboarding")
+            avatarData = avatarStorage.load()
             return
         }
         hasCompletedOnboarding = snapshot.hasCompletedOnboarding
@@ -358,8 +374,17 @@ final class AppState {
         weeklyTargetDays = snapshot.weeklyTargetDays ?? 3
         preferredTimeKey = snapshot.preferredTimeKey ?? "onb.time.morning"
         sessionLengthMinutes = snapshot.sessionLengthMinutes ?? 10
-        avatarData = snapshot.avatarData
+        let loadedName = snapshot.displayName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        displayName = loadedName.isEmpty ? "Yogi" : loadedName
         avatarPresetIndex = snapshot.avatarPresetIndex ?? 0
         completedQuestKeys = snapshot.completedQuestKeys ?? []
+
+        if let diskAvatar = avatarStorage.load() {
+            avatarData = diskAvatar
+        } else if let legacyAvatar = snapshot.avatarData {
+            avatarStorage.save(legacyAvatar)
+            avatarData = legacyAvatar
+            persist()
+        }
     }
 }
