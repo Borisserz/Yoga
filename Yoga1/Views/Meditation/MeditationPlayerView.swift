@@ -33,6 +33,7 @@ struct MeditationPlayerView: View {
 
     private var total: Double { meditation.guided ? meditation.scriptSeconds : Double(minutes * 60) }
     private var remaining: Double { max(0, total - elapsed) }
+    private var isAudibleSound: Bool { soundOn && !audioEngine.settings.isMuted }
 
     private func segmentIndex(at time: Double) -> Int {
         var acc = 0.0
@@ -89,7 +90,10 @@ struct MeditationPlayerView: View {
             startTimer()
         }
         .onChange(of: audioEngine.isAmbiencePlaying) { _, isPlaying in
-            soundOn = isPlaying
+            soundOn = isPlaying && !audioEngine.settings.isMuted
+        }
+        .onChange(of: audioEngine.settings.isMuted) { _, isMuted in
+            soundOn = !isMuted && audioEngine.isAmbiencePlaying
         }
         .onDisappear {
             timerTask?.cancel()
@@ -174,19 +178,22 @@ struct MeditationPlayerView: View {
                 .accessibilityLabel("Sound & Audio Mixer")
 
                 Button {
-                    if soundOn {
+                    if isAudibleSound {
                         audioEngine.pauseAmbience()
                         soundOn = false
                     } else {
+                        if audioEngine.settings.isMuted {
+                            audioEngine.settings.isMuted = false
+                        }
                         soundOn = audioEngine.playAmbience()
                         HapticsManager.shared.playLightImpact()
                     }
                 } label: {
-                    Image(systemName: soundOn ? "speaker.wave.3.fill" : "speaker.slash.fill")
+                    Image(systemName: isAudibleSound ? "speaker.wave.3.fill" : "speaker.slash.fill")
                         .font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.textPrimary)
                         .frame(width: 40, height: 40).sanctuaryGlass(cornerRadius: 20)
                 }
-                .accessibilityLabel(soundOn ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
+                .accessibilityLabel(isAudibleSound ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
             }
         }
     }
@@ -199,6 +206,7 @@ struct MeditationPlayerView: View {
                 guard !Task.isCancelled else { break }
                 guard isRunning, !finished else { continue }
                 elapsed += 0.1
+                if elapsed >= total { finish(); break }
 
                 if meditation.guided {
                     let idx = segmentIndex(at: elapsed)
@@ -218,7 +226,6 @@ struct MeditationPlayerView: View {
                         audioEngine.playSFX(.woodChime)
                     }
                 }
-                if elapsed >= total { finish(); break }
             }
         }
     }

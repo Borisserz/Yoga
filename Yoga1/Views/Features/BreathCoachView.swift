@@ -17,6 +17,8 @@ struct BreathCoachView: View {
     @State private var ambientPlaying = false
     @State private var showAudioMixer = false
 
+    private var isAudibleSound: Bool { ambientPlaying && !audioEngine.settings.isMuted }
+
     init() {}
 
     var body: some View {
@@ -55,10 +57,13 @@ struct BreathCoachView: View {
         .sheet(isPresented: $showAudioMixer) { AudioMixerSheet() }
         .onAppear {
             animateBackground = true
-            ambientPlaying = audioEngine.isAmbiencePlaying
+            ambientPlaying = audioEngine.isAmbiencePlaying && !audioEngine.settings.isMuted
         }
         .onChange(of: audioEngine.isAmbiencePlaying) { _, isPlaying in
-            ambientPlaying = isPlaying
+            ambientPlaying = isPlaying && !audioEngine.settings.isMuted
+        }
+        .onChange(of: audioEngine.settings.isMuted) { _, isMuted in
+            ambientPlaying = !isMuted && audioEngine.isAmbiencePlaying
         }
         .onDisappear {
             reset()
@@ -108,23 +113,26 @@ struct BreathCoachView: View {
             .buttonStyle(.tactile)
 
             Button {
-                if ambientPlaying {
+                if isAudibleSound {
                     audioEngine.pauseAmbience()
                     ambientPlaying = false
                 } else {
+                    if audioEngine.settings.isMuted {
+                        audioEngine.settings.isMuted = false
+                    }
                     ambientPlaying = audioEngine.playAmbience()
                     HapticsManager.shared.playLightImpact()
                 }
             } label: {
                 ZStack {
                     Circle().fill(palette.elevatedSurface).frame(width: 52, height: 52)
-                    Image(systemName: ambientPlaying ? "speaker.wave.3.fill" : "speaker.slash.fill")
+                    Image(systemName: isAudibleSound ? "speaker.wave.3.fill" : "speaker.slash.fill")
                         .font(.system(size: 16, weight: .bold)).foregroundStyle(palette.textPrimary)
                 }
                 .sanctuaryGlass(cornerRadius: 26)
             }
             .buttonStyle(.tactile)
-            .accessibilityLabel(ambientPlaying ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
+            .accessibilityLabel(isAudibleSound ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
         }
         .padding(.bottom, 16)
     }

@@ -156,16 +156,16 @@ final class YogaAudioEngine {
         isAmbiencePlaying = true
         let outgoingPlayer = graph.ambiencePlayers[outgoingIndex]
         let incomingPlayer = graph.ambiencePlayers[incomingIndex]
+        let outgoingStart = outgoingPlayer.volume
         let steps = max(1, Int((max(0.05, duration) * 30).rounded()))
         let stepNs = UInt64((max(0.05, duration) / Double(steps)) * 1_000_000_000)
-
         crossfadeTask = Task { @MainActor [weak self] in
             for step in 1...steps {
                 try? await Task.sleep(nanoseconds: stepNs)
                 guard !Task.isCancelled, self != nil else { return }
                 let angle = (Double(step) / Double(steps)) * (.pi * 0.5)
                 incomingPlayer.volume = Float(sin(angle))
-                outgoingPlayer.volume = Float(cos(angle))
+                outgoingPlayer.volume = outgoingStart * Float(cos(angle))
             }
             guard !Task.isCancelled else { return }
             incomingPlayer.volume = 1.0
@@ -219,7 +219,7 @@ final class YogaAudioEngine {
         let slider = sfx.usesBreathBus ? settings.breathCueVolume : settings.sfxVolume
         guard Self.effectiveGain(forSlider: slider) > 0, shouldTriggerSFX(sfx) else { return }
         guard let buffer = loadBuffer(named: sfx.rawValue, cacheable: true), ensureEngineStarted() else { return }
-        let jitter: Float = sfx.allowsPitchJitter ? Float.random(in: -35...35) : 0
+        let jitter: Float = sfx.allowsPitchJitter ? Float.random(in: -40...40) : 0
         playBuffer(buffer, on: sfx.usesBreathBus ? .breath : .sfx, pitchCents: jitter, ducksAmbience: sfx.ducksAmbience)
     }
 
@@ -382,6 +382,7 @@ private extension YogaAudioEngine {
             if isAmbiencePlaying { pauseAmbience() }
             graph?.engine.pause()
         } else if type == .ended {
+            guard graph != nil else { return }
             try? AVAudioSession.sharedInstance().setActive(true)
             if let engine = graph?.engine, !engine.isRunning { try? engine.start() }
             let shouldResume = optionsRaw.map { AVAudioSession.InterruptionOptions(rawValue: $0).contains(.shouldResume) } ?? false

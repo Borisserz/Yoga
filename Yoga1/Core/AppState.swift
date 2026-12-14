@@ -418,7 +418,8 @@ extension AppState {
     }
 
     private func notifySessionRewards(previousStage: SanctuaryStage) {
-        if SanctuaryStage.stage(forXP: totalXP).rawValue > previousStage.rawValue {
+        let stageEvolved = SanctuaryStage.stage(forXP: totalXP).rawValue > previousStage.rawValue
+        if stageEvolved {
             YogaAudioEngine.shared.playSFX(.stageUp)
             HapticsManager.shared.playStageEvolution()
         }
@@ -428,7 +429,9 @@ extension AppState {
         }
         if !newlyUnlocked.isEmpty {
             YogaAudioEngine.shared.playSFX(.trophyUnlock)
-            HapticsManager.shared.playSuccess()
+            if !stageEvolved {
+                HapticsManager.shared.playSuccess()
+            }
         }
     }
 
