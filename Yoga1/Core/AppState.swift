@@ -163,6 +163,7 @@ final class AppState {
         earnedAchievements.append(key)
         AnalyticsManager.shared.log(event: "achievement_unlocked", parameters: ["key": key])
         if persistAndNotify {
+            YogaAudioEngine.shared.playSFX(.trophyUnlock)
             HapticsManager.shared.playSuccess()
             persist()
         }
@@ -199,6 +200,7 @@ final class AppState {
         }
 
         // Award XP: time practiced plus an accuracy bonus from the AI coach.
+        let previousStage = SanctuaryStage.stage(forXP: totalXP)
         let accuracyBonus = Int((accuracy ?? 0) * 20)
         totalXP += awarded * 10 + accuracyBonus
         syncSanctuaryXP()
@@ -206,14 +208,7 @@ final class AppState {
 
         updateStreak()
         pulseAnimation.toggle()
-
-        let newlyUnlocked = AchievementDefinition.newlyUnlockedKeys(for: self)
-        for key in newlyUnlocked {
-            unlockAchievement(key, persistAndNotify: false)
-        }
-        if !newlyUnlocked.isEmpty {
-            HapticsManager.shared.playSuccess()
-        }
+        notifySessionRewards(previousStage: previousStage)
 
         AnalyticsManager.shared.log(event: "session_complete",
                                     parameters: ["minutes": awarded,
@@ -420,6 +415,21 @@ extension AppState {
     func attachModelContext(_ context: ModelContext, defaults: UserDefaults? = nil) {
         self.modelContext = context
         LegacyStateMigrator.migrateIfNeeded(app: self, context: context, defaults: defaults ?? self.defaults)
+    }
+
+    private func notifySessionRewards(previousStage: SanctuaryStage) {
+        if SanctuaryStage.stage(forXP: totalXP).rawValue > previousStage.rawValue {
+            YogaAudioEngine.shared.playSFX(.stageUp)
+            HapticsManager.shared.playStageEvolution()
+        }
+        let newlyUnlocked = AchievementDefinition.newlyUnlockedKeys(for: self)
+        for key in newlyUnlocked {
+            unlockAchievement(key, persistAndNotify: false)
+        }
+        if !newlyUnlocked.isEmpty {
+            YogaAudioEngine.shared.playSFX(.trophyUnlock)
+            HapticsManager.shared.playSuccess()
+        }
     }
 
     private func syncSanctuaryXP() {

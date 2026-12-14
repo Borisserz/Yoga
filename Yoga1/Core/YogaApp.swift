@@ -22,6 +22,7 @@ struct YogaApp: App {
     @State private var authManager: AuthManager
     @State private var versionManager = VersionManager.shared
     @State private var themeManager = ThemeManager.shared
+    @State private var audioEngine = YogaAudioEngine.shared
     @Environment(\.scenePhase) private var scenePhase
 
     private let modelContainer: ModelContainer
@@ -59,7 +60,11 @@ struct YogaApp: App {
                 }
             }
             .environment(themeManager)
+            .environment(audioEngine)
             .preferredColorScheme(themeManager.preferredColorScheme)
+            .onChange(of: scenePhase) { _, newPhase in
+                audioEngine.handleScenePhase(newPhase)
+            }
             .task {
                 await versionManager.checkForUpdates()
             }

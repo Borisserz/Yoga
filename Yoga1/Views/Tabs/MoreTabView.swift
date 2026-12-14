@@ -7,6 +7,7 @@ struct MoreTabView: View {
     @Environment(AppState.self) private var app
     @Environment(AuthManager.self) private var authManager
     @Environment(ThemeManager.self) private var themeManager
+    @Environment(YogaAudioEngine.self) private var audioEngine
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -18,6 +19,7 @@ struct MoreTabView: View {
     @State private var showStreakDetail = false
     @State private var showAIDetail = false
     @State private var showMinutesDetail = false
+    @State private var showAudioMixer = false
     @State private var showResetConfirmation = false
     @State private var showResetSuccess = false
     @State private var resetOutcome: YogaCloudDeletionResult = .unavailable
@@ -53,6 +55,7 @@ struct MoreTabView: View {
         .sheet(isPresented: $showStreakDetail) { StreakDetailView() }
         .sheet(isPresented: $showAIDetail) { AIDetailView() }
         .sheet(isPresented: $showMinutesDetail) { MinutesStatsDetailView() }
+        .sheet(isPresented: $showAudioMixer) { AudioMixerSheet() }
     }
     private func profileContent(palette: SanctuaryPalette) -> some View {
         ZStack {
@@ -61,6 +64,7 @@ struct MoreTabView: View {
                 VStack(spacing: 20) {
                     ProfileIdentityCard(app: app, pulseAvatar: pulseAvatar, palette: palette) { showEditProfile = true }
                     ProfileAppearanceCard(palette: palette)
+                    audioMixerRow(palette: palette)
                     ProfileSanctuaryVaultCard(totalXP: app.totalXP, earnedCount: app.earnedAchievements.count, palette: palette)
                     ProfileWeeklyStreakCard(app: app, palette: palette) { showStreakDetail = true }
                     ProfileStatsGridView(
@@ -77,28 +81,33 @@ struct MoreTabView: View {
                     ProfileSettingsLegalSection(supportURL: Self.supportURL, privacyPolicyURL: Self.privacyPolicyURL, palette: palette)
                     deleteDataButton(palette: palette)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, 16).padding(.vertical, 12)
             }
         }
     }
 
+    private func audioMixerRow(palette: SanctuaryPalette) -> some View {
+        let status = audioEngine.settings.isMuted ? L("Muted") : L(audioEngine.settings.selectedSoundscape.titleKey)
+        return Button { HapticsManager.shared.playLightImpact(); showAudioMixer = true } label: {
+            HStack(spacing: 14) {
+                Circle().fill(palette.primaryAccent.opacity(0.14)).frame(width: 34, height: 34)
+                    .overlay(Image(systemName: "slider.horizontal.3").font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.primaryAccent))
+                Text("Sound & Audio Mixer").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
+                Spacer()
+                Text(status).font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textSecondary).lineLimit(1)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(palette.textSecondary)
+            }
+            .padding(16).contentShape(Rectangle()).sanctuaryGlass(cornerRadius: 24)
+        }.buttonStyle(.tactile)
+    }
+
     private func deleteDataButton(palette: SanctuaryPalette) -> some View {
-        Button(role: .destructive) {
-            HapticsManager.shared.playWarning()
-            showResetConfirmation = true
-        } label: {
-            Text("Delete my Yoga data")
-                .font(SanctuaryFont.roundedTitle(15))
-                .foregroundStyle(.red)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
+        Button(role: .destructive) { HapticsManager.shared.playWarning(); showResetConfirmation = true } label: {
+            Text("Delete my Yoga data").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(.red)
+                .frame(maxWidth: .infinity).padding(.vertical, 16)
                 .background(Color.red.opacity(palette.isDark ? 0.14 : 0.10), in: Capsule())
                 .overlay(Capsule().strokeBorder(Color.red.opacity(0.28), lineWidth: 1.2))
-        }
-        .buttonStyle(.tactile)
-        .disabled(isResetting)
-        .padding(.top, 6)
+        }.buttonStyle(.tactile).disabled(isResetting).padding(.top, 6)
     }
 
     private func deleteYogaData() async {
@@ -242,21 +251,27 @@ private struct ProfileSettingsLegalSection: View {
         VStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
                 NavigationLink { NotificationSettingsView() } label: {
-                    SettingsRow(icon: "bell.fill", color: palette.primaryAccent, title: "Notifications", palette: palette)
+                    ProfileLinkRow(icon: "bell.fill", color: palette.primaryAccent, trailingIcon: "chevron.right", title: "Notifications", palette: palette)
                 }
                 .buttonStyle(.plain)
                 Divider().overlay(palette.border)
                 NavigationLink { HealthSettingsView() } label: {
-                    SettingsRow(icon: "heart.text.square.fill", color: .pink, title: "Apple Health", palette: palette)
+                    ProfileLinkRow(icon: "heart.text.square.fill", color: .pink, trailingIcon: "chevron.right", title: "Apple Health", palette: palette)
                 }
                 .buttonStyle(.plain)
             }
             .sanctuaryGlass(cornerRadius: 24)
 
             VStack(alignment: .leading, spacing: 0) {
-                Link(destination: supportURL) { InfoRow(icon: "questionmark.circle.fill", title: "Support", palette: palette) }
+                Link(destination: supportURL) {
+                    ProfileLinkRow(icon: "questionmark.circle.fill", color: palette.textSecondary,
+                                   trailingIcon: "arrow.up.right.square.fill", title: "Support", palette: palette)
+                }
                 Divider().overlay(palette.border)
-                Link(destination: privacyPolicyURL) { InfoRow(icon: "lock.fill", title: "Privacy Policy", palette: palette) }
+                Link(destination: privacyPolicyURL) {
+                    ProfileLinkRow(icon: "lock.fill", color: palette.textSecondary,
+                                   trailingIcon: "arrow.up.right.square.fill", title: "Privacy Policy", palette: palette)
+                }
             }
             .sanctuaryGlass(cornerRadius: 24)
         }
@@ -275,14 +290,8 @@ private struct ProfileIdentityCard: View {
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
                     .frame(width: 72, height: 72).scaleEffect(pulseAvatar ? 1.06 : 0.98)
                 Circle()
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [palette.primaryAccent, palette.secondaryAccent],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 2
-                    )
+                    .strokeBorder(LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2)
                     .frame(width: 72, height: 72)
                 avatarView
             }.shadow(color: palette.primaryAccent.opacity(0.28), radius: 10)
@@ -319,10 +328,7 @@ private struct ProfileIdentityCard: View {
 }
 
 private struct ProfileWeeklyStreakCard: View {
-    let app: AppState
-    let palette: SanctuaryPalette
-    let onTap: () -> Void
-
+    let app: AppState; let palette: SanctuaryPalette; let onTap: () -> Void
     var body: some View {
         Button { HapticsManager.shared.playLightImpact(); onTap() } label: {
             VStack(spacing: 16) {
@@ -355,46 +361,27 @@ private struct ProfileWeeklyStreakCard: View {
                                     .overlay(Circle().strokeBorder(day.minutes > 0 ? palette.primaryAccent.opacity(0.5) : palette.border, lineWidth: 1))
                                 if day.minutes > 0 {
                                     Image(systemName: "checkmark").font(.system(size: 10, weight: .black)).foregroundStyle(palette.primaryAccent)
-                                } else {
-                                    Circle().fill(palette.border).frame(width: 4, height: 4)
-                                }
+                                } else { Circle().fill(palette.border).frame(width: 4, height: 4) }
                             }
                         }.frame(maxWidth: .infinity)
                     }
                 }.padding(.top, 4)
-            }
-            .padding(20).sanctuaryGlass(cornerRadius: 26).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+            }.padding(20).sanctuaryGlass(cornerRadius: 26).contentShape(Rectangle())
+        }.buttonStyle(.plain)
     }
 }
 
-private struct SettingsRow: View {
-    let icon: String; let color: Color; let title: String; let palette: SanctuaryPalette
+private struct ProfileLinkRow: View {
+    let icon: String; let color: Color; let trailingIcon: String; let title: String; let palette: SanctuaryPalette
     var body: some View {
         HStack(spacing: 16) {
             ZStack {
-                Circle().fill(color.opacity(0.14)).frame(width: 32, height: 32)
+                Circle().fill(color == palette.textSecondary ? palette.elevatedSurface : color.opacity(0.14)).frame(width: 32, height: 32)
                 Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(color)
             }
             Text(LocalizedStringKey(title)).font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
             Spacer()
-            Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(palette.textSecondary)
-        }.padding(16).contentShape(Rectangle())
-    }
-}
-
-private struct InfoRow: View {
-    let icon: String; let title: String; let palette: SanctuaryPalette
-    var body: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                Circle().fill(palette.elevatedSurface).frame(width: 32, height: 32)
-                Image(systemName: icon).font(.system(size: 14)).foregroundStyle(palette.textSecondary)
-            }
-            Text(LocalizedStringKey(title)).font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
-            Spacer()
-            Image(systemName: "arrow.up.right.square.fill").font(.system(size: 12)).foregroundStyle(palette.textSecondary)
+            Image(systemName: trailingIcon).font(.system(size: 11, weight: .bold)).foregroundStyle(palette.textSecondary)
         }.padding(16).contentShape(Rectangle())
     }
 }

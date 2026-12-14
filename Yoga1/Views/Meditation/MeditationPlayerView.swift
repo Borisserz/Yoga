@@ -7,6 +7,7 @@ struct MeditationPlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var app
     @Environment(ThemeManager.self) private var themeManager
+    @Environment(YogaAudioEngine.self) private var audioEngine
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -23,7 +24,7 @@ struct MeditationPlayerView: View {
     @State private var lastBellMinute = 0
     @State private var timerTask: Task<Void, Never>?
     @State private var showLeaveConfirm = false
-    @State private var showAmbientUnavailable = false
+    @State private var showAudioMixer = false
 
     init(meditation: Meditation, minutes: Int) {
         self.meditation = meditation
@@ -75,24 +76,35 @@ struct MeditationPlayerView: View {
         }
         .onAppear {
             if !reduceMotion { pulse = true }
+            if !audioEngine.settings.isMuted {
+                soundOn = audioEngine.playAmbience()
+            }
+            audioEngine.playSFX(.bowlStart)
+            if meditation.guided {
+                VoiceCoach.shared.speak(
+                    cue: .meditationIntro(meditation.key),
+                    fallbackText: L("med.\(meditation.key).s1")
+                )
+            }
             startTimer()
+        }
+        .onChange(of: audioEngine.isAmbiencePlaying) { _, isPlaying in
+            soundOn = isPlaying
         }
         .onDisappear {
             timerTask?.cancel()
             timerTask = nil
-            AudioManager.shared.stop()
+            audioEngine.stopAmbience()
+            VoiceCoach.shared.stopSpeech()
             soundOn = false
         }
-        .alert(L("ambient.unavailable.title"), isPresented: $showAmbientUnavailable) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(L("ambient.unavailable.meditation"))
-        }
+        .sheet(isPresented: $showAudioMixer) { AudioMixerSheet() }
         .confirmationDialog("Leave Session?", isPresented: $showLeaveConfirm, titleVisibility: .visible) {
             Button("Discard", role: .destructive) {
                 timerTask?.cancel()
                 timerTask = nil
-                AudioManager.shared.stop()
+                audioEngine.stopAmbience()
+                VoiceCoach.shared.stopSpeech()
                 dismiss()
             }
             Button("Keep Training", role: .cancel) {}
@@ -150,20 +162,32 @@ struct MeditationPlayerView: View {
             Spacer()
             Text(meditation.title).font(SanctuaryFont.serifTitle(18)).foregroundStyle(palette.textPrimary)
             Spacer()
-            Button {
-                if soundOn {
-                    AudioManager.shared.pauseAmbient()
-                    soundOn = false
-                } else {
-                    soundOn = AudioManager.shared.playAmbient()
-                    if soundOn { HapticsManager.shared.playLightImpact() } else { showAmbientUnavailable = true }
+            HStack(spacing: 8) {
+                Button {
+                    HapticsManager.shared.playLightImpact()
+                    showAudioMixer = true
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.textPrimary)
+                        .frame(width: 40, height: 40).sanctuaryGlass(cornerRadius: 20)
                 }
-            } label: {
-                Image(systemName: soundOn ? "speaker.wave.3.fill" : "speaker.slash.fill")
-                    .font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.textPrimary)
-                    .frame(width: 40, height: 40).sanctuaryGlass(cornerRadius: 20)
+                .accessibilityLabel("Sound & Audio Mixer")
+
+                Button {
+                    if soundOn {
+                        audioEngine.pauseAmbience()
+                        soundOn = false
+                    } else {
+                        soundOn = audioEngine.playAmbience()
+                        HapticsManager.shared.playLightImpact()
+                    }
+                } label: {
+                    Image(systemName: soundOn ? "speaker.wave.3.fill" : "speaker.slash.fill")
+                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.textPrimary)
+                        .frame(width: 40, height: 40).sanctuaryGlass(cornerRadius: 20)
+                }
+                .accessibilityLabel(soundOn ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
             }
-            .accessibilityLabel(soundOn ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
         }
     }
 
@@ -179,14 +203,19 @@ struct MeditationPlayerView: View {
                 if meditation.guided {
                     let idx = segmentIndex(at: elapsed)
                     if idx != lastSegmentIndex {
+                        let isTransition = lastSegmentIndex >= 0
                         lastSegmentIndex = idx
-                        HapticsManager.shared.playLightImpact()
+                        if isTransition {
+                            HapticsManager.shared.playLightImpact()
+                            audioEngine.playSFX(.woodChime)
+                        }
                     }
                 } else {
                     let minute = Int(elapsed) / 60
                     if minute > lastBellMinute {
                         lastBellMinute = minute
                         HapticsManager.shared.playLightImpact()
+                        audioEngine.playSFX(.woodChime)
                     }
                 }
                 if elapsed >= total { finish(); break }
@@ -199,6 +228,7 @@ struct MeditationPlayerView: View {
         timerTask = nil
         guard !logged else { return }
         logged = true
+        audioEngine.playSFX(.bowlEnd)
         HapticsManager.shared.playSuccess()
         let mins = max(1, Int((total / 60).rounded()))
         app.completeSession(minutes: mins)
