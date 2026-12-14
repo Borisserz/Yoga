@@ -1,0 +1,180 @@
+internal import SwiftUI
+import SwiftData
+
+private struct ActiveBuilderPractice: Identifiable {
+    let id = UUID()
+    let plan: DailyPlan
+}
+
+/// Interactive custom flow builder supporting deterministic offline sequencing
+/// and optional privacy-first Cloud AI generation.
+struct PracticeBuilderView: View {
+    @Environment(AppState.self) private var app
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(AIProxyService.self) private var aiProxy
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dismiss) private var dismiss
+
+    @Query(sort: \CustomFlowModel.createdAt, order: .reverse) private var savedFlows: [CustomFlowModel]
+
+    let showsCloseButton: Bool
+
+    @State private var selectedGoal: FlowGoal = .mobility
+    @State private var selectedZones: Set<BodyFocusZone> = []
+    @State private var durationMinutes: Double = 15
+    @State private var level: Int = 1
+    @State private var includeBreathing = true
+    @State private var useCloudAI = false
+    @State private var isGenerating = false
+    @State private var generatedPlan: GeneratedFlowPlan?
+    @State private var savedFlowID: UUID?
+    @State private var activePractice: ActiveBuilderPractice?
+    @State private var showAIConsent = false
+    @State private var animateBackground = false
+    @State private var hasInitialized = false
+
+    init(showsCloseButton: Bool = false) {
+        self.showsCloseButton = showsCloseButton
+    }
+
+    var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+
+        ZStack {
+            SanctuaryBackdropView(animate: animateBackground)
+
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 18) {
+                    BuilderGoalSelectorCard(selectedGoal: $selectedGoal, palette: palette)
+                    BuilderFocusZonesCard(selectedZones: $selectedZones, palette: palette)
+                    BuilderParametersCard(
+                        durationMinutes: $durationMinutes,
+                        level: $level,
+                        includeBreathing: $includeBreathing,
+                        useCloudAI: $useCloudAI,
+                        hasCloudConsent: aiProxy.hasCloudAIConsent,
+                        palette: palette,
+                        onRequestConsent: { showAIConsent = true }
+                    )
+                    BuilderGenerateButton(isGenerating: isGenerating, palette: palette) {
+                        Task { await generateFlow() }
+                    }
+
+                    if let generatedPlan {
+                        BuilderGeneratedFlowPreviewCard(
+                            plan: generatedPlan,
+                            isSaved: savedFlowID == generatedPlan.id,
+                            palette: palette,
+                            onSave: { saveFlow(generatedPlan) },
+                            onStart: { startPractice(generatedPlan) }
+                        )
+                    }
+
+                    BuilderSavedFlowsSection(
+                        flows: savedFlows,
+                        palette: palette,
+                        onPlay: { flow in
+                            startPractice(GeneratedFlowPlan.fromSwiftDataModel(flow))
+                        },
+                        onDelete: { flow in
+                            deleteFlow(flow)
+                        }
+                    )
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+            }
+        }
+        .navigationTitle("Practice Builder")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
+        .toolbar {
+            if showsCloseButton {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        HapticsManager.shared.playLightImpact()
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                    .accessibilityLabel("Close")
+                }
+            }
+        }
+        .sheet(isPresented: $showAIConsent) {
+            AIConsentSheet()
+        }
+        .onChange(of: aiProxy.hasCloudAIConsent) { _, granted in
+            useCloudAI = granted
+        }
+        .fullScreenCover(item: $activePractice) { session in
+            GuidedSessionView(plan: session.plan)
+        }
+        .onAppear {
+            animateBackground = !reduceMotion
+            if !hasInitialized {
+                hasInitialized = true
+                level = AdaptivePlanEngine.level(for: app.onboardingLevelKey)
+                useCloudAI = aiProxy.hasCloudAIConsent
+            }
+        }
+    }
+
+    private func generateFlow() async {
+        guard !isGenerating else { return }
+        isGenerating = true
+        HapticsManager.shared.playLightImpact()
+        let request = FlowBuilderRequest(
+            goal: selectedGoal,
+            focusZones: selectedZones,
+            level: level,
+            durationMinutes: Int(durationMinutes),
+            includeBreathing: includeBreathing
+        )
+        let plan = await aiProxy.buildFlow(
+            request: request,
+            preferCloud: useCloudAI && aiProxy.hasCloudAIConsent
+        )
+        let anim: Animation? = reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.8)
+        withAnimation(anim) {
+            generatedPlan = plan
+            savedFlowID = nil
+        }
+        isGenerating = false
+        HapticsManager.shared.playSuccess()
+    }
+
+    private func saveFlow(_ plan: GeneratedFlowPlan) {
+        guard savedFlowID != plan.id else { return }
+        modelContext.insert(plan.makeSwiftDataModel())
+        try? modelContext.save()
+        savedFlowID = plan.id
+        HapticsManager.shared.playSuccess()
+    }
+
+    private func startPractice(_ plan: GeneratedFlowPlan) {
+        HapticsManager.shared.playLightImpact()
+        activePractice = ActiveBuilderPractice(plan: plan.toDailyPlan())
+    }
+
+    private func deleteFlow(_ flow: CustomFlowModel) {
+        modelContext.delete(flow)
+        try? modelContext.save()
+        HapticsManager.shared.playLightImpact()
+    }
+}
+
+#Preview {
+    NavigationStack {
+        PracticeBuilderView()
+    }
+    .environment(AppState())
+    .environment(ThemeManager.shared)
+    .environment(YogaAudioEngine.shared)
+    .environment(AIProxyService.shared)
+    .modelContainer(for: CustomFlowModel.self, inMemory: true)
+}

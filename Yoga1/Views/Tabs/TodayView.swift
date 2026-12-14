@@ -6,6 +6,7 @@ struct TodayView: View {
     @Environment(AppState.self) private var app
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var animateBackground = false
     @State private var intensityOverride: PracticeIntensity?
@@ -14,6 +15,7 @@ struct TodayView: View {
     @State private var showingMinutesDetail = false
     @State private var showingStreakDetail = false
     @State private var showingMoodCheckIn = false
+    @State private var showingPracticeBuilder = false
 
     init() {}
 
@@ -32,6 +34,10 @@ struct TodayView: View {
                     VStack(spacing: 20) {
                         greeting(palette: palette)
                         TodayPlanCardView(plan: plan, onStart: { showSession = true }, expandedWhy: $showWhy)
+                        BuildPracticeBentoCard(palette: palette) {
+                            HapticsManager.shared.playLightImpact()
+                            showingPracticeBuilder = true
+                        }
                         SanctuaryPreviewCard(totalXP: app.totalXP)
                         BentoQuickActionsRow(
                             earnedAchievementsCount: app.earnedAchievements.count,
@@ -63,9 +69,14 @@ struct TodayView: View {
             .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
             .navigationTitle("Today")
         }
-        .onAppear { animateBackground = true }
+        .onAppear { animateBackground = !reduceMotion }
         .fullScreenCover(isPresented: $showSession) {
             GuidedSessionView(plan: self.plan)
+        }
+        .sheet(isPresented: $showingPracticeBuilder) {
+            NavigationStack {
+                PracticeBuilderView(showsCloseButton: true)
+            }
         }
         .sheet(isPresented: $showingMinutesDetail) {
             MinutesStatsDetailView()
@@ -126,4 +137,60 @@ struct TodayView: View {
         }
         .padding(.vertical, 6)
     }
+}
+
+private struct BuildPracticeBentoCard: View {
+    let palette: SanctuaryPalette
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [palette.primaryAccent.opacity(0.24), palette.secondaryAccent.opacity(0.18)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 44, height: 44)
+                    Image(systemName: "wand.and.stars")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(palette.primaryAccent)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Build Practice")
+                        .font(SanctuaryFont.serifTitle(17))
+                        .foregroundStyle(palette.textPrimary)
+                    Text("Tailor a custom sequence for your mood and time")
+                        .font(SanctuaryFont.roundedBody(12))
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+
+                Spacer(minLength: 4)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(palette.textSecondary)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .sanctuaryGlass(cornerRadius: 24, tint: palette.primaryAccent.opacity(palette.isDark ? 0.12 : 0.08))
+        }
+        .buttonStyle(.tactile)
+        .accessibilityIdentifier("today.buildPracticeButton")
+    }
+}
+
+#Preview {
+    TodayView()
+        .environment(AppState())
+        .environment(ThemeManager.shared)
+        .environment(YogaAudioEngine.shared)
+        .environment(AIProxyService.shared)
 }

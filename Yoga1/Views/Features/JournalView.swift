@@ -1,11 +1,13 @@
 internal import SwiftUI
 internal import Charts
+import SwiftData
 
 struct JournalView: View {
     @Environment(AppState.self) private var app
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Query(sort: \JournalEntryModel.date, order: .reverse) private var storedJournalEntries: [JournalEntryModel]
 
     @State private var text = ""
     @State private var animateBackground = false
@@ -31,6 +33,12 @@ struct JournalView: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 22) {
+                        JournalWeeklyReflectionCard(
+                            entries: recentReflectionInputs,
+                            latestEntryModel: storedJournalEntries.first,
+                            palette: palette
+                        )
+
                         WeeklyActivityCard(
                             weeklyActivity: app.weeklyActivity,
                             completedMinutes: app.completedMinutes,
@@ -62,7 +70,7 @@ struct JournalView: View {
                 AIPoseGuideView(pose: pose)
             }
             .onAppear {
-                animateBackground = true
+                animateBackground = !reduceMotion
                 if reduceMotion {
                     timelineNodePulse = false
                 } else {
@@ -72,6 +80,13 @@ struct JournalView: View {
                 }
             }
         }
+    }
+
+    private var recentReflectionInputs: [(moodKey: String, text: String)] {
+        if !storedJournalEntries.isEmpty {
+            return storedJournalEntries.prefix(7).map { (moodKey: $0.moodKey, text: $0.text) }
+        }
+        return app.journalEntries.prefix(7).map { (moodKey: app.moodKey, text: $0.text) }
     }
 
     @ViewBuilder
@@ -365,4 +380,13 @@ private struct JournalEntryRow: View {
             }
         }
     }
+}
+
+#Preview {
+    JournalView()
+        .environment(AppState())
+        .environment(ThemeManager.shared)
+        .environment(YogaAudioEngine.shared)
+        .environment(AIProxyService.shared)
+        .modelContainer(for: JournalEntryModel.self, inMemory: true)
 }

@@ -1,13 +1,21 @@
 internal import SwiftUI
 import SwiftData
 
+private struct ActiveCustomProgramPractice: Identifiable {
+    let id = UUID()
+    let plan: DailyPlan
+}
+
 struct ProgramsTabView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppState.self) private var app
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \YogaCourse.title) private var courses: [YogaCourse]
+    @Query(sort: \CustomFlowModel.createdAt, order: .reverse) private var savedFlows: [CustomFlowModel]
     @State private var animateBackground = false
+    @State private var activeCustomPractice: ActiveCustomProgramPractice?
 
     init() {}
 
@@ -21,6 +29,22 @@ struct ProgramsTabView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 20) {
                         headerSection(palette: palette)
+
+                        NavigationLink {
+                            PracticeBuilderView()
+                        } label: {
+                            CustomBuilderHeroBanner(savedCount: savedFlows.count, palette: palette)
+                        }
+                        .buttonStyle(.tactile)
+
+                        if !savedFlows.isEmpty {
+                            SavedFlowsQuickStrip(flows: savedFlows, palette: palette) { flow in
+                                HapticsManager.shared.playLightImpact()
+                                activeCustomPractice = ActiveCustomProgramPractice(
+                                    plan: GeneratedFlowPlan.fromSwiftDataModel(flow).toDailyPlan()
+                                )
+                            }
+                        }
 
                         VStack(spacing: 18) {
                             ForEach(courses) { course in
@@ -39,7 +63,7 @@ struct ProgramsTabView: View {
             .navigationTitle("Programs")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
-                animateBackground = true
+                animateBackground = !reduceMotion
                 ProgramCourseCatalog.migrateLegacyTitlesIfNeeded(courses: courses, context: modelContext)
                 ProgramCourseCatalog.generateDefaultCoursesIfNeeded(
                     courses: courses,
@@ -47,6 +71,9 @@ struct ProgramsTabView: View {
                     levelKey: app.onboardingLevelKey,
                     context: modelContext
                 )
+            }
+            .fullScreenCover(item: $activeCustomPractice) { session in
+                GuidedSessionView(plan: session.plan)
             }
         }
     }
@@ -197,4 +224,113 @@ private struct ProgramCourseCard: View {
             .frame(height: 6)
         }
     }
+}
+
+private struct CustomBuilderHeroBanner: View {
+    let savedCount: Int
+    let palette: SanctuaryPalette
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [palette.primaryAccent.opacity(0.28), palette.secondaryAccent.opacity(0.22)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 50, height: 50)
+                Image(systemName: "wand.and.stars")
+                    .font(.system(size: 21, weight: .bold))
+                    .foregroundStyle(palette.primaryAccent)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Text("Custom Practice Builder")
+                        .font(SanctuaryFont.serifTitle(18))
+                        .foregroundStyle(palette.textPrimary)
+                        .lineLimit(1)
+                    if savedCount > 0 {
+                        Text(L("%lld saved", savedCount))
+                            .font(SanctuaryFont.roundedCaption(10))
+                            .foregroundStyle(palette.primaryAccent)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+                    }
+                }
+
+                Text("Design a flow by goal, focus zones, and time")
+                    .font(SanctuaryFont.roundedBody(13))
+                    .foregroundStyle(palette.textSecondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+            }
+
+            Spacer(minLength: 4)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(palette.textSecondary)
+        }
+        .padding(16)
+        .sanctuaryGlass(cornerRadius: 24, tint: palette.primaryAccent.opacity(palette.isDark ? 0.16 : 0.10))
+        .card3DTilt(maxTilt: 6, cornerRadius: 24, specularGlare: true)
+    }
+}
+
+private struct SavedFlowsQuickStrip: View {
+    let flows: [CustomFlowModel]
+    let palette: SanctuaryPalette
+    let onLaunch: (CustomFlowModel) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Saved Flows")
+                .font(SanctuaryFont.roundedCaption(12))
+                .foregroundStyle(palette.textSecondary)
+                .padding(.horizontal, 4)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(flows, id: \.flowId) { flow in
+                        Button {
+                            onLaunch(flow)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "play.circle.fill")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundStyle(palette.primaryAccent)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(flow.title)
+                                        .font(SanctuaryFont.roundedTitle(13))
+                                        .foregroundStyle(palette.textPrimary)
+                                        .lineLimit(1)
+                                    Text(L("%lld min", flow.totalMinutes))
+                                        .font(SanctuaryFont.roundedCaption(10))
+                                        .foregroundStyle(palette.textSecondary)
+                                }
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 9)
+                            .sanctuaryGlass(cornerRadius: 16)
+                        }
+                        .buttonStyle(.tactile)
+                    }
+                }
+            }
+        }
+    }
+}
+
+#Preview {
+    ProgramsTabView()
+        .environment(AppState())
+        .environment(ThemeManager.shared)
+        .environment(YogaAudioEngine.shared)
+        .environment(AIProxyService.shared)
+        .modelContainer(for: [YogaCourse.self, CustomFlowModel.self], inMemory: true)
 }

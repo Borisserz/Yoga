@@ -23,6 +23,7 @@ struct YogaApp: App {
     @State private var versionManager = VersionManager.shared
     @State private var themeManager = ThemeManager.shared
     @State private var audioEngine = YogaAudioEngine.shared
+    @State private var aiProxy = AIProxyService.shared
     @Environment(\.scenePhase) private var scenePhase
 
     private let modelContainer: ModelContainer
@@ -61,6 +62,7 @@ struct YogaApp: App {
             }
             .environment(themeManager)
             .environment(audioEngine)
+            .environment(aiProxy)
             .preferredColorScheme(themeManager.preferredColorScheme)
             .onChange(of: scenePhase) { _, newPhase in
                 audioEngine.handleScenePhase(newPhase)
