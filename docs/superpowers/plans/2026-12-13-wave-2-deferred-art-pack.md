@@ -1,26 +1,22 @@
-# Yoga 2.0 — Deferred Wave 2 Art Pack (52 Assets)
+# Yoga 2.0 — Deferred Wave 2 Art Pack (47 Remaining of 64 Assets)
 
-Generated on `feat/v2.0` after `image-generator` (Nano Banana) hit a 5-hour quota limit (`HTTP 429 RESOURCE_EXHAUSTED`) during Task 4A.  
-12 core assets (`AppIcon` Light/Dark/Tinted, `sanctuary_stage_1...6`, `program_adaptive`, `program_flexibility`, `studio_hero`) are already bundled in `Yoga1/Assets.xcassets/`.
+Updated `2026-12-14`: **17/64** Wave 2 3D assets are now bundled (`AppIcon` Light/Dark/Tinted, `sanctuary_stage_1...6`, `studio_hero`, ALL 4 program covers `program_adaptive`, `program_flexibility`, `program_strength`, `program_calm`, plus `med_cat_morning`, `med_cat_focus`, `med_cat_sleep`).  
+**47 assets remain** (3 `med_cat_*`, 3 `breath_*`, 3 `quest_*`, 4 `onb_*`, 10 `achievement_*`, 24 pose frames) due to intermittent `gemini-nano-banana-3` server capacity `503`.
 
-Every Swift view checks `UIImage(named:)` first with styled fallback art, so generating and dropping these 52 PNGs into `Yoga1/Assets.xcassets/<name>.imageset/` activates all visuals automatically with **zero Swift code changes** (and flip `deferredPostQuotaAssets` in `AssetCatalogIntegrityTests.swift` into strict assertions once added).
+Every Swift view checks `UIImage(named:)` first with styled fallback art, so dropping the remaining 47 PNGs into `Yoga1/Assets.xcassets/<name>.imageset/` activates all visuals automatically with **zero Swift code changes**.
 
 ---
 
-## Batch A — Remaining Program Covers (2 Assets, 1024×1024)
-1. `program_strength` -> `Yoga1/Assets.xcassets/program_strength.imageset/program_strength.png`
-   - *Prompt:* Cinema4D Octane 3D architectural sculpture — interlocking matte black obsidian and warm brushed bronze monolith arches balanced over a calm reflective dark slate mirror surface with a subtle warm jade glow seam, zero text.
-2. `program_calm` -> `Yoga1/Assets.xcassets/program_calm.imageset/program_calm.png`
-   - *Prompt:* Cinema4D Octane 3D zen miniature sculpture — balanced stack of matte alabaster, pale celadon jade, and frosted moonstone pebbles resting on mirror-still misty water with gentle ripples, zero text.
+## Batch A — Complete (4/4 Bundled)
+- `program_strength` — **DONE**
+- `program_calm` — **DONE**
 
-## Batch B — Meditation, Breathing, Quests & Onboarding (16 Assets, 1024×1024)
-### Meditation Categories (`med_cat_*`, 6)
-3. `med_cat_morning` — warm golden sunrise light over ceramic incense bowl and sage hills (3D miniature, zero text).
-4. `med_cat_focus` — floating sapphire-glass crystal prism balanced over smooth dark slate stones (zero text).
-5. `med_cat_sleep` — glowing crescent moonstone resting on velvety indigo clouds and tranquil water (zero text).
-6. `med_cat_stress` — jade leaves floating gently above rippled Zen sand pool (zero text).
-7. `med_cat_anxiety` — soft rose-quartz sphere emitting calm warm amber aura in dark obsidian alcove (zero text).
-8. `med_cat_gratitude` — luminous lotus lantern surrounded by floating golden fireflies (zero text).
+## Batch B — Meditation, Breathing, Quests & Onboarding (3 Done, 13 Remaining, 1024×1024)
+### Meditation Categories (`med_cat_*`, 3 Done, 3 Remaining)
+- `med_cat_morning`, `med_cat_focus`, `med_cat_sleep` — **DONE**
+- `med_cat_stress` — jade leaves floating gently above rippled Zen sand pool (zero text).
+- `med_cat_anxiety` — soft rose-quartz sphere emitting calm warm amber aura in dark obsidian alcove (zero text).
+- `med_cat_gratitude` — luminous lotus lantern surrounded by floating golden fireflies (zero text).
 
 ### Breathing Coaches (`breath_*`, 3)
 9. `breath_box` — glowing translucent cyan glass cube suspended in calm mist (4-4-4-4 visual metaphor, zero text).

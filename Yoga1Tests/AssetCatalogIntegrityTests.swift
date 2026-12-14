@@ -26,6 +26,12 @@ final class AssetCatalogIntegrityTests: XCTestCase {
         "achievement_journal_entry"
     ]
 
+    private static let bundledMeditationAssets: Set<String> = [
+        "med_cat_morning",
+        "med_cat_focus",
+        "med_cat_sleep"
+    ]
+
     @MainActor
     private static var fallbackCategoryAssetNames: [String] {
         PoseCategory.allCases.map { "category_\($0.rawValue)" }
@@ -33,8 +39,9 @@ final class AssetCatalogIntegrityTests: XCTestCase {
 
     @MainActor
     private static var deferredPostQuotaAssets: [String] {
-        let deferredProgramCovers = ["program_strength", "program_calm"]
-        let meditationCategories = MeditationCategory.allCases.map { "med_cat_\($0.rawValue)" }
+        let meditationCategories = MeditationCategory.allCases
+            .map { "med_cat_\($0.rawValue)" }
+            .filter { !bundledMeditationAssets.contains($0) }
         let breathCoaches = YogaLibrary.breathPatterns.map { $0.titleKey.replacingOccurrences(of: ".", with: "_") }
         let quests = YogaLibrary.quests.map { $0.keyPrefix.replacingOccurrences(of: ".", with: "_") }
         let onboarding = ["onb_welcome", "onb_goal", "onb_sanctuary", "onb_ready"]
@@ -46,8 +53,7 @@ final class AssetCatalogIntegrityTests: XCTestCase {
             .filter { !animatedLegacyPoseKeys.contains($0) }
             .flatMap { ["\($0)_1", "\($0)_2"] }
 
-        return deferredProgramCovers
-            + meditationCategories
+        return meditationCategories
             + breathCoaches
             + quests
             + onboarding
@@ -76,8 +82,12 @@ final class AssetCatalogIntegrityTests: XCTestCase {
             XCTAssertNotNil(UIImage(named: stage.assetName), "Missing \(stage.assetName)")
         }
 
-        for cover in ["studio_hero", "program_adaptive", "program_flexibility"] {
+        for cover in ["studio_hero", "program_adaptive", "program_flexibility", "program_strength", "program_calm"] {
             XCTAssertNotNil(UIImage(named: cover), "Missing \(cover)")
+        }
+
+        for medAsset in Self.bundledMeditationAssets.sorted() {
+            XCTAssertNotNil(UIImage(named: medAsset), "Missing \(medAsset)")
         }
 
         XCTAssertEqual(PoseCategory.allCases.count, 4)
@@ -111,10 +121,10 @@ final class AssetCatalogIntegrityTests: XCTestCase {
     }
 
     @MainActor
-    func testDeferredPostQuota52AssetManifestMatchesCatalogInvariants() {
+    func testDeferredPostQuota47AssetManifestMatchesCatalogInvariants() {
         let deferred = Self.deferredPostQuotaAssets
-        XCTAssertEqual(deferred.count, 52)
-        XCTAssertEqual(Set(deferred).count, 52)
+        XCTAssertEqual(deferred.count, 47)
+        XCTAssertEqual(Set(deferred).count, 47)
 
         XCTAssertEqual(MeditationCategory.allCases.count, 6)
         XCTAssertEqual(YogaLibrary.breathPatterns.count, 3)
