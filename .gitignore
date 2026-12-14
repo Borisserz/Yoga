@@ -35,3 +35,4 @@ GoogleService-Info.plist
 # Local build / agent caches
 .xcodebuild-yoga/
 .codebase-memory/
+assets/audio_raw/
