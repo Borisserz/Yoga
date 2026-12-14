@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct SessionStudioView: View {
+    @Environment(AppState.self) private var app
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -13,6 +14,7 @@ struct SessionStudioView: View {
     @State private var selectedAIPose: YogaPose?
     @State private var activeCameraPose: YogaPose?
     @State private var navigatingPose: YogaPose?
+    @State private var showingBreathCoach = false
 
     init() {}
 
@@ -49,7 +51,16 @@ struct SessionStudioView: View {
             .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
             .navigationTitle("Studio")
             .searchable(text: $searchText, prompt: Text("Search poses"))
-            .onAppear { animateBackground = true }
+            .navigationDestination(isPresented: $showingBreathCoach) {
+                BreathCoachView()
+            }
+            .onAppear {
+                animateBackground = true
+                applyPendingDeepLink()
+            }
+            .onChange(of: app.pendingDeepLink) { _, _ in
+                applyPendingDeepLink()
+            }
         }
         .sheet(isPresented: $showAmbient) {
             AmbientSceneView()
@@ -67,6 +78,12 @@ struct SessionStudioView: View {
         .fullScreenCover(item: $navigatingPose) { pose in
             StandardPosePracticeView(pose: pose)
         }
+    }
+
+    private func applyPendingDeepLink() {
+        guard app.pendingDeepLink == .breathing else { return }
+        app.pendingDeepLink = nil
+        showingBreathCoach = true
     }
 
     private func studioHeroBanner(palette: SanctuaryPalette) -> some View {

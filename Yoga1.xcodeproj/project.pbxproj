@@ -15,6 +15,8 @@
 		ACA9A3392FE54959007056F9 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3382FE54959007056F9 /* FirebaseFirestore */; };
 		ACA9A33B2FE54959007056F9 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A33A2FE54959007056F9 /* FirebaseFunctions */; };
 		B1RC01A2FE54959007056F9 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = B1RC01A1FE54959007056F9 /* FirebaseRemoteConfig */; };
+		B2W501012FE54959007056F9 /* WidgetDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2W501032FE54959007056F9 /* WidgetDataStore.swift */; };
+		B2W501022FE54959007056F9 /* PracticeActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2W501042FE54959007056F9 /* PracticeActivityAttributes.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -38,7 +40,19 @@
 		67A3B7AD940F408FBD14AD64 /* Yoga1UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Yoga1UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9354D0112F9AAB6600A36255 /* Yoga1.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yoga1.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9D40853FBC774FA7A837D3D4 /* Yoga1Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Yoga1Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B2W501032FE54959007056F9 /* WidgetDataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDataStore.swift; sourceTree = "<group>"; };
+		B2W501042FE54959007056F9 /* PracticeActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeActivityAttributes.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B2W501062FE54959007056F9 /* Exceptions set for "Yoga1" folder */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 9354D0102F9AAB6600A36255 /* Yoga1 */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		6159C23D82AF46BEB62F7D6F /* Yoga1UITests */ = {
@@ -48,6 +62,9 @@
 		};
 		9354D0132F9AAB6600A36255 /* Yoga1 */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B2W501062FE54959007056F9 /* Exceptions set for "Yoga1" folder */,
+			);
 			path = Yoga1;
 			sourceTree = "<group>";
 		};
@@ -95,10 +112,20 @@
 			isa = PBXGroup;
 			children = (
 				9354D0132F9AAB6600A36255 /* Yoga1 */,
+				B2W501052FE54959007056F9 /* Yoga1Shared */,
 				96333D762FDF45E7AAE3568F /* Yoga1Tests */,
 				6159C23D82AF46BEB62F7D6F /* Yoga1UITests */,
 				9354D0122F9AAB6600A36255 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		B2W501052FE54959007056F9 /* Yoga1Shared */ = {
+			isa = PBXGroup;
+			children = (
+				B2W501032FE54959007056F9 /* WidgetDataStore.swift */,
+				B2W501042FE54959007056F9 /* PracticeActivityAttributes.swift */,
+			);
+			path = Yoga1Shared;
 			sourceTree = "<group>";
 		};
 		9354D0122F9AAB6600A36255 /* Products */ = {
@@ -281,6 +308,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B2W501012FE54959007056F9 /* WidgetDataStore.swift in Sources */,
+				B2W501022FE54959007056F9 /* PracticeActivityAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -509,6 +538,7 @@
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Yoga1/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Yoga Coach & relax";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Yoga uses the camera to capture your body silhouette and provide on-device pose alignment guidance during practice. Video is processed on device and is not saved.";
@@ -551,6 +581,7 @@
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Yoga1/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Yoga Coach & relax";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Yoga uses the camera to capture your body silhouette and provide on-device pose alignment guidance during practice. Video is processed on device and is not saved.";

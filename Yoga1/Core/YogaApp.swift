@@ -87,6 +87,11 @@ private struct RootContainerView: View {
         ContentView()
             .environment(app)
             .environment(authManager)
+            .onOpenURL { url in
+                if let link = YogaDeepLink.parse(url) {
+                    app.handleDeepLink(link)
+                }
+            }
             .alert(L("update.soft.title"), isPresented: Binding(
                 get: {
                     versionManager.updateRequirement == .softUpdate

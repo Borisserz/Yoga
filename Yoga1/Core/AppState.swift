@@ -42,6 +42,7 @@ final class AppState {
     var activePose: YogaPose?
     var pulseAnimation: Bool = false
     var pendingDeletionResult: YogaCloudDeletionResult?
+    var pendingDeepLink: YogaDeepLink?
 
     /// Set by `AuthManager` once Firebase resolves the user.
     var currentUserId: String = "local_user"
@@ -154,6 +155,9 @@ final class AppState {
         if let weeklyTarget { weeklyTargetDays = weeklyTarget }
         if let preferredTime { preferredTimeKey = preferredTime }
         if let sessionLength { sessionLengthMinutes = sessionLength }
+        if let pendingDeepLink {
+            routeTab(for: pendingDeepLink)
+        }
         // first_step unlocks on the first real practice session, not onboarding alone.
         persist()
     }
@@ -304,6 +308,7 @@ final class AppState {
         preferredTimeKey = "onb.time.morning"
         sessionLengthMinutes = 10
         selectedTab = 0
+        pendingDeepLink = nil
         displayName = "Yogi"
         avatarData = nil
         avatarPresetIndex = 0
@@ -316,6 +321,9 @@ final class AppState {
             clearSwiftDataRecords(in: modelContext)
         }
         defaults.removeObject(forKey: LegacyStateMigrator.migratedFlagKey)
+        if defaults === UserDefaults.standard {
+            WidgetDataStore.clear()
+        }
     }
 
     // MARK: - Persistence
@@ -369,6 +377,7 @@ final class AppState {
         if let data = try? JSONEncoder().encode(snapshot) {
             defaults.set(data, forKey: storageKey)
         }
+        syncWidgetSnapshot()
     }
 
     private func load() {
@@ -408,6 +417,49 @@ final class AppState {
                 persist()
             }
         }
+    }
+}
+
+// MARK: - Deep Links & Widget Snapshot
+
+extension AppState {
+    func handleDeepLink(_ link: YogaDeepLink) {
+        pendingDeepLink = link
+        guard hasCompletedOnboarding else { return }
+        routeTab(for: link)
+    }
+
+    private func routeTab(for link: YogaDeepLink) {
+        switch link {
+        case .startToday, .sanctuary, .builder:
+            selectedTab = 0
+        case .breathing:
+            selectedTab = 2
+        }
+    }
+
+    func buildWidgetSnapshot() -> WidgetSanctuarySnapshot {
+        let stage = SanctuaryStage.stage(forXP: totalXP)
+        let xpToNext = stage.nextStage.map { max(0, $0.minimumXP - totalXP) } ?? 0
+        let plan = AdaptivePlanEngine.plan(for: self)
+        return WidgetSanctuarySnapshot(
+            streakDays: streakDays,
+            sessionsThisWeek: sessionsThisWeek,
+            weeklyTargetDays: weeklyTargetDays,
+            sanctuaryStageRawValue: stage.rawValue,
+            sanctuaryStageTitle: stage.title,
+            totalXP: totalXP,
+            xpToNextStage: xpToNext,
+            practicedToday: practicedToday,
+            suggestedPracticeTitle: plan.title,
+            suggestedMinutes: plan.totalMinutes,
+            updatedAt: Date()
+        )
+    }
+
+    func syncWidgetSnapshot() {
+        guard defaults === UserDefaults.standard else { return }
+        WidgetDataStore.save(buildWidgetSnapshot())
     }
 }
 

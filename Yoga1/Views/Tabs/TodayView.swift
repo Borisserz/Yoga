@@ -17,6 +17,7 @@ struct TodayView: View {
     @State private var showingStreakDetail = false
     @State private var showingMoodCheckIn = false
     @State private var showingPracticeBuilder = false
+    @State private var showingSanctuary = false
 
     init() {}
 
@@ -69,8 +70,17 @@ struct TodayView: View {
             }
             .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
             .navigationTitle("Today")
+            .navigationDestination(isPresented: $showingSanctuary) {
+                SanctuaryView()
+            }
         }
-        .onAppear { animateBackground = !reduceMotion }
+        .onAppear {
+            animateBackground = !reduceMotion
+            applyPendingDeepLink()
+        }
+        .onChange(of: app.pendingDeepLink) { _, _ in
+            applyPendingDeepLink()
+        }
         .fullScreenCover(isPresented: $showSession) {
             GuidedSessionView(plan: self.plan)
         }
@@ -87,6 +97,23 @@ struct TodayView: View {
         }
         .sheet(isPresented: $showingMoodCheckIn) {
             MoodCheckInView()
+        }
+    }
+
+    private func applyPendingDeepLink() {
+        guard let link = app.pendingDeepLink else { return }
+        switch link {
+        case .startToday:
+            app.pendingDeepLink = nil
+            showSession = true
+        case .builder:
+            app.pendingDeepLink = nil
+            showingPracticeBuilder = true
+        case .sanctuary:
+            app.pendingDeepLink = nil
+            showingSanctuary = true
+        case .breathing:
+            break
         }
     }
 
