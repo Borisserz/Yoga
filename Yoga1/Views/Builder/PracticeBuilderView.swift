@@ -30,6 +30,7 @@ struct PracticeBuilderView: View {
     @State private var isGenerating = false
     @State private var generatedPlan: GeneratedFlowPlan?
     @State private var activePractice: ActiveBuilderPractice?
+    @State private var activeCameraFlow: ActiveBuilderPractice?
     @State private var showAIConsent = false
     @State private var animateBackground = false
     @State private var hasInitialized = false
@@ -68,7 +69,8 @@ struct PracticeBuilderView: View {
                             isSaved: isPlanSaved,
                             palette: palette,
                             onSave: { saveFlow(generatedPlan) },
-                            onStart: { startPractice(generatedPlan) }
+                            onStart: { startPractice(generatedPlan) },
+                            onStartAICamera: { startCameraFlow(generatedPlan) }
                         )
                     }
 
@@ -77,6 +79,9 @@ struct PracticeBuilderView: View {
                         palette: palette,
                         onPlay: { flow in
                             startPractice(GeneratedFlowPlan.fromSwiftDataModel(flow))
+                        },
+                        onStartAICamera: { flow in
+                            startCameraFlow(GeneratedFlowPlan.fromSwiftDataModel(flow))
                         },
                         onDelete: { flow in
                             deleteFlow(flow)
@@ -113,6 +118,9 @@ struct PracticeBuilderView: View {
         }
         .fullScreenCover(item: $activePractice) { session in
             GuidedSessionView(plan: session.plan)
+        }
+        .fullScreenCover(item: $activeCameraFlow) { session in
+            AICameraSessionView(flowPoses: session.plan.poses, flowTitle: session.plan.title)
         }
         .onAppear {
             animateBackground = !reduceMotion
@@ -157,6 +165,11 @@ struct PracticeBuilderView: View {
     private func startPractice(_ plan: GeneratedFlowPlan) {
         HapticsManager.shared.playLightImpact()
         activePractice = ActiveBuilderPractice(plan: plan.toDailyPlan())
+    }
+
+    private func startCameraFlow(_ plan: GeneratedFlowPlan) {
+        HapticsManager.shared.playLightImpact()
+        activeCameraFlow = ActiveBuilderPractice(plan: plan.toDailyPlan())
     }
 
     private func deleteFlow(_ flow: CustomFlowModel) {

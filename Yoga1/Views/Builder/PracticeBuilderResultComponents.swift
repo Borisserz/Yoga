@@ -9,6 +9,7 @@ struct BuilderGeneratedFlowPreviewCard: View {
     let palette: SanctuaryPalette
     let onSave: () -> Void
     let onStart: () -> Void
+    let onStartAICamera: () -> Void
 
     var body: some View {
         let poses = plan.poses
@@ -97,6 +98,19 @@ struct BuilderGeneratedFlowPreviewCard: View {
                 }
                 .buttonStyle(.tactile)
             }
+
+            if !poses.isEmpty {
+                Button(action: onStartAICamera) {
+                    Label("AI Camera Flow", systemImage: "camera.viewfinder")
+                        .font(SanctuaryFont.roundedTitle(14))
+                        .foregroundStyle(palette.secondaryAccent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(palette.secondaryAccent.opacity(palette.isDark ? 0.16 : 0.12), in: Capsule())
+                        .overlay(Capsule().strokeBorder(palette.secondaryAccent.opacity(0.35), lineWidth: 1))
+                }
+                .buttonStyle(.tactile)
+            }
         }
         .padding(18)
         .sanctuaryGlass(cornerRadius: 26, tint: palette.primaryAccent.opacity(palette.isDark ? 0.14 : 0.10))
@@ -122,6 +136,7 @@ struct BuilderSavedFlowsSection: View {
     let flows: [CustomFlowModel]
     let palette: SanctuaryPalette
     let onPlay: (CustomFlowModel) -> Void
+    let onStartAICamera: (CustomFlowModel) -> Void
     let onDelete: (CustomFlowModel) -> Void
 
     var body: some View {
@@ -183,6 +198,18 @@ struct BuilderSavedFlowsSection: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+
+            Button {
+                onStartAICamera(flow)
+            } label: {
+                Image(systemName: "camera.viewfinder")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(palette.secondaryAccent)
+                    .frame(width: 34, height: 34)
+                    .background(palette.secondaryAccent.opacity(0.12), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("AI Camera Flow")
 
             Button(role: .destructive) {
                 onDelete(flow)
