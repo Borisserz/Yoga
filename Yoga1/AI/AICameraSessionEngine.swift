@@ -25,6 +25,7 @@ final class AICameraSessionEngine {
 
     private var timer: Timer?
     private var pendingPoseCueTask: Task<Void, Never>?
+    private var liveActivityActive = false
 
     init(poseKey: String) {
         let resolved = YogaLibrary.poses.first { $0.key == poseKey }
@@ -97,6 +98,16 @@ final class AICameraSessionEngine {
         reduceMotion: Bool
     ) {
         guard timer == nil, !finished else { return }
+        liveActivityActive = true
+        LiveActivityManager.shared.start(
+            kind: .aiCamera,
+            title: activityTitle,
+            totalDurationSeconds: totalActivityDurationSeconds,
+            stepTitle: currentPose.name,
+            stepIndex: currentIndex + 1,
+            totalSteps: poses.count,
+            remainingSeconds: remainingActivitySeconds
+        )
         if isFlowMode { speakPoseCue(currentPose) }
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
@@ -111,12 +122,17 @@ final class AICameraSessionEngine {
         timer = nil
         pendingPoseCueTask?.cancel()
         pendingPoseCueTask = nil
+        if liveActivityActive {
+            liveActivityActive = false
+            LiveActivityManager.shared.end()
+        }
     }
 
     func togglePause() {
         HapticsManager.shared.playLightImpact()
         isPaused.toggle()
         if isPaused { VoiceCoach.shared.stopSpeech() }
+        syncLiveActivity()
     }
 
     func skipCurrentPose(app: AppState) {
@@ -143,6 +159,7 @@ final class AICameraSessionEngine {
         } else {
             handleGuideAnalysis(result: result, bodyVisible: bodyVisible, app: app, reduceMotion: reduceMotion)
         }
+        syncLiveActivity()
     }
 
     private func handleLiveAnalysis(
@@ -229,6 +246,7 @@ final class AICameraSessionEngine {
         if currentIndex < poses.count - 1 {
             currentIndex += 1
             resetPoseMetrics()
+            syncLiveActivity()
             if poseCompleted {
                 schedulePoseCue(currentPose)
             } else {
@@ -283,5 +301,45 @@ final class AICameraSessionEngine {
             VoiceCoach.shared.speak(cue: .sessionComplete, fallbackText: L("Session complete"), force: true)
         }
         withAnimation(.spring) { finished = true }
+    }
+}
+
+private extension AICameraSessionEngine {
+    var activityTitle: String {
+        flowTitle ?? (isFlowMode ? L("AI Camera Flow") : currentPose.name)
+    }
+
+    var totalActivityDurationSeconds: Int {
+        if isFlowMode {
+            return max(1, poses.reduce(0) { $0 + max(10, $1.holdSeconds) })
+        }
+        return max(1, Int(targetHoldSeconds.rounded()))
+    }
+
+    var remainingActivitySeconds: Int {
+        let subsequent = isFlowMode
+            ? poses.dropFirst(currentIndex + 1).reduce(0) { $0 + max(10, $1.holdSeconds) }
+            : 0
+        return holdRemainingSeconds + subsequent
+    }
+
+    var overallActivityProgress: Double {
+        let completedDuration = isFlowMode
+            ? poses.prefix(currentIndex).reduce(0.0) { $0 + Double(max(10, $1.holdSeconds)) }
+            : 0.0
+        let currentHeld = min(targetHoldSeconds, max(0, correctTime))
+        return (completedDuration + currentHeld) / Double(totalActivityDurationSeconds)
+    }
+
+    func syncLiveActivity() {
+        guard liveActivityActive, !finished else { return }
+        LiveActivityManager.shared.update(
+            stepTitle: currentPose.name,
+            stepIndex: currentIndex + 1,
+            totalSteps: poses.count,
+            remainingSeconds: remainingActivitySeconds,
+            progress: overallActivityProgress,
+            isPaused: isPaused
+        )
     }
 }

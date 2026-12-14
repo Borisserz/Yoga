@@ -162,4 +162,20 @@ final class Wave5EcosystemTests: XCTestCase {
         app.reset()
         XCTAssertEqual(WidgetDataStore.load(defaults: sharedDefaults), sentinel)
     }
+
+    // MARK: - LiveActivityManager Helpers
+
+    func testLiveActivityManagerFormattingAndClamping() {
+        XCTAssertEqual(LiveActivityManager.formattedCountdown(-15), "0:00")
+        XCTAssertEqual(LiveActivityManager.formattedCountdown(0), "0:00")
+        XCTAssertEqual(LiveActivityManager.formattedCountdown(7), "0:07")
+        XCTAssertEqual(LiveActivityManager.formattedCountdown(65), "1:05")
+        XCTAssertEqual(LiveActivityManager.formattedCountdown(600), "10:00")
+
+        XCTAssertEqual(LiveActivityManager.clampedProgress(-0.4), 0.0, accuracy: 0.0001)
+        XCTAssertEqual(LiveActivityManager.clampedProgress(0.45), 0.45, accuracy: 0.0001)
+        XCTAssertEqual(LiveActivityManager.clampedProgress(1.8), 1.0, accuracy: 0.0001)
+        XCTAssertEqual(LiveActivityManager.clampedProgress(.nan), 0.0, accuracy: 0.0001)
+        XCTAssertEqual(LiveActivityManager.clampedProgress(.infinity), 0.0, accuracy: 0.0001)
+    }
 }

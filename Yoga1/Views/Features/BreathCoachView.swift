@@ -144,61 +144,98 @@ struct BreathCoachView: View {
         }
         .padding(.bottom, 16)
     }
+}
 
-    private struct PhaseConfig {
-        let label: String
-        let duration: Double
-        let sfx: YogaSFX
-        let voiceCue: YogaVoiceCue
-        let targetScale: CGFloat?
-        let onStartHaptics: @MainActor () -> Void
+private struct BreathPhaseConfig {
+    let label: String
+    let duration: Double
+    let sfx: YogaSFX
+    let voiceCue: YogaVoiceCue
+    let targetScale: CGFloat?
+    let onStartHaptics: @MainActor () -> Void
+}
+
+private struct BreathSessionProgressContext {
+    let round: Int
+    let totalRounds: Int
+    let phaseStartOffset: Double
+    let totalSessionSeconds: Double
+}
+
+private extension BreathCoachView {
+    func phaseConfigs(for pattern: BreathPattern, shouldReduceMotion: Bool) -> [(BreathPhaseConfig, Double)] {
+        var phases: [(BreathPhaseConfig, Double)] = [
+            (
+                BreathPhaseConfig(
+                    label: L("phase.inhale"),
+                    duration: pattern.inhale,
+                    sfx: .breathInhale,
+                    voiceCue: .breathInhale,
+                    targetScale: shouldReduceMotion ? 0.85 : 1.0,
+                    onStartHaptics: { HapticsManager.shared.playBreathInhale(duration: pattern.inhale) }
+                ),
+                0
+            )
+        ]
+        if pattern.hold > 0 {
+            phases.append((
+                BreathPhaseConfig(
+                    label: L("phase.hold"),
+                    duration: pattern.hold,
+                    sfx: .breathHold,
+                    voiceCue: .breathHold,
+                    targetScale: nil,
+                    onStartHaptics: { HapticsManager.shared.playBreathHold() }
+                ),
+                pattern.inhale
+            ))
+        }
+        phases.append((
+            BreathPhaseConfig(
+                label: L("phase.exhale"),
+                duration: pattern.exhale,
+                sfx: .breathExhale,
+                voiceCue: .breathExhale,
+                targetScale: 0.65,
+                onStartHaptics: { HapticsManager.shared.playBreathExhale(duration: pattern.exhale) }
+            ),
+            pattern.inhale + pattern.hold
+        ))
+        return phases
     }
 
-    private func runPattern() {
+    func runPattern() {
         breathingTask?.cancel()
         running = true
         let pattern = selected
         let shouldReduceMotion = reduceMotion
+        let roundDuration = pattern.inhale + pattern.hold + pattern.exhale
+        let totalSessionSeconds = max(1.0, roundDuration * Double(pattern.rounds))
+        let totalSecondsInt = max(1, Int(totalSessionSeconds.rounded()))
+        LiveActivityManager.shared.start(
+            kind: .breathing,
+            title: pattern.title,
+            totalDurationSeconds: totalSecondsInt,
+            stepTitle: L("phase.inhale"),
+            stepIndex: 1,
+            totalSteps: pattern.rounds,
+            remainingSeconds: totalSecondsInt
+        )
+        let phases = phaseConfigs(for: pattern, shouldReduceMotion: shouldReduceMotion)
         breathingTask = Task {
-            for _ in 0..<pattern.rounds {
+            for roundIdx in 0..<pattern.rounds {
                 if Task.isCancelled { break }
-                await runPhase(
-                    PhaseConfig(
-                        label: L("phase.inhale"),
-                        duration: pattern.inhale,
-                        sfx: .breathInhale,
-                        voiceCue: .breathInhale,
-                        targetScale: shouldReduceMotion ? 0.85 : 1.0,
-                        onStartHaptics: { HapticsManager.shared.playBreathInhale(duration: pattern.inhale) }
-                    ),
-                    shouldReduceMotion: shouldReduceMotion
-                )
-                if Task.isCancelled { break }
-                if pattern.hold > 0 {
-                    await runPhase(
-                        PhaseConfig(
-                            label: L("phase.hold"),
-                            duration: pattern.hold,
-                            sfx: .breathHold,
-                            voiceCue: .breathHold,
-                            targetScale: nil,
-                            onStartHaptics: { HapticsManager.shared.playBreathHold() }
-                        ),
-                        shouldReduceMotion: shouldReduceMotion
+                let roundStart = Double(roundIdx) * roundDuration
+                for (config, offsetInRound) in phases {
+                    if Task.isCancelled { break }
+                    let context = BreathSessionProgressContext(
+                        round: roundIdx + 1,
+                        totalRounds: pattern.rounds,
+                        phaseStartOffset: roundStart + offsetInRound,
+                        totalSessionSeconds: totalSessionSeconds
                     )
+                    await runPhase(config, shouldReduceMotion: shouldReduceMotion, context: context)
                 }
-                if Task.isCancelled { break }
-                await runPhase(
-                    PhaseConfig(
-                        label: L("phase.exhale"),
-                        duration: pattern.exhale,
-                        sfx: .breathExhale,
-                        voiceCue: .breathExhale,
-                        targetScale: 0.65,
-                        onStartHaptics: { HapticsManager.shared.playBreathExhale(duration: pattern.exhale) }
-                    ),
-                    shouldReduceMotion: shouldReduceMotion
-                )
             }
             if !Task.isCancelled {
                 await MainActor.run {
@@ -206,8 +243,8 @@ struct BreathCoachView: View {
                     phase = L("phase.done")
                     audioEngine.playSFX(.sessionComplete)
                     HapticsManager.shared.playSuccess()
-                    let seconds = (pattern.inhale + pattern.hold + pattern.exhale) * Double(pattern.rounds)
-                    app.completeSession(minutes: max(1, Int((seconds / 60.0).rounded(.up))), poseKey: pattern.titleKey)
+                    LiveActivityManager.shared.end()
+                    app.completeSession(minutes: max(1, Int((totalSessionSeconds / 60.0).rounded(.up))), poseKey: pattern.titleKey)
                     app.unlockAchievement("achievement.breath_guru")
                     running = false
                 }
@@ -215,7 +252,7 @@ struct BreathCoachView: View {
         }
     }
 
-    private func runPhase(_ config: PhaseConfig, shouldReduceMotion: Bool) async {
+    func runPhase(_ config: BreathPhaseConfig, shouldReduceMotion: Bool, context: BreathSessionProgressContext) async {
         guard config.duration > 0 else { return }
         let clock = ContinuousClock()
         let start = clock.now
@@ -226,28 +263,45 @@ struct BreathCoachView: View {
             VoiceCoach.shared.speak(cue: config.voiceCue, fallbackText: config.label, force: true)
             config.onStartHaptics()
             if let targetScale = config.targetScale {
-                withAnimation(shouldReduceMotion ? nil : .easeInOut(duration: config.duration)) {
-                    scale = targetScale
-                }
+                withAnimation(shouldReduceMotion ? nil : .easeInOut(duration: config.duration)) { scale = targetScale }
             }
+            let remaining = max(0, Int(ceil(context.totalSessionSeconds - context.phaseStartOffset)))
+            LiveActivityManager.shared.update(
+                stepTitle: config.label,
+                stepIndex: context.round,
+                totalSteps: context.totalRounds,
+                remainingSeconds: remaining,
+                progress: context.phaseStartOffset / context.totalSessionSeconds,
+                isPaused: false
+            )
         }
         while !Task.isCancelled {
             let elapsed = start.duration(to: clock.now)
             let elapsedSeconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
             let remaining = config.duration - elapsedSeconds
             if remaining <= 0.02 { break }
+            let sessionElapsed = context.phaseStartOffset + elapsedSeconds
+            let sessionRemaining = max(0, Int(ceil(context.totalSessionSeconds - sessionElapsed)))
             await MainActor.run {
                 phaseRemaining = max(0.0, remaining)
+                LiveActivityManager.shared.update(
+                    stepTitle: config.label,
+                    stepIndex: context.round,
+                    totalSteps: context.totalRounds,
+                    remainingSeconds: sessionRemaining,
+                    progress: sessionElapsed / context.totalSessionSeconds,
+                    isPaused: false
+                )
             }
-            let step = min(0.1, remaining)
-            try? await Task.sleep(for: .seconds(step))
+            try? await Task.sleep(for: .seconds(min(0.1, remaining)))
         }
     }
 
-    private func reset() {
+    func reset() {
         breathingTask?.cancel()
         breathingTask = nil
         VoiceCoach.shared.stopSpeech()
+        LiveActivityManager.shared.end()
         running = false
         phaseRemaining = nil
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.5)) {

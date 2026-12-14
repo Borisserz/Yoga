@@ -88,6 +88,18 @@ struct MeditationPlayerView: View {
                 )
             }
             startTimer()
+            LiveActivityManager.shared.start(
+                kind: .meditation,
+                title: meditation.title,
+                totalDurationSeconds: max(1, Int(total.rounded())),
+                stepTitle: currentText,
+                stepIndex: currentStepIndex,
+                totalSteps: totalStepCount,
+                remainingSeconds: Int(ceil(remaining))
+            )
+        }
+        .onChange(of: isRunning) { _, _ in
+            syncLiveActivity()
         }
         .onChange(of: audioEngine.isAmbiencePlaying) { _, isPlaying in
             soundOn = isPlaying && !audioEngine.settings.isMuted
@@ -100,6 +112,7 @@ struct MeditationPlayerView: View {
             timerTask = nil
             audioEngine.stopAmbience()
             VoiceCoach.shared.stopSpeech()
+            LiveActivityManager.shared.end()
             soundOn = false
         }
         .sheet(isPresented: $showAudioMixer) { AudioMixerSheet() }
@@ -109,6 +122,7 @@ struct MeditationPlayerView: View {
                 timerTask = nil
                 audioEngine.stopAmbience()
                 VoiceCoach.shared.stopSpeech()
+                LiveActivityManager.shared.end()
                 dismiss()
             }
             Button("Keep Training", role: .cancel) {}
@@ -207,6 +221,7 @@ struct MeditationPlayerView: View {
                 guard isRunning, !finished else { continue }
                 elapsed += 0.1
                 if elapsed >= total { finish(); break }
+                syncLiveActivity()
 
                 if meditation.guided {
                     let idx = segmentIndex(at: elapsed)
@@ -233,6 +248,7 @@ struct MeditationPlayerView: View {
     private func finish() {
         timerTask?.cancel()
         timerTask = nil
+        LiveActivityManager.shared.end()
         guard !logged else { return }
         logged = true
         audioEngine.playSFX(.bowlEnd)
@@ -248,6 +264,28 @@ struct MeditationPlayerView: View {
     private func timeString(_ seconds: Double) -> String {
         let totalSeconds = Int(seconds.rounded())
         return String(format: "%d:%02d", totalSeconds / 60, totalSeconds % 60)
+    }
+}
+
+private extension MeditationPlayerView {
+    var currentStepIndex: Int {
+        meditation.guided && !meditation.segments.isEmpty ? segmentIndex(at: elapsed) + 1 : 1
+    }
+
+    var totalStepCount: Int {
+        meditation.guided && !meditation.segments.isEmpty ? meditation.segments.count : 1
+    }
+
+    func syncLiveActivity() {
+        guard !finished else { return }
+        LiveActivityManager.shared.update(
+            stepTitle: currentText,
+            stepIndex: currentStepIndex,
+            totalSteps: totalStepCount,
+            remainingSeconds: Int(ceil(remaining)),
+            progress: elapsed / max(1, total),
+            isPaused: !isRunning
+        )
     }
 }
 

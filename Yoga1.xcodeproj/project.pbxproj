@@ -17,6 +17,9 @@
 		B1RC01A2FE54959007056F9 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = B1RC01A1FE54959007056F9 /* FirebaseRemoteConfig */; };
 		B2W501012FE54959007056F9 /* WidgetDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2W501032FE54959007056F9 /* WidgetDataStore.swift */; };
 		B2W501022FE54959007056F9 /* PracticeActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2W501042FE54959007056F9 /* PracticeActivityAttributes.swift */; };
+		W50200012FE54959007056F9 /* WidgetDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2W501032FE54959007056F9 /* WidgetDataStore.swift */; };
+		W50200022FE54959007056F9 /* PracticeActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2W501042FE54959007056F9 /* PracticeActivityAttributes.swift */; };
+		W50200032FE54959007056F9 /* Yoga1Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = W50200072FE54959007056F9 /* Yoga1Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -34,7 +37,28 @@
 			remoteGlobalIDString = 9354D0102F9AAB6600A36255;
 			remoteInfo = Yoga1;
 		};
+		W50200042FE54959007056F9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9354D0092F9AAB6600A36255 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = W502000D2FE54959007056F9;
+			remoteInfo = Yoga1Widgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		W50200062FE54959007056F9 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				W50200032FE54959007056F9 /* Yoga1Widgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		67A3B7AD940F408FBD14AD64 /* Yoga1UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Yoga1UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -42,6 +66,7 @@
 		9D40853FBC774FA7A837D3D4 /* Yoga1Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Yoga1Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B2W501032FE54959007056F9 /* WidgetDataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDataStore.swift; sourceTree = "<group>"; };
 		B2W501042FE54959007056F9 /* PracticeActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeActivityAttributes.swift; sourceTree = "<group>"; };
+		W50200072FE54959007056F9 /* Yoga1Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Yoga1Widgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -51,6 +76,13 @@
 				Info.plist,
 			);
 			target = 9354D0102F9AAB6600A36255 /* Yoga1 */;
+		};
+		W50200082FE54959007056F9 /* Exceptions set for "Yoga1Widgets" folder */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = W502000D2FE54959007056F9 /* Yoga1Widgets */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -71,6 +103,14 @@
 		96333D762FDF45E7AAE3568F /* Yoga1Tests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Yoga1Tests;
+			sourceTree = "<group>";
+		};
+		W50200092FE54959007056F9 /* Yoga1Widgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				W50200082FE54959007056F9 /* Exceptions set for "Yoga1Widgets" folder */,
+			);
+			path = Yoga1Widgets;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -105,6 +145,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		W502000A2FE54959007056F9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -112,6 +159,7 @@
 			isa = PBXGroup;
 			children = (
 				9354D0132F9AAB6600A36255 /* Yoga1 */,
+				W50200092FE54959007056F9 /* Yoga1Widgets */,
 				B2W501052FE54959007056F9 /* Yoga1Shared */,
 				96333D762FDF45E7AAE3568F /* Yoga1Tests */,
 				6159C23D82AF46BEB62F7D6F /* Yoga1UITests */,
@@ -132,6 +180,7 @@
 			isa = PBXGroup;
 			children = (
 				9354D0112F9AAB6600A36255 /* Yoga1.app */,
+				W50200072FE54959007056F9 /* Yoga1Widgets.appex */,
 				9D40853FBC774FA7A837D3D4 /* Yoga1Tests.xctest */,
 				67A3B7AD940F408FBD14AD64 /* Yoga1UITests.xctest */,
 			);
@@ -170,11 +219,13 @@
 				9354D00D2F9AAB6600A36255 /* Sources */,
 				9354D00E2F9AAB6600A36255 /* Frameworks */,
 				9354D00F2F9AAB6600A36255 /* Resources */,
+				W50200062FE54959007056F9 /* Embed Foundation Extensions */,
 				C1CRASHRUNFE54959007056F9 /* Upload Crashlytics dSYM */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				W50200052FE54959007056F9 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				9354D0132F9AAB6600A36255 /* Yoga1 */,
@@ -193,6 +244,28 @@
 			productName = Yoga1;
 			productReference = 9354D0112F9AAB6600A36255 /* Yoga1.app */;
 			productType = "com.apple.product-type.application";
+		};
+		W502000D2FE54959007056F9 /* Yoga1Widgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = W50200102FE54959007056F9 /* Build configuration list for PBXNativeTarget "Yoga1Widgets" */;
+			buildPhases = (
+				W502000C2FE54959007056F9 /* Sources */,
+				W502000A2FE54959007056F9 /* Frameworks */,
+				W502000B2FE54959007056F9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				W50200092FE54959007056F9 /* Yoga1Widgets */,
+			);
+			name = Yoga1Widgets;
+			packageProductDependencies = (
+			);
+			productName = Yoga1Widgets;
+			productReference = W50200072FE54959007056F9 /* Yoga1Widgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		BF6BD312D97A436EBD936FA6 /* Yoga1UITests */ = {
 			isa = PBXNativeTarget;
@@ -238,6 +311,9 @@
 						CreatedOnToolsVersion = 26.3;
 						TestTargetID = 9354D0102F9AAB6600A36255;
 					};
+					W502000D2FE54959007056F9 = {
+						CreatedOnToolsVersion = 26.3;
+					};
 				};
 			};
 			buildConfigurationList = 9354D00C2F9AAB6600A36255 /* Build configuration list for PBXProject "Yoga1" */;
@@ -259,6 +335,7 @@
 			projectRoot = "";
 			targets = (
 				9354D0102F9AAB6600A36255 /* Yoga1 */,
+				W502000D2FE54959007056F9 /* Yoga1Widgets */,
 				049D0D9881FF4F28AC335CCF /* Yoga1Tests */,
 				BF6BD312D97A436EBD936FA6 /* Yoga1UITests */,
 			);
@@ -267,6 +344,13 @@
 
 /* Begin PBXResourcesBuildPhase section */
 		9354D00F2F9AAB6600A36255 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		W502000B2FE54959007056F9 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -327,6 +411,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		W502000C2FE54959007056F9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				W50200012FE54959007056F9 /* WidgetDataStore.swift in Sources */,
+				W50200022FE54959007056F9 /* PracticeActivityAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -339,6 +432,11 @@
 			isa = PBXTargetDependency;
 			target = 9354D0102F9AAB6600A36255 /* Yoga1 */;
 			targetProxy = 2A1F4C275F854837B8B625DB /* PBXContainerItemProxy */;
+		};
+		W50200052FE54959007056F9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = W502000D2FE54959007056F9 /* Yoga1Widgets */;
+			targetProxy = W50200042FE54959007056F9 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -633,6 +731,73 @@
 			};
 			name = Release;
 		};
+		W502000E2FE54959007056F9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Yoga1Widgets/Yoga1Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LSCCP92LMG;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Yoga1Widgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Yoga1Widgets;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.Yoga.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		W502000F2FE54959007056F9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Yoga1Widgets/Yoga1Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LSCCP92LMG;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Yoga1Widgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Yoga1Widgets;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.Yoga.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -668,6 +833,15 @@
 			buildConfigurations = (
 				1C20299E0ABE4105B79E5453 /* Debug */,
 				081DCB184CB141DD8A3A6963 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		W50200102FE54959007056F9 /* Build configuration list for PBXNativeTarget "Yoga1Widgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				W502000E2FE54959007056F9 /* Debug */,
+				W502000F2FE54959007056F9 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

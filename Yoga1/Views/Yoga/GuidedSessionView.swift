@@ -94,6 +94,7 @@ struct GuidedSessionView: View {
         }
         .onAppear {
             startTimer()
+            startLiveActivity()
             audioEngine.playSFX(.bowlStart)
             if let pose = current {
                 speakPoseCue(pose)
@@ -105,12 +106,21 @@ struct GuidedSessionView: View {
         .onDisappear {
             stopTimer()
             VoiceCoach.shared.stopSpeech()
+            if cameraLaunch == nil {
+                LiveActivityManager.shared.end()
+            }
         }
-        .onChange(of: cameraLaunch) { _, launch in
+        .onChange(of: isPlaying) { _, _ in
+            syncLiveActivity()
+        }
+        .onChange(of: cameraLaunch) { oldLaunch, launch in
             if launch != nil {
                 isPlaying = false
                 pendingPoseCueTask?.cancel()
                 VoiceCoach.shared.stopSpeech()
+                syncLiveActivity()
+            } else if oldLaunch != nil, !finished {
+                startLiveActivity()
             }
         }
         .sheet(isPresented: $showAudioMixer) { AudioMixerSheet() }
@@ -124,6 +134,7 @@ struct GuidedSessionView: View {
             Button("Discard", role: .destructive) {
                 stopTimer()
                 VoiceCoach.shared.stopSpeech()
+                LiveActivityManager.shared.end()
                 dismiss()
             }
             Button("Keep Training", role: .cancel) {}
@@ -210,7 +221,11 @@ private extension GuidedSessionView {
                 guard !Task.isCancelled, isPlaying, !finished, let pose = current else { continue }
                 practiceElapsedSeconds += 0.1
                 withAnimation(.linear(duration: 0.1)) { progress += 0.1 / Double(max(1, pose.holdSeconds)) }
-                if progress >= 1 { advance(poseFullyHeld: true) }
+                if progress >= 1 {
+                    advance(poseFullyHeld: true)
+                } else {
+                    syncLiveActivity()
+                }
             }
         }
     }
@@ -257,6 +272,7 @@ private extension GuidedSessionView {
         if index < plan.poses.count - 1 {
             index += 1
             progress = 0
+            syncLiveActivity()
             if let nextPose = current {
                 if wasFullyHeld {
                     audioEngine.playSFX(.holdComplete)
@@ -285,6 +301,7 @@ private extension GuidedSessionView {
 
     func finish() {
         stopTimer()
+        LiveActivityManager.shared.end()
         guard !logged else { return }
         logged = true
         audioEngine.playSFX(.sessionComplete)
@@ -297,5 +314,52 @@ private extension GuidedSessionView {
         }
         onFinished?(awardedMinutes, completedPoseCount)
         withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { finished = true }
+    }
+
+    var totalPlanDurationSeconds: Int {
+        max(1, plan.poses.reduce(0) { $0 + max(1, $1.holdSeconds) })
+    }
+
+    var remainingPlanSeconds: Int {
+        guard let pose = current, !finished else { return 0 }
+        let hold = Double(max(1, pose.holdSeconds))
+        let currentRemaining = max(0, hold * (1.0 - min(1.0, max(0.0, progress))))
+        let subsequent = plan.poses.dropFirst(index + 1).reduce(0) { $0 + max(1, $1.holdSeconds) }
+        return Int(ceil(currentRemaining)) + subsequent
+    }
+
+    var overallPlanProgress: Double {
+        guard let pose = current else { return finished ? 1.0 : 0.0 }
+        let completed = plan.poses.prefix(index).reduce(0.0) { $0 + Double(max(1, $1.holdSeconds)) }
+        let currentHeld = Double(max(1, pose.holdSeconds)) * min(1.0, max(0.0, progress))
+        return (completed + currentHeld) / Double(totalPlanDurationSeconds)
+    }
+
+    func startLiveActivity() {
+        guard let pose = current, !finished else { return }
+        LiveActivityManager.shared.start(
+            kind: .yoga,
+            title: plan.title,
+            totalDurationSeconds: totalPlanDurationSeconds,
+            stepTitle: pose.name,
+            stepIndex: index + 1,
+            totalSteps: plan.poses.count,
+            remainingSeconds: remainingPlanSeconds
+        )
+        if !isPlaying || index > 0 || progress > 0 {
+            syncLiveActivity()
+        }
+    }
+
+    func syncLiveActivity() {
+        guard let pose = current, !finished else { return }
+        LiveActivityManager.shared.update(
+            stepTitle: pose.name,
+            stepIndex: index + 1,
+            totalSteps: plan.poses.count,
+            remainingSeconds: remainingPlanSeconds,
+            progress: overallPlanProgress,
+            isPaused: !isPlaying
+        )
     }
 }

@@ -1,6 +1,7 @@
 included:
   - Yoga1
   - Yoga1Shared
+  - Yoga1Widgets
   - Yoga1Tests
 
 excluded:
