@@ -50,7 +50,20 @@
 				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
 			</array>
 		</dict>
-		<!-- Journal / mood / avatar / local session history stay on-device (UserDefaults) — not collected off-device -->
+		<!-- Journal / mood / avatar / local session history stay on-device by default -->
+		<!-- Optional opt-in Cloud AI flow / journal reflection excerpts (anonymized, never stored off-device) -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
 		<!-- Firebase Analytics / Crashlytics product usage -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
@@ -107,13 +120,14 @@
 
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
-		<!-- AppState persistence via UserDefaults -->
+		<!-- AppState, preferences, and App Group (group.com.borisdev.Yoga) persistence via UserDefaults -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
+				<string>1C8F.1</string>
 			</array>
 		</dict>
 	</array>
