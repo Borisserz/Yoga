@@ -54,13 +54,13 @@ struct SessionStudioView: View {
             .navigationDestination(isPresented: $showingBreathCoach) {
                 BreathCoachView()
             }
-            .onAppear {
-                animateBackground = true
-                applyPendingDeepLink()
-            }
-            .onChange(of: app.pendingDeepLink) { _, _ in
-                applyPendingDeepLink()
-            }
+        }
+        .onAppear {
+            animateBackground = true
+            applyPendingDeepLink()
+        }
+        .onChange(of: app.pendingDeepLink) { _, _ in
+            applyPendingDeepLink()
         }
         .sheet(isPresented: $showAmbient) {
             AmbientSceneView()
@@ -82,8 +82,24 @@ struct SessionStudioView: View {
 
     private func applyPendingDeepLink() {
         guard app.pendingDeepLink == .breathing else { return }
+        let hasActiveModal = showAmbient
+            || selectedAIPose != nil
+            || activeCameraPose != nil
+            || navigatingPose != nil
+
         app.pendingDeepLink = nil
-        showingBreathCoach = true
+        if hasActiveModal {
+            showAmbient = false
+            selectedAIPose = nil
+            activeCameraPose = nil
+            navigatingPose = nil
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(250))
+                showingBreathCoach = true
+            }
+        } else {
+            showingBreathCoach = true
+        }
     }
 
     private func studioHeroBanner(palette: SanctuaryPalette) -> some View {

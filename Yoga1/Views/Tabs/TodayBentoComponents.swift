@@ -17,9 +17,7 @@ struct SanctuaryPreviewCard: View {
         let stage = SanctuaryStage.stage(forXP: totalXP)
         let stageTint = (stage.fallbackColors.first ?? palette.primaryAccent).opacity(0.14)
 
-        NavigationLink {
-            SanctuaryView()
-        } label: {
+        NavigationLink(value: TodayRoute.sanctuary) {
             HStack(spacing: 16) {
                 dioramaPreview(stage: stage, palette: palette)
                 stageDetails(stage: stage, palette: palette)

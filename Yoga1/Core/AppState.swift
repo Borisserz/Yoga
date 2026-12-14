@@ -386,6 +386,7 @@ final class AppState {
             // Migrate the legacy onboarding flag if present.
             hasCompletedOnboarding = defaults.bool(forKey: "hasCompletedOnboarding")
             avatarData = avatarStorage.load()
+            syncWidgetSnapshot()
             return
         }
         hasCompletedOnboarding = snapshot.hasCompletedOnboarding
@@ -417,6 +418,7 @@ final class AppState {
                 persist()
             }
         }
+        syncWidgetSnapshot()
     }
 }
 

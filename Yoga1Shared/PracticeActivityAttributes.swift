@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
 
 nonisolated enum PracticeActivityKind: String, Codable, Hashable, Sendable {
     case yoga
@@ -17,8 +20,6 @@ nonisolated enum PracticeActivityKind: String, Codable, Hashable, Sendable {
 }
 
 #if canImport(ActivityKit)
-import ActivityKit
-
 nonisolated struct PracticeActivityAttributes: ActivityAttributes, Sendable {
     nonisolated struct ContentState: Codable, Hashable, Sendable {
         var currentStepTitle: String

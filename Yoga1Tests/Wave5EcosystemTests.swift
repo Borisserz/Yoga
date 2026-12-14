@@ -1,0 +1,165 @@
+import XCTest
+@testable import Yoga1
+
+final class Wave5EcosystemTests: XCTestCase {
+
+    private var suiteName: String!
+    private var defaults: UserDefaults!
+    private var tempDir: URL!
+
+    override func setUpWithError() throws {
+        suiteName = "com.borisdev.Yoga.wave5tests.\(UUID().uuidString)"
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("YogaWave5Tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        if let suiteName {
+            UserDefaults.standard.removePersistentDomain(forName: suiteName)
+        }
+        if let tempDir {
+            try? FileManager.default.removeItem(at: tempDir)
+        }
+    }
+
+    // MARK: - YogaDeepLink
+
+    func testDeepLinkParsingAndCanonicalURLs() throws {
+        let startURL = try XCTUnwrap(URL(string: "yoga1://start-today"))
+        let sanctuaryURL = try XCTUnwrap(URL(string: "yoga1://sanctuary"))
+        let builderURL = try XCTUnwrap(URL(string: "yoga1://builder"))
+        let breathingURL = try XCTUnwrap(URL(string: "yoga1://breathing"))
+
+        XCTAssertEqual(YogaDeepLink.parse(startURL), .startToday)
+        XCTAssertEqual(YogaDeepLink.parse(sanctuaryURL), .sanctuary)
+        XCTAssertEqual(YogaDeepLink.parse(builderURL), .builder)
+        XCTAssertEqual(YogaDeepLink.parse(breathingURL), .breathing)
+
+        XCTAssertEqual(YogaDeepLink.startToday.url, startURL)
+        XCTAssertEqual(YogaDeepLink.sanctuary.url, sanctuaryURL)
+        XCTAssertEqual(YogaDeepLink.builder.url, builderURL)
+        XCTAssertEqual(YogaDeepLink.breathing.url, breathingURL)
+
+        let uppercase = try XCTUnwrap(URL(string: "YOGA1://SANCTUARY"))
+        XCTAssertEqual(YogaDeepLink.parse(uppercase), .sanctuary)
+
+        let pathFallback = try XCTUnwrap(URL(string: "yoga1:/builder"))
+        XCTAssertEqual(YogaDeepLink.parse(pathFallback), .builder)
+
+        let opaqueFallback = try XCTUnwrap(URL(string: "yoga1:breathing"))
+        XCTAssertEqual(YogaDeepLink.parse(opaqueFallback), .breathing)
+
+        let wrongScheme = try XCTUnwrap(URL(string: "https://start-today"))
+        let unknownHost = try XCTUnwrap(URL(string: "yoga1://unknown-route"))
+        XCTAssertNil(YogaDeepLink.parse(wrongScheme))
+        XCTAssertNil(YogaDeepLink.parse(unknownHost))
+    }
+
+    // MARK: - WidgetDataStore
+
+    func testWidgetDataStoreSaveLoadClearWithIsolatedDefaults() {
+        XCTAssertEqual(WidgetDataStore.load(defaults: defaults), .emptyDefault)
+
+        let snapshot = WidgetSanctuarySnapshot(
+            streakDays: 7,
+            sessionsThisWeek: 4,
+            weeklyTargetDays: 5,
+            sanctuaryStageRawValue: 3,
+            sanctuaryStageTitle: "Bamboo Grove",
+            totalXP: 420,
+            xpToNextStage: 280,
+            practicedToday: true,
+            suggestedPracticeTitle: "Evening Flow",
+            suggestedMinutes: 15,
+            updatedAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+
+        WidgetDataStore.save(snapshot, defaults: defaults)
+        XCTAssertEqual(WidgetDataStore.load(defaults: defaults), snapshot)
+
+        WidgetDataStore.clear(defaults: defaults)
+        XCTAssertEqual(WidgetDataStore.load(defaults: defaults), .emptyDefault)
+    }
+
+    // MARK: - AppState Deep Links & Snapshot Isolation
+
+    @MainActor
+    func testAppStateDeepLinkDefersDuringOnboardingAndResetsCleanly() {
+        let app = AppState(defaults: defaults, avatarStorage: AvatarStorage(directoryURL: tempDir))
+        XCTAssertFalse(app.hasCompletedOnboarding)
+        XCTAssertEqual(app.selectedTab, 0)
+
+        app.handleDeepLink(.breathing)
+        XCTAssertEqual(app.pendingDeepLink, .breathing)
+        XCTAssertEqual(app.selectedTab, 0, "Tab must not change before onboarding completes")
+
+        app.completeOnboarding()
+        XCTAssertTrue(app.hasCompletedOnboarding)
+        XCTAssertEqual(app.selectedTab, 2, "Pending breathing deep link should route to tab 2 on onboarding completion")
+        XCTAssertEqual(app.pendingDeepLink, .breathing)
+
+        app.handleDeepLink(.sanctuary)
+        XCTAssertEqual(app.selectedTab, 0)
+        XCTAssertEqual(app.pendingDeepLink, .sanctuary)
+
+        app.reset()
+        XCTAssertNil(app.pendingDeepLink)
+        XCTAssertEqual(app.selectedTab, 0)
+    }
+
+    @MainActor
+    func testAppStateBuildWidgetSnapshotAndStandardDefaultsIsolation() {
+        let sharedDefaults = WidgetDataStore.sharedDefaults()
+        let priorSharedData = sharedDefaults.data(forKey: WidgetDataStore.snapshotKey)
+        defer {
+            if let priorSharedData {
+                sharedDefaults.set(priorSharedData, forKey: WidgetDataStore.snapshotKey)
+            } else {
+                sharedDefaults.removeObject(forKey: WidgetDataStore.snapshotKey)
+            }
+        }
+
+        let sentinel = WidgetSanctuarySnapshot(
+            streakDays: 99,
+            sessionsThisWeek: 6,
+            weeklyTargetDays: 7,
+            sanctuaryStageRawValue: 6,
+            sanctuaryStageTitle: "Eternal Sanctuary",
+            totalXP: 2500,
+            xpToNextStage: 0,
+            practicedToday: true,
+            suggestedPracticeTitle: "Sentinel Flow",
+            suggestedMinutes: 20,
+            updatedAt: Date(timeIntervalSince1970: 1_750_000_000)
+        )
+        WidgetDataStore.save(sentinel, defaults: sharedDefaults)
+
+        let app = AppState(defaults: defaults, avatarStorage: AvatarStorage(directoryURL: tempDir))
+        app.completeOnboarding(weeklyTarget: 4, sessionLength: 15)
+        app.completeSession(minutes: 10, poseKey: "tadasana", accuracy: 0.5)
+
+        let built = app.buildWidgetSnapshot()
+        XCTAssertEqual(built.streakDays, 1)
+        XCTAssertEqual(built.sessionsThisWeek, 1)
+        XCTAssertEqual(built.weeklyTargetDays, 4)
+        XCTAssertTrue(built.practicedToday)
+        XCTAssertEqual(built.totalXP, 110)
+        XCTAssertEqual(built.sanctuaryStageRawValue, SanctuaryStage.stoneCourtyard.rawValue)
+        XCTAssertEqual(built.sanctuaryStageTitle, SanctuaryStage.stoneCourtyard.title)
+        XCTAssertEqual(built.xpToNextStage, SanctuaryStage.bambooGrove.minimumXP - 110)
+        XCTAssertEqual(built.suggestedMinutes, AdaptivePlanEngine.plan(for: app).totalMinutes)
+        XCTAssertEqual(built.suggestedPracticeTitle, AdaptivePlanEngine.plan(for: app).title)
+
+        // Stage 6 should yield 0 XP to next stage.
+        app.totalXP = SanctuaryStage.eternalSanctuary.minimumXP + 150
+        XCTAssertEqual(app.buildWidgetSnapshot().sanctuaryStageRawValue, 6)
+        XCTAssertEqual(app.buildWidgetSnapshot().xpToNextStage, 0)
+
+        // Non-standard defaults AppState must not overwrite or clear live shared WidgetDataStore.
+        XCTAssertEqual(WidgetDataStore.load(defaults: sharedDefaults), sentinel)
+        app.reset()
+        XCTAssertEqual(WidgetDataStore.load(defaults: sharedDefaults), sentinel)
+    }
+}

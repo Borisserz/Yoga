@@ -119,6 +119,7 @@ private struct RootContainerView: View {
                 if newPhase == .active {
                     authManager.ensureSignedInAnonymously()
                     app.refreshReminders()
+                    app.syncWidgetSnapshot()
                     Task { await versionManager.checkForUpdates() }
                 }
             }

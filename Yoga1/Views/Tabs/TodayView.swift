@@ -1,6 +1,10 @@
 internal import SwiftUI
 import SwiftData
 
+enum TodayRoute: Hashable {
+    case sanctuary
+}
+
 /// The personalized home screen. Surfaces one adaptive "practice for today",
 /// the floating 3D Living Sanctuary preview, intensity controls, and progress metrics.
 struct TodayView: View {
@@ -17,7 +21,7 @@ struct TodayView: View {
     @State private var showingStreakDetail = false
     @State private var showingMoodCheckIn = false
     @State private var showingPracticeBuilder = false
-    @State private var showingSanctuary = false
+    @State private var navigationPath: [TodayRoute] = []
 
     init() {}
 
@@ -29,7 +33,7 @@ struct TodayView: View {
         let plan = self.plan
         let palette = themeManager.palette(for: colorScheme)
 
-        NavigationStack {
+        NavigationStack(path: $navigationPath) {
             ZStack {
                 SanctuaryBackdropView(animate: animateBackground)
                 ScrollView(showsIndicators: false) {
@@ -70,8 +74,11 @@ struct TodayView: View {
             }
             .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
             .navigationTitle("Today")
-            .navigationDestination(isPresented: $showingSanctuary) {
-                SanctuaryView()
+            .navigationDestination(for: TodayRoute.self) { route in
+                switch route {
+                case .sanctuary:
+                    SanctuaryView()
+                }
             }
         }
         .onAppear {
@@ -85,7 +92,7 @@ struct TodayView: View {
             GuidedSessionView(plan: self.plan)
         }
         .sheet(isPresented: $showingPracticeBuilder) {
-            NavigationStack {
+            NavigationStack(path: $navigationPath) {
                 PracticeBuilderView(showsCloseButton: true)
             }
         }
@@ -103,15 +110,42 @@ struct TodayView: View {
     private func applyPendingDeepLink() {
         guard let link = app.pendingDeepLink else { return }
         switch link {
+        case .startToday, .builder, .sanctuary:
+            break
+        case .breathing:
+            return
+        }
+
+        let hasActiveModal = showSession
+            || showingPracticeBuilder
+            || showingMinutesDetail
+            || showingStreakDetail
+            || showingMoodCheckIn
+
+        app.pendingDeepLink = nil
+        if hasActiveModal {
+            showSession = false
+            showingPracticeBuilder = false
+            showingMinutesDetail = false
+            showingStreakDetail = false
+            showingMoodCheckIn = false
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(250))
+                presentDeepLinkTarget(link)
+            }
+        } else {
+            presentDeepLinkTarget(link)
+        }
+    }
+
+    private func presentDeepLinkTarget(_ link: YogaDeepLink) {
+        switch link {
         case .startToday:
-            app.pendingDeepLink = nil
             showSession = true
         case .builder:
-            app.pendingDeepLink = nil
             showingPracticeBuilder = true
         case .sanctuary:
-            app.pendingDeepLink = nil
-            showingSanctuary = true
+            navigationPath = [.sanctuary]
         case .breathing:
             break
         }
