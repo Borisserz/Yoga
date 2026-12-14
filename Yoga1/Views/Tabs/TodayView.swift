@@ -1,4 +1,5 @@
 internal import SwiftUI
+import SwiftData
 
 /// The personalized home screen. Surfaces one adaptive "practice for today",
 /// the floating 3D Living Sanctuary preview, intensity controls, and progress metrics.
@@ -193,4 +194,5 @@ private struct BuildPracticeBentoCard: View {
         .environment(ThemeManager.shared)
         .environment(YogaAudioEngine.shared)
         .environment(AIProxyService.shared)
+        .modelContainer(for: CustomFlowModel.self, inMemory: true)
 }

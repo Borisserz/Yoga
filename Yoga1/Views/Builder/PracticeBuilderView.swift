@@ -29,7 +29,6 @@ struct PracticeBuilderView: View {
     @State private var useCloudAI = false
     @State private var isGenerating = false
     @State private var generatedPlan: GeneratedFlowPlan?
-    @State private var savedFlowID: UUID?
     @State private var activePractice: ActiveBuilderPractice?
     @State private var showAIConsent = false
     @State private var animateBackground = false
@@ -63,9 +62,10 @@ struct PracticeBuilderView: View {
                     }
 
                     if let generatedPlan {
+                        let isPlanSaved = savedFlows.contains { $0.flowId == generatedPlan.id }
                         BuilderGeneratedFlowPreviewCard(
                             plan: generatedPlan,
-                            isSaved: savedFlowID == generatedPlan.id,
+                            isSaved: isPlanSaved,
                             palette: palette,
                             onSave: { saveFlow(generatedPlan) },
                             onStart: { startPractice(generatedPlan) }
@@ -142,17 +142,15 @@ struct PracticeBuilderView: View {
         let anim: Animation? = reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.8)
         withAnimation(anim) {
             generatedPlan = plan
-            savedFlowID = nil
         }
         isGenerating = false
         HapticsManager.shared.playSuccess()
     }
 
     private func saveFlow(_ plan: GeneratedFlowPlan) {
-        guard savedFlowID != plan.id else { return }
+        guard !savedFlows.contains(where: { $0.flowId == plan.id }) else { return }
         modelContext.insert(plan.makeSwiftDataModel())
         try? modelContext.save()
-        savedFlowID = plan.id
         HapticsManager.shared.playSuccess()
     }
 

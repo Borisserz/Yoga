@@ -142,7 +142,7 @@ struct BuilderFocusZonesCard: View {
                 Text(FlowBuilderEngine.focusZoneLabel(zone))
                     .font(SanctuaryFont.roundedCaption(12))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.68)
             }
             .foregroundStyle(isSelected ? activeFg : palette.textPrimary)
             .padding(.horizontal, 10)
@@ -305,6 +305,7 @@ struct BuilderParametersCard: View {
             )
         }
         .buttonStyle(.tactile)
+        .accessibilityAddTraits(active ? [.isSelected] : [])
     }
 }
 

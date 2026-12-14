@@ -33,9 +33,17 @@ struct JournalWeeklyReflectionCard: View {
         }
         .padding(18)
         .sanctuaryGlass(cornerRadius: 26, tint: palette.primaryAccent.opacity(palette.isDark ? 0.14 : 0.09))
-        .sheet(isPresented: $showAIConsent) {
-            AIConsentSheet()
-        }
+        .sheet(
+            isPresented: $showAIConsent,
+            onDismiss: {
+                if !aiProxy.hasCloudAIConsent {
+                    pendingCloudReflect = false
+                }
+            },
+            content: {
+                AIConsentSheet()
+            }
+        )
         .onChange(of: aiProxy.hasCloudAIConsent) { _, granted in
             if granted && pendingCloudReflect {
                 pendingCloudReflect = false
