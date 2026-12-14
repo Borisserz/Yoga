@@ -297,3 +297,54 @@ final class Wave5EcosystemTests: XCTestCase {
         XCTAssertNil(manager.activeSessionToken)
     }
 }
+
+extension Wave5EcosystemTests {
+
+    // MARK: - HealthKit 2.0 Classification & Calories
+
+    func testHealthKitPracticeClassificationAndCalories() {
+        XCTAssertEqual(HealthKitManager.classifyPractice(poseKey: "tadasana"), .yogaWorkout)
+        XCTAssertEqual(HealthKitManager.classifyPractice(poseKey: "warrior_i"), .yogaWorkout)
+        XCTAssertEqual(HealthKitManager.classifyPractice(poseKey: "  Downward_Dog "), .yogaWorkout)
+
+        XCTAssertEqual(HealthKitManager.classifyPractice(poseKey: nil), .mindfulSession)
+        XCTAssertEqual(HealthKitManager.classifyPractice(poseKey: ""), .mindfulSession)
+        XCTAssertEqual(HealthKitManager.classifyPractice(poseKey: "   "), .mindfulSession)
+        XCTAssertEqual(HealthKitManager.classifyPractice(poseKey: "breath.box"), .mindfulSession)
+        XCTAssertEqual(HealthKitManager.classifyPractice(poseKey: "  BREATH.deep "), .mindfulSession)
+        XCTAssertEqual(HealthKitManager.classifyPractice(poseKey: "meditation.morning_clarity"), .mindfulSession)
+        XCTAssertEqual(HealthKitManager.classifyPractice(poseKey: "ambient_relax"), .mindfulSession)
+        XCTAssertEqual(HealthKitManager.classifyPractice(poseKey: "mindful_reset"), .mindfulSession)
+
+        XCTAssertEqual(HealthKitManager.estimatedCalories(minutes: 20, kind: .yogaWorkout), 70.0, accuracy: 0.001)
+        XCTAssertEqual(HealthKitManager.estimatedCalories(minutes: 1, kind: .yogaWorkout), 3.5, accuracy: 0.001)
+        XCTAssertEqual(HealthKitManager.estimatedCalories(minutes: 20, kind: .mindfulSession), 0.0, accuracy: 0.001)
+        XCTAssertEqual(HealthKitManager.estimatedCalories(minutes: 0, kind: .yogaWorkout), 0.0, accuracy: 0.001)
+        XCTAssertEqual(HealthKitManager.estimatedCalories(minutes: -5, kind: .yogaWorkout), 0.0, accuracy: 0.001)
+    }
+
+    // MARK: - Ecosystem Apps Catalog
+
+    func testEcosystemAppsCatalogIntegrity() {
+        let apps = EcosystemAppsCatalog.apps
+        XCTAssertEqual(apps.count, 3)
+
+        let ids = apps.map(\.id)
+        XCTAssertEqual(Set(ids).count, 3)
+        XCTAssertEqual(EcosystemAppsCatalog.yogaAppStoreID, "6795662863")
+        XCTAssertFalse(ids.contains(EcosystemAppsCatalog.yogaAppStoreID))
+
+        XCTAssertEqual(EcosystemAppsCatalog.developerProfileURL.scheme, "https")
+        XCTAssertEqual(EcosystemAppsCatalog.developerProfileURL.host, "apps.apple.com")
+
+        for item in apps {
+            XCTAssertFalse(item.id.isEmpty)
+            XCTAssertFalse(item.name.isEmpty)
+            XCTAssertFalse(item.taglineKey.isEmpty)
+            XCTAssertFalse(item.iconSymbol.isEmpty)
+            XCTAssertEqual(item.appStoreURL.scheme, "https")
+            XCTAssertEqual(item.appStoreURL.host, "apps.apple.com")
+            XCTAssertTrue(item.appStoreURL.absoluteString.contains(item.id))
+        }
+    }
+}

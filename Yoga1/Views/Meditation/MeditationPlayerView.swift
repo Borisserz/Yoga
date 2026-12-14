@@ -260,7 +260,7 @@ struct MeditationPlayerView: View {
         audioEngine.playSFX(.bowlEnd)
         HapticsManager.shared.playSuccess()
         let mins = max(1, Int((total / 60).rounded()))
-        app.completeSession(minutes: mins)
+        app.completeSession(minutes: mins, poseKey: "meditation.\(meditation.key)")
         if !app.earnedAchievements.contains("achievement.zen") {
             app.unlockAchievement("achievement.zen")
         }

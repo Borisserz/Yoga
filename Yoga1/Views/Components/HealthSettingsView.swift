@@ -55,6 +55,10 @@ struct HealthSettingsView: View {
                     .padding(18)
                     .sanctuaryGlass(cornerRadius: 20, tint: (healthManager.isAuthorized ? Color.green : Color.orange).opacity(0.08))
 
+                    if healthManager.isAuthorized {
+                        autoSyncCard(palette: palette)
+                    }
+
                     VStack(alignment: .leading, spacing: 16) {
                         Text("Sync details")
                             .font(SanctuaryFont.roundedTitle(14))
@@ -149,6 +153,7 @@ struct HealthSettingsView: View {
         Task {
             await healthManager.syncNow(
                 replayMinutes: latest?.durationMinutes,
+                poseKey: latest?.poseKey,
                 endDate: latest?.date
             )
             await MainActor.run {
@@ -158,6 +163,28 @@ struct HealthSettingsView: View {
                 }
             }
         }
+    }
+
+    private func autoSyncCard(palette: SanctuaryPalette) -> some View {
+        Toggle(isOn: $healthManager.autoSyncEnabled) {
+            HStack(spacing: 14) {
+                Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(palette.primaryAccent)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Auto-Sync Completed Sessions")
+                        .font(SanctuaryFont.roundedTitle(15))
+                        .foregroundStyle(palette.textPrimary)
+                    Text("Automatically save yoga workouts & mindful minutes after each session.")
+                        .font(SanctuaryFont.roundedBody(12))
+                        .foregroundStyle(palette.textSecondary)
+                }
+            }
+        }
+        .tint(palette.primaryAccent)
+        .padding(18)
+        .sanctuaryGlass(cornerRadius: 20)
     }
 }
 

@@ -226,8 +226,7 @@ final class AppState {
                                              level: level)
         Task {
             let end = Date()
-            let start = end.addingTimeInterval(TimeInterval(-awarded * 60))
-            await HealthKitManager.shared.saveMindfulMinutes(minutes: awarded, startDate: start, endDate: end)
+            await HealthKitManager.shared.recordCompletedPractice(minutes: awarded, poseKey: poseKey, endDate: end)
         }
         persist()
     }

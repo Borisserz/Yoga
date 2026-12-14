@@ -79,6 +79,7 @@ struct MoreTabView: View {
                         shareAchievement = ShareableAchievement(id: achievementId)
                     }
                     ProfileSettingsLegalSection(supportURL: Self.supportURL, privacyPolicyURL: Self.privacyPolicyURL, palette: palette)
+                    ProfileEcosystemAppsCard(palette: palette)
                     deleteDataButton(palette: palette)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
