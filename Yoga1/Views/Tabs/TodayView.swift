@@ -22,6 +22,7 @@ struct TodayView: View {
     @State private var showingMoodCheckIn = false
     @State private var showingPracticeBuilder = false
     @State private var navigationPath: [TodayRoute] = []
+    @State private var pendingModalTask: Task<Void, Never>?
 
     init() {}
 
@@ -92,7 +93,7 @@ struct TodayView: View {
             GuidedSessionView(plan: self.plan)
         }
         .sheet(isPresented: $showingPracticeBuilder) {
-            NavigationStack(path: $navigationPath) {
+            NavigationStack {
                 PracticeBuilderView(showsCloseButton: true)
             }
         }
@@ -123,14 +124,16 @@ struct TodayView: View {
             || showingMoodCheckIn
 
         app.pendingDeepLink = nil
+        pendingModalTask?.cancel()
         if hasActiveModal {
             showSession = false
             showingPracticeBuilder = false
             showingMinutesDetail = false
             showingStreakDetail = false
             showingMoodCheckIn = false
-            Task { @MainActor in
+            pendingModalTask = Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
                 presentDeepLinkTarget(link)
             }
         } else {

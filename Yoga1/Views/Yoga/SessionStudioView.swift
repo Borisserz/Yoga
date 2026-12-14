@@ -15,6 +15,7 @@ struct SessionStudioView: View {
     @State private var activeCameraPose: YogaPose?
     @State private var navigatingPose: YogaPose?
     @State private var showingBreathCoach = false
+    @State private var pendingModalTask: Task<Void, Never>?
 
     init() {}
 
@@ -56,7 +57,7 @@ struct SessionStudioView: View {
             }
         }
         .onAppear {
-            animateBackground = true
+            animateBackground = !reduceMotion
             applyPendingDeepLink()
         }
         .onChange(of: app.pendingDeepLink) { _, _ in
@@ -88,13 +89,15 @@ struct SessionStudioView: View {
             || navigatingPose != nil
 
         app.pendingDeepLink = nil
+        pendingModalTask?.cancel()
         if hasActiveModal {
             showAmbient = false
             selectedAIPose = nil
             activeCameraPose = nil
             navigatingPose = nil
-            Task { @MainActor in
+            pendingModalTask = Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
                 showingBreathCoach = true
             }
         } else {
