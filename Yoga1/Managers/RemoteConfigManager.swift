@@ -10,6 +10,7 @@ import FirebaseRemoteConfig
 /// - `yoga_minimum_ios_version` — hard gate (e.g. `1.0.1`)
 /// - `yoga_recommended_ios_version` — soft prompt (e.g. `1.0.2`)
 /// - `yoga_app_store_url` — App Store product URL once the app is live
+/// - `yoga_ai_proxy_url` — optional HTTPS Cloud Functions override for `yogaAiProxy`
 actor RemoteConfigManager {
     static let shared = RemoteConfigManager()
 
@@ -29,7 +30,8 @@ actor RemoteConfigManager {
         remoteConfig.setDefaults([
             "yoga_minimum_ios_version": NSString(string: ""),
             "yoga_recommended_ios_version": NSString(string: ""),
-            "yoga_app_store_url": NSString(string: "")
+            "yoga_app_store_url": NSString(string: ""),
+            "yoga_ai_proxy_url": NSString(string: "")
         ])
         #endif
     }
@@ -58,4 +60,5 @@ actor RemoteConfigManager {
     var minimumAppVersion: String { getString(forKey: "yoga_minimum_ios_version") }
     var recommendedAppVersion: String { getString(forKey: "yoga_recommended_ios_version") }
     var appStoreURLString: String { getString(forKey: "yoga_app_store_url") }
+    var aiProxyURLString: String { getString(forKey: "yoga_ai_proxy_url") }
 }

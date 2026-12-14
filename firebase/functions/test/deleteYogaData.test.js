@@ -30,5 +30,8 @@ test("deletes only the caller's Yoga documents", async () => {
   await deleteYogaDataForUid(db, "caller-uid");
 
   assert.deepEqual(recursiveDeletes, ["yoga_users/caller-uid"]);
-  assert.deepEqual(directDeletes, ["yoga_leaderboard/caller-uid"]);
+  assert.deepEqual(directDeletes, [
+    "yoga_leaderboard/caller-uid",
+    "yoga_ai_quota/caller-uid",
+  ]);
 });

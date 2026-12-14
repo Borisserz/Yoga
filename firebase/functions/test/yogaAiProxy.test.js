@@ -1,0 +1,363 @@
+const assert = require("node:assert/strict");
+const test = require("node:test");
+
+const {
+  DAILY_QUOTA_LIMIT,
+  DEEPSEEK_API_URL,
+  DEEPSEEK_MODEL,
+  createYogaAiProxyHandler,
+} = require("../yogaAiProxy");
+
+function makeMockDb(initialQuota = {}) {
+  const store = new Map(Object.entries(initialQuota));
+  return {
+    store,
+    collection(name) {
+      return {
+        doc(id) {
+          return { path: `${name}/${id}` };
+        },
+      };
+    },
+    async runTransaction(fn) {
+      const tx = {
+        async get(ref) {
+          const data = store.get(ref.path);
+          return {
+            exists: data !== undefined,
+            data: () => data,
+          };
+        },
+        set(ref, value, options) {
+          if (options?.merge && store.has(ref.path)) {
+            store.set(ref.path, { ...store.get(ref.path), ...value });
+          } else {
+            store.set(ref.path, { ...value });
+          }
+        },
+      };
+      return fn(tx);
+    },
+  };
+}
+
+function makeMockRes() {
+  return {
+    statusCode: 200,
+    payload: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(data) {
+      this.payload = data;
+      return this;
+    },
+  };
+}
+
+function validBuildFlowBody(overrides = {}) {
+  return {
+    mode: "build_flow",
+    goal: "mobility",
+    focusZones: ["neck", "back"],
+    level: 2,
+    durationMinutes: 15,
+    includeBreathing: true,
+    locale: "en",
+    allowedPoseKeys: ["cat_cow", "downward_dog", "balasana", "corpse"],
+    allowedBreathKeys: ["breath.coherent", "breath.deep"],
+    ...overrides,
+  };
+}
+
+test("rejects non-POST requests with 405", async () => {
+  const handler = createYogaAiProxyHandler({
+    db: makeMockDb(),
+    verifyIdToken: async () => ({ uid: "user-1" }),
+  });
+
+  const res = makeMockRes();
+  await handler({ method: "GET", headers: {} }, res);
+
+  assert.equal(res.statusCode, 405);
+  assert.deepEqual(res.payload, { error: "method_not_allowed" });
+});
+
+test("rejects missing or invalid Firebase ID tokens with 401", async () => {
+  const handler = createYogaAiProxyHandler({
+    db: makeMockDb(),
+    verifyIdToken: async (token) => {
+      if (token === "valid-token") {
+        return { uid: "user-1" };
+      }
+      throw new Error("bad token");
+    },
+  });
+
+  const missingHeaderRes = makeMockRes();
+  await handler({ method: "POST", headers: {}, body: validBuildFlowBody() }, missingHeaderRes);
+  assert.equal(missingHeaderRes.statusCode, 401);
+
+  const badSchemeRes = makeMockRes();
+  await handler(
+    { method: "POST", headers: { authorization: "Basic abc" }, body: validBuildFlowBody() },
+    badSchemeRes
+  );
+  assert.equal(badSchemeRes.statusCode, 401);
+
+  const invalidTokenRes = makeMockRes();
+  await handler(
+    { method: "POST", headers: { authorization: "Bearer nope" }, body: validBuildFlowBody() },
+    invalidTokenRes
+  );
+  assert.equal(invalidTokenRes.statusCode, 401);
+});
+
+test("enforces atomic daily rate limit of 15 requests/day per UTC date and resets next day", async () => {
+  let currentNow = new Date("2026-12-14T10:00:00.000Z");
+  const db = makeMockDb();
+  const handler = createYogaAiProxyHandler({
+    db,
+    verifyIdToken: async () => ({ uid: "uid-quota" }),
+    apiKeyProvider: () => "test-deepseek-key",
+    nowProvider: () => currentNow,
+    fetchImpl: async () => ({
+      ok: true,
+      async json() {
+        return {
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  title: "Morning Mobility",
+                  rationale: "Gentle flow.",
+                  poseKeys: ["cat_cow", "downward_dog", "balasana"],
+                  breathKey: "breath.coherent",
+                }),
+              },
+            },
+          ],
+        };
+      },
+    }),
+  });
+
+  for (let i = 0; i < DAILY_QUOTA_LIMIT; i += 1) {
+    const res = makeMockRes();
+    await handler(
+      {
+        method: "POST",
+        headers: { authorization: "Bearer token" },
+        body: validBuildFlowBody(),
+      },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+  }
+
+  const exceededRes = makeMockRes();
+  await handler(
+    {
+      method: "POST",
+      headers: { authorization: "Bearer token" },
+      body: validBuildFlowBody(),
+    },
+    exceededRes
+  );
+  assert.equal(exceededRes.statusCode, 429);
+  assert.deepEqual(exceededRes.payload, { error: "rate_limit_exceeded" });
+
+  // Advance to next UTC date -> counter resets
+  currentNow = new Date("2026-12-15T00:01:00.000Z");
+  const nextDayRes = makeMockRes();
+  await handler(
+    {
+      method: "POST",
+      headers: { authorization: "Bearer token" },
+      body: validBuildFlowBody(),
+    },
+    nextDayRes
+  );
+  assert.equal(nextDayRes.statusCode, 200);
+  assert.equal(db.store.get("yoga_ai_quota/uid-quota").count, 1);
+  assert.equal(db.store.get("yoga_ai_quota/uid-quota").date, "2026-12-15");
+});
+
+test("returns 400 for unknown mode or invalid build_flow / journal_reflection inputs", async () => {
+  const handler = createYogaAiProxyHandler({
+    db: makeMockDb(),
+    verifyIdToken: async () => ({ uid: "uid-400" }),
+    apiKeyProvider: () => "test-key",
+  });
+
+  const invalidBodies = [
+    { mode: "unknown_mode" },
+    validBuildFlowBody({ level: 4 }),
+    validBuildFlowBody({ durationMinutes: 3 }),
+    validBuildFlowBody({ locale: "de" }),
+    validBuildFlowBody({ allowedPoseKeys: [] }),
+    validBuildFlowBody({ focusZones: ["1", "2", "3", "4", "5", "6", "7", "8"] }),
+    {
+      mode: "journal_reflection",
+      locale: "en",
+      entries: [],
+    },
+    {
+      mode: "journal_reflection",
+      locale: "en",
+      entries: [{ moodKey: "calm", excerpt: "x".repeat(281) }],
+    },
+  ];
+
+  for (const body of invalidBodies) {
+    const res = makeMockRes();
+    await handler(
+      { method: "POST", headers: { authorization: "Bearer token" }, body },
+      res
+    );
+    assert.equal(res.statusCode, 400);
+  }
+});
+
+test("build_flow calls DeepSeek with anonymized prompt and strictly intersects poseKeys & breathKey", async () => {
+  let capturedUrl = null;
+  let capturedOptions = null;
+
+  const handler = createYogaAiProxyHandler({
+    db: makeMockDb(),
+    verifyIdToken: async () => ({ uid: "uid-private-never-sent" }),
+    apiKeyProvider: () => "secret-ds-key",
+    fetchImpl: async (url, options) => {
+      capturedUrl = url;
+      capturedOptions = options;
+      return {
+        ok: true,
+        async json() {
+          return {
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    title: "Neck & Back Unwind",
+                    rationale: "Opens upper spine safely.",
+                    poseKeys: ["cat_cow", "hallucinated_pose", "downward_dog", "cat_cow", "balasana"],
+                    breathKey: "hallucinated_breath",
+                  }),
+                },
+              },
+            ],
+          };
+        },
+      };
+    },
+  });
+
+  const res = makeMockRes();
+  await handler(
+    {
+      method: "POST",
+      headers: { authorization: "Bearer token" },
+      body: validBuildFlowBody(),
+    },
+    res
+  );
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(capturedUrl, DEEPSEEK_API_URL);
+  assert.equal(capturedOptions.headers.Authorization, "Bearer secret-ds-key");
+  assert.ok(capturedOptions.signal instanceof AbortSignal);
+
+  const sentPayload = JSON.parse(capturedOptions.body);
+  assert.equal(sentPayload.model, DEEPSEEK_MODEL);
+  assert.equal(sentPayload.temperature, 0.4);
+  assert.deepEqual(sentPayload.response_format, { type: "json_object" });
+  assert.equal(JSON.stringify(sentPayload).includes("uid-private-never-sent"), false);
+
+  assert.deepEqual(res.payload, {
+    title: "Neck & Back Unwind",
+    rationale: "Opens upper spine safely.",
+    poseKeys: ["cat_cow", "downward_dog", "balasana"],
+    breathKey: null,
+  });
+});
+
+test("journal_reflection returns sanitized reflection and optional suggestedFocus", async () => {
+  const handler = createYogaAiProxyHandler({
+    db: makeMockDb(),
+    verifyIdToken: async () => ({ uid: "uid-journal" }),
+    apiKeyProvider: () => "secret-ds-key",
+    fetchImpl: async () => ({
+      ok: true,
+      async json() {
+        return {
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  reflection: "  You showed steady patience today. Notice how slow exhales soften tension.  ",
+                  suggestedFocus: "Gentle hip opening",
+                }),
+              },
+            },
+          ],
+        };
+      },
+    }),
+  });
+
+  const res = makeMockRes();
+  await handler(
+    {
+      method: "POST",
+      headers: { authorization: "Bearer token" },
+      body: {
+        mode: "journal_reflection",
+        locale: "en",
+        entries: [{ moodKey: "calm", excerpt: "Felt grounded after 15 minutes." }],
+      },
+    },
+    res
+  );
+
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.payload, {
+    reflection: "You showed steady patience today. Notice how slow exhales soften tension.",
+    suggestedFocus: "Gentle hip opening",
+  });
+});
+
+test("returns 502 on upstream HTTP failure or malformed JSON", async () => {
+  const failedStatusHandler = createYogaAiProxyHandler({
+    db: makeMockDb(),
+    verifyIdToken: async () => ({ uid: "uid-502-a" }),
+    apiKeyProvider: () => "secret-ds-key",
+    fetchImpl: async () => ({ ok: false, status: 503 }),
+  });
+
+  const resA = makeMockRes();
+  await failedStatusHandler(
+    { method: "POST", headers: { authorization: "Bearer token" }, body: validBuildFlowBody() },
+    resA
+  );
+  assert.equal(resA.statusCode, 502);
+
+  const badJsonHandler = createYogaAiProxyHandler({
+    db: makeMockDb(),
+    verifyIdToken: async () => ({ uid: "uid-502-b" }),
+    apiKeyProvider: () => "secret-ds-key",
+    fetchImpl: async () => ({
+      ok: true,
+      async json() {
+        return { choices: [{ message: { content: "{not-json" } }] };
+      },
+    }),
+  });
+
+  const resB = makeMockRes();
+  await badJsonHandler(
+    { method: "POST", headers: { authorization: "Bearer token" }, body: validBuildFlowBody() },
+    resB
+  );
+  assert.equal(resB.statusCode, 502);
+});
