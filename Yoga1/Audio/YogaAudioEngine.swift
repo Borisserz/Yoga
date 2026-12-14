@@ -189,21 +189,28 @@ final class YogaAudioEngine {
         isAmbiencePlaying = false
     }
 
-    func playVoice(_ cue: YogaVoiceCue, fallbackSpeech: String? = nil) {
-        guard !settings.isMuted, Self.effectiveGain(forSlider: settings.voiceVolume) > 0 else { return }
+    /// Plays the active-locale studio clip for `cue`; returns `true` when scheduled, or `false` (invoking `VoiceCoach` if `fallbackSpeech` is set).
+    @discardableResult
+    func playVoice(_ cue: YogaVoiceCue, fallbackSpeech: String? = nil) -> Bool {
+        guard !settings.isMuted, Self.effectiveGain(forSlider: settings.voiceVolume) > 0 else { return false }
         let primaryName = AudioLocaleResolver.resourceName(for: cue)
-        if let buffer = loadBuffer(named: primaryName, cacheable: false) {
-            if ensureEngineStarted() { playBuffer(buffer, on: .voice, pitchCents: 0, ducksAmbience: true) }
-            return
+        if let buffer = loadBuffer(named: primaryName, cacheable: false), ensureEngineStarted() {
+            VoiceCoach.shared.stopSynthesizer()
+            playBuffer(buffer, on: .voice, pitchCents: 0, ducksAmbience: true)
+            return true
         }
-        if let fallbackSpeech, !fallbackSpeech.isEmpty { VoiceCoach.shared.speak(fallbackSpeech); return }
-        let candidates = AudioLocaleResolver.localizedCandidateNames(for: cue)
-        for candidate in candidates where candidate != primaryName {
-            if let buffer = loadBuffer(named: candidate, cacheable: false), ensureEngineStarted() {
-                playBuffer(buffer, on: .voice, pitchCents: 0, ducksAmbience: true)
-                return
-            }
+        if let fallbackSpeech, !fallbackSpeech.isEmpty { VoiceCoach.shared.speak(fallbackSpeech) }
+        return false
+    }
+
+    func stopVoice() {
+        guard var pool = graph?.pitchedPools[.voice] else { return }
+        for idx in pool.indices {
+            let wasDucking = pool[idx].isDucking
+            pool[idx].generation &+= 1; pool[idx].player.stop(); pool[idx].isDucking = false
+            if wasDucking { endDucking() }
         }
+        graph?.pitchedPools[.voice] = pool
     }
 
     func playSFX(_ sfx: YogaSFX) {
@@ -216,12 +223,9 @@ final class YogaAudioEngine {
     }
 
     func stopAll() {
-        stopAmbience()
-        duckTask?.cancel()
+        stopAmbience(); VoiceCoach.shared.stopSynthesizer(); duckTask?.cancel()
         graph?.stopAllPitchedPools()
-        duckingRefCount = 0
-        currentDuckGain = 1.0
-        applyDuckVolume()
+        duckingRefCount = 0; currentDuckGain = 1.0; applyDuckVolume()
     }
 }
 
@@ -386,11 +390,8 @@ private extension YogaAudioEngine {
     }
 
     func handleMediaServicesReset() {
-        crossfadeTask?.cancel()
-        duckTask?.cancel()
-        graph?.engine.stop()
-        graph = nil
-        proceduralSourceNode = nil
+        crossfadeTask?.cancel(); duckTask?.cancel()
+        graph?.engine.stop(); graph = nil; proceduralSourceNode = nil
         isEngineStarted = false; isAmbiencePlaying = false
         duckingRefCount = 0; currentDuckGain = 1.0
     }
