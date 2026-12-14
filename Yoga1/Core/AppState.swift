@@ -61,10 +61,12 @@ final class AppState {
         self.defaults = defaults
         self.avatarStorage = avatarStorage
         load()
-        // UI tests can force the main shell without walking the 10-step onboarding.
+        // UI tests can force onboarding or the main shell without walking the 10-step onboarding.
         let args = ProcessInfo.processInfo.arguments
         let env = ProcessInfo.processInfo.environment
-        if args.contains("-skip-onboarding") || env["UITEST_SKIP_ONBOARDING"] == "1" {
+        if args.contains("-reset-onboarding") || env["UITEST_RESET_ONBOARDING"] == "1" {
+            hasCompletedOnboarding = false
+        } else if args.contains("-skip-onboarding") || env["UITEST_SKIP_ONBOARDING"] == "1" {
             hasCompletedOnboarding = true
         }
     }

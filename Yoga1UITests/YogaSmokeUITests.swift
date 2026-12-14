@@ -10,15 +10,22 @@ final class YogaSmokeUITests: XCTestCase {
     }
 
     @MainActor
-    private func launchApp() {
+    private func launchApp(skipOnboarding: Bool = false, resetOnboarding: Bool = false) {
         app = XCUIApplication()
         app.launchArguments += ["-ui-testing"]
+        if resetOnboarding {
+            app.launchArguments += ["-reset-onboarding"]
+            app.launchEnvironment["UITEST_RESET_ONBOARDING"] = "1"
+        } else if skipOnboarding {
+            app.launchArguments += ["-skip-onboarding"]
+            app.launchEnvironment["UITEST_SKIP_ONBOARDING"] = "1"
+        }
         app.launch()
     }
 
     @MainActor
     func testOnboardingWelcomeIsVisible() {
-        launchApp()
+        launchApp(resetOnboarding: true)
         let next = app.buttons["Next"]
         XCTAssertTrue(
             next.waitForExistence(timeout: 8) || app.staticTexts["Welcome to Yoga Coach & relax"].exists,
@@ -28,48 +35,43 @@ final class YogaSmokeUITests: XCTestCase {
 
     @MainActor
     func testAdvanceOnboardingWithoutCrash() {
-        launchApp()
-        // Tap through as many Next CTAs as appear without hanging forever.
+        launchApp(resetOnboarding: true)
+        XCTAssertTrue(
+            app.buttons["Next"].waitForExistence(timeout: 8),
+            "Onboarding should start with Next button visible"
+        )
+        // Tap through steps 0..7; step 8 (plan generation) hides the CTA for ~3s before showing "Begin".
         for _ in 0..<12 {
             let next = app.buttons["Next"]
             guard next.waitForExistence(timeout: 2), next.isHittable else { break }
             next.tap()
-            // Let transitions settle.
             RunLoop.current.run(until: Date().addingTimeInterval(0.35))
         }
-        // Get Started / Continue / Done variants
-        for label in ["Get Started", "Continue", "Start", "Done", "Finish"] {
-            let btn = app.buttons[label]
-            if btn.waitForExistence(timeout: 1), btn.isHittable {
-                btn.tap()
-                break
-            }
-        }
-        // App must still be running (no crash dialog).
+        let beginButton = app.buttons["Begin"]
+        XCTAssertTrue(beginButton.waitForExistence(timeout: 8), "Final onboarding step should present Begin CTA")
+        beginButton.tap()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 8), "Completing onboarding should enter main tabs")
         XCTAssertTrue(app.state == .runningForeground || app.state == .runningBackground)
     }
 
     @MainActor
     func testMainTabsExistAfterOnboardingSkipIfPresent() {
-        launchApp()
+        launchApp(skipOnboarding: true)
         let tabBar = app.tabBars.firstMatch
-        if tabBar.waitForExistence(timeout: 5) {
-            XCTAssertTrue(tabBar.buttons["Today"].exists)
-            XCTAssertTrue(tabBar.buttons["Programs"].exists)
-            XCTAssertTrue(tabBar.buttons["Practice"].exists)
-            XCTAssertTrue(tabBar.buttons["Progress"].exists)
-            XCTAssertTrue(tabBar.buttons["Profile"].exists)
-        } else {
-            XCTAssertTrue(app.buttons["Next"].exists || app.buttons["Get Started"].exists)
-        }
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 8), "Main tabs should appear when onboarding is skipped")
+        XCTAssertTrue(tabBar.buttons["Today"].exists)
+        XCTAssertTrue(tabBar.buttons["Programs"].exists)
+        XCTAssertTrue(tabBar.buttons["Practice"].exists)
+        XCTAssertTrue(tabBar.buttons["Progress"].exists)
+        XCTAssertTrue(tabBar.buttons["Profile"].exists)
     }
 
     @MainActor
     func testPracticeTabOpensLibrary() {
-        launchApp()
+        launchApp(skipOnboarding: true)
         completeOnboardingIfNeeded()
         let tabBar = app.tabBars.firstMatch
-        guard tabBar.waitForExistence(timeout: 8) else { return }
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 8), "Main tabs should appear")
         tabBar.buttons["Practice"].tap()
         let searchFields = app.searchFields
         let anyPoseChrome = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "pose")).firstMatch
@@ -84,10 +86,10 @@ final class YogaSmokeUITests: XCTestCase {
 
     @MainActor
     func testProgramsTabLoads() {
-        launchApp()
+        launchApp(skipOnboarding: true)
         completeOnboardingIfNeeded()
         let tabBar = app.tabBars.firstMatch
-        guard tabBar.waitForExistence(timeout: 8) else { return }
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 8), "Main tabs should appear")
         tabBar.buttons["Programs"].tap()
         XCTAssertTrue(
             app.scrollViews.firstMatch.waitForExistence(timeout: 5)
@@ -99,10 +101,10 @@ final class YogaSmokeUITests: XCTestCase {
 
     @MainActor
     func testProgressTabLoads() {
-        launchApp()
+        launchApp(skipOnboarding: true)
         completeOnboardingIfNeeded()
         let tabBar = app.tabBars.firstMatch
-        guard tabBar.waitForExistence(timeout: 8) else { return }
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 8), "Main tabs should appear")
         tabBar.buttons["Progress"].tap()
         XCTAssertTrue(
             app.scrollViews.firstMatch.waitForExistence(timeout: 5)
@@ -113,10 +115,10 @@ final class YogaSmokeUITests: XCTestCase {
 
     @MainActor
     func testProfileShowsLegalLinks() {
-        launchApp()
+        launchApp(skipOnboarding: true)
         completeOnboardingIfNeeded()
         let tabBar = app.tabBars.firstMatch
-        guard tabBar.waitForExistence(timeout: 8) else { return }
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 8), "Main tabs should appear")
         tabBar.buttons["Profile"].tap()
         let support = app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS[c] %@", "Support")
@@ -144,6 +146,12 @@ final class YogaSmokeUITests: XCTestCase {
             guard next.waitForExistence(timeout: 1), next.isHittable else { break }
             next.tap()
             RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        // Step 8 ("Building your plan...") runs ~3s before presenting "Begin".
+        let begin = app.buttons["Begin"]
+        if begin.waitForExistence(timeout: 8), begin.isHittable {
+            begin.tap()
+            return
         }
         for label in ["Get Started", "Continue", "Start", "Done", "Finish"] {
             let btn = app.buttons[label]

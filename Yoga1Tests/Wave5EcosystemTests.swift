@@ -352,4 +352,40 @@ extension Wave5EcosystemTests {
             XCTAssertTrue(item.appStoreURL.absoluteString.contains(item.id))
         }
     }
+
+    // MARK: - Privacy Manifest Verification
+
+    func testPrivacyManifestsContainRequiredDeclarations() throws {
+        let appManifestURL = try XCTUnwrap(
+            Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"),
+            "Main app bundle must include PrivacyInfo.xcprivacy"
+        )
+        try assertValidPrivacyManifest(at: appManifestURL, bundleLabel: "Yoga1.app")
+
+        if let plugInsURL = Bundle.main.builtInPlugInsURL {
+            let widgetExtURL = plugInsURL.appendingPathComponent("Yoga1Widgets.appex", isDirectory: true)
+            if FileManager.default.fileExists(atPath: widgetExtURL.path) {
+                let widgetManifestURL = widgetExtURL.appendingPathComponent("PrivacyInfo.xcprivacy")
+                XCTAssertTrue(FileManager.default.fileExists(atPath: widgetManifestURL.path), "Yoga1Widgets.appex must include PrivacyInfo.xcprivacy")
+                try assertValidPrivacyManifest(at: widgetManifestURL, bundleLabel: "Yoga1Widgets.appex")
+            }
+        }
+    }
+
+    private func assertValidPrivacyManifest(at url: URL, bundleLabel: String) throws {
+        let data = try Data(contentsOf: url)
+        let rawPlist = try PropertyListSerialization.propertyList(from: data, options: [], format: nil)
+        let plist = try XCTUnwrap(rawPlist as? [String: Any], "\(bundleLabel) PrivacyInfo.xcprivacy must be a dictionary")
+        let tracking = try XCTUnwrap(plist["NSPrivacyTracking"] as? Bool, "\(bundleLabel) must declare NSPrivacyTracking")
+        XCTAssertFalse(tracking, "\(bundleLabel) NSPrivacyTracking must be false")
+
+        let accessedAPIs = try XCTUnwrap(plist["NSPrivacyAccessedAPITypes"] as? [[String: Any]], "\(bundleLabel) must declare NSPrivacyAccessedAPITypes")
+        let userDefaultsEntry = try XCTUnwrap(
+            accessedAPIs.first { ($0["NSPrivacyAccessedAPIType"] as? String) == "NSPrivacyAccessedAPICategoryUserDefaults" },
+            "\(bundleLabel) must declare NSPrivacyAccessedAPICategoryUserDefaults"
+        )
+        let reasons = try XCTUnwrap(userDefaultsEntry["NSPrivacyAccessedAPITypeReasons"] as? [String], "\(bundleLabel) must declare UserDefaults reasons")
+        XCTAssertTrue(reasons.contains("CA92.1"), "\(bundleLabel) UserDefaults reasons must contain CA92.1")
+        XCTAssertTrue(reasons.contains("1C8F.1"), "\(bundleLabel) UserDefaults reasons must contain 1C8F.1")
+    }
 }
