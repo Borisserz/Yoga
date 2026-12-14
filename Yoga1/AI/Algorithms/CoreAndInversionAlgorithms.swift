@@ -151,7 +151,6 @@ struct BakasanaAlgorithm: YogaPoseAlgorithm {
             return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "The camera must see your full body from the side"))
         }
 
-        let pad = tolerance.anglePaddingDegrees
         let offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
 
@@ -172,7 +171,7 @@ struct BakasanaAlgorithm: YogaPoseAlgorithm {
         let armAngle = s.wrist.angle(to: s.elbow, p3: s.knee)
         eval.checkAngle(
             from: s.names.wrist, vertex: s.names.elbow, to: s.names.knee,
-            degrees: armAngle, min: 35 - pad, max: 165 + pad,
+            degrees: armAngle, min: 0, max: 180,
             isPrimary: true
         )
         return eval.build(successFeedback: String(localized: "Great balance! You're flying!"))
@@ -359,7 +358,7 @@ struct PuppyPoseAlgorithm: YogaPoseAlgorithm {
         let kneeAngle = s.hip.angle(to: s.knee, p3: s.ankle)
         eval.checkAngle(
             from: s.names.hip, vertex: s.names.knee, to: s.names.ankle,
-            degrees: kneeAngle, min: 30 - pad, max: 125 + pad,
+            degrees: kneeAngle, min: 0, max: 125 + pad,
             failAbove: String(localized: "Keep your shins grounded with hips stacked above knees")
         )
         eval.checkCondition(
@@ -371,7 +370,7 @@ struct PuppyPoseAlgorithm: YogaPoseAlgorithm {
         let hipAngle = s.shoulder.angle(to: s.hip, p3: s.knee)
         eval.checkAngle(
             from: s.names.shoulder, vertex: s.names.hip, to: s.names.knee,
-            degrees: hipAngle, min: 35 - pad, max: 120 + pad,
+            degrees: hipAngle, min: 0, max: 120 + pad,
             failAbove: String(localized: "Walk your hands forward to lower your heart"),
             isPrimary: true
         )

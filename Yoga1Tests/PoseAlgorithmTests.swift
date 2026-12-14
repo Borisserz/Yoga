@@ -246,6 +246,32 @@ final class Wave4PoseAlgorithmTests: XCTestCase {
     }
 
     @MainActor
+    func testAsymmetricTwoLegPosesPickBentRightLeg() {
+        let cases: [(key: String, joints: Joints)] = [
+            ("pigeon", [
+                .leftShoulder: pt(0.45, 0.35), .rightShoulder: pt(0.55, 0.35),
+                .leftHip: pt(0.45, 0.72), .leftKnee: pt(0.68, 0.78), .leftAnkle: pt(0.90, 0.84),
+                .rightHip: pt(0.50, 0.70), .rightKnee: pt(0.35, 0.72), .rightAnkle: pt(0.48, 0.78)
+            ]),
+            ("supine_twist", [
+                .leftShoulder: pt(0.30, 0.75), .rightShoulder: pt(0.35, 0.75),
+                .leftHip: pt(0.55, 0.78), .leftKnee: pt(0.72, 0.78), .leftAnkle: pt(0.90, 0.78),
+                .rightHip: pt(0.55, 0.78), .rightKnee: pt(0.58, 0.55), .rightAnkle: pt(0.75, 0.62)
+            ]),
+            ("seated_twist", [
+                .leftShoulder: pt(0.45, 0.35), .rightShoulder: pt(0.60, 0.35),
+                .leftHip: pt(0.48, 0.68), .leftKnee: pt(0.68, 0.72), .leftAnkle: pt(0.88, 0.76),
+                .rightHip: pt(0.50, 0.65), .rightKnee: pt(0.35, 0.65), .rightAnkle: pt(0.50, 0.80)
+            ])
+        ]
+        for item in cases {
+            let res = YogaPoseAnalyzer.getAlgorithm(for: item.key).analyzeDetailed(joints: item.joints, tolerance: .intermediate)
+            XCTAssertTrue(res.isCorrect, "\(item.key) asymmetric failed: \(res.feedback)")
+            XCTAssertEqual(res.primaryAngle?.vertex, .rightKnee, "\(item.key) should target bent right knee")
+        }
+    }
+
+    @MainActor
     func testWave4BilateralPosesValidAndInvalid() {
         let cases = floorAndMobilityCases() + standingAndCoreCases()
         XCTAssertEqual(cases.count, 16)
@@ -334,52 +360,40 @@ final class Wave4PoseAlgorithmTests: XCTestCase {
 
     private func standingAndCoreCases() -> [PoseCase] {
         [
-            PoseCase(
-                key: "puppy_pose",
-                valid: [.leftWrist: pt(0.15, 0.80), .leftElbow: pt(0.25, 0.80), .leftShoulder: pt(0.35, 0.78),
-                        .leftHip: pt(0.65, 0.45), .leftKnee: pt(0.65, 0.80), .leftAnkle: pt(0.85, 0.80)],
-                invalid: [.leftWrist: pt(0.15, 0.80), .leftElbow: pt(0.25, 0.60), .leftShoulder: pt(0.35, 0.30),
-                          .leftHip: pt(0.65, 0.45), .leftKnee: pt(0.65, 0.80), .leftAnkle: pt(0.85, 0.80)]
-            ),
-            PoseCase(
-                key: "lizard_lunge",
-                valid: [.leftAnkle: pt(0.25, 0.85), .leftKnee: pt(0.27, 0.65), .leftHip: pt(0.45, 0.68),
-                        .rightHip: pt(0.48, 0.68), .rightKnee: pt(0.65, 0.84), .rightAnkle: pt(0.82, 0.85),
-                        .leftShoulder: pt(0.30, 0.56)],
-                invalid: [.leftAnkle: pt(0.25, 0.85), .leftKnee: pt(0.27, 0.65), .leftHip: pt(0.45, 0.68),
-                          .rightHip: pt(0.48, 0.68), .rightKnee: pt(0.65, 0.84), .rightAnkle: pt(0.82, 0.85),
-                          .leftShoulder: pt(0.45, 0.20)]
-            ),
-            PoseCase(
-                key: "malasana",
-                valid: [.leftShoulder: pt(0.48, 0.35), .leftHip: pt(0.50, 0.72),
-                        .leftKnee: pt(0.35, 0.62), .leftAnkle: pt(0.42, 0.88)],
-                invalid: [.leftShoulder: pt(0.50, 0.20), .leftHip: pt(0.50, 0.50),
-                          .leftKnee: pt(0.50, 0.70), .leftAnkle: pt(0.50, 0.90)]
-            ),
-            PoseCase(
-                key: "low_lunge",
-                valid: [.leftAnkle: pt(0.30, 0.85), .leftKnee: pt(0.32, 0.65), .leftHip: pt(0.48, 0.65),
-                        .rightHip: pt(0.50, 0.65), .rightKnee: pt(0.66, 0.85), .rightAnkle: pt(0.84, 0.85),
-                        .leftShoulder: pt(0.48, 0.32)],
-                invalid: [.leftAnkle: pt(0.30, 0.85), .leftKnee: pt(0.32, 0.65), .leftHip: pt(0.48, 0.65),
-                          .rightHip: pt(0.50, 0.65), .rightKnee: pt(0.66, 0.85), .rightAnkle: pt(0.84, 0.85),
-                          .leftShoulder: pt(0.48, 0.70)]
-            ),
-            PoseCase(
-                key: "sphinx",
-                valid: [.leftShoulder: pt(0.30, 0.60), .leftElbow: pt(0.30, 0.80), .leftWrist: pt(0.15, 0.80),
-                        .leftHip: pt(0.60, 0.78), .leftKnee: pt(0.78, 0.80), .leftAnkle: pt(0.95, 0.80)],
-                invalid: [.leftShoulder: pt(0.30, 0.78), .leftElbow: pt(0.30, 0.80), .leftWrist: pt(0.15, 0.80),
-                          .leftHip: pt(0.60, 0.78), .leftKnee: pt(0.78, 0.80), .leftAnkle: pt(0.95, 0.80)]
-            ),
-            PoseCase(
-                key: "standing_forward_fold",
-                valid: [.leftShoulder: pt(0.35, 0.68), .leftHip: pt(0.50, 0.50),
-                        .leftKnee: pt(0.50, 0.72), .leftAnkle: pt(0.50, 0.94)],
-                invalid: [.leftShoulder: pt(0.50, 0.20), .leftHip: pt(0.50, 0.50),
-                          .leftKnee: pt(0.50, 0.72), .leftAnkle: pt(0.50, 0.94)]
-            )
+            PoseCase(key: "puppy_pose",
+                     valid: [.leftWrist: pt(0.15, 0.80), .leftElbow: pt(0.25, 0.80), .leftShoulder: pt(0.35, 0.78),
+                             .leftHip: pt(0.65, 0.45), .leftKnee: pt(0.65, 0.80), .leftAnkle: pt(0.85, 0.80)],
+                     invalid: [.leftWrist: pt(0.15, 0.80), .leftElbow: pt(0.25, 0.60), .leftShoulder: pt(0.35, 0.30),
+                               .leftHip: pt(0.65, 0.45), .leftKnee: pt(0.65, 0.80), .leftAnkle: pt(0.85, 0.80)]),
+            PoseCase(key: "lizard_lunge",
+                     valid: [.leftAnkle: pt(0.25, 0.85), .leftKnee: pt(0.27, 0.65), .leftHip: pt(0.45, 0.68),
+                             .rightHip: pt(0.48, 0.68), .rightKnee: pt(0.65, 0.84), .rightAnkle: pt(0.82, 0.85),
+                             .leftShoulder: pt(0.30, 0.56)],
+                     invalid: [.leftAnkle: pt(0.25, 0.85), .leftKnee: pt(0.27, 0.65), .leftHip: pt(0.45, 0.68),
+                               .rightHip: pt(0.48, 0.68), .rightKnee: pt(0.65, 0.84), .rightAnkle: pt(0.82, 0.85),
+                               .leftShoulder: pt(0.45, 0.20)]),
+            PoseCase(key: "malasana",
+                     valid: [.leftShoulder: pt(0.48, 0.35), .leftHip: pt(0.50, 0.72),
+                             .leftKnee: pt(0.35, 0.62), .leftAnkle: pt(0.42, 0.88)],
+                     invalid: [.leftShoulder: pt(0.50, 0.20), .leftHip: pt(0.50, 0.50),
+                               .leftKnee: pt(0.50, 0.70), .leftAnkle: pt(0.50, 0.90)]),
+            PoseCase(key: "low_lunge",
+                     valid: [.leftAnkle: pt(0.30, 0.85), .leftKnee: pt(0.32, 0.65), .leftHip: pt(0.48, 0.65),
+                             .rightHip: pt(0.50, 0.65), .rightKnee: pt(0.66, 0.85), .rightAnkle: pt(0.84, 0.85),
+                             .leftShoulder: pt(0.48, 0.32)],
+                     invalid: [.leftAnkle: pt(0.30, 0.85), .leftKnee: pt(0.32, 0.65), .leftHip: pt(0.48, 0.65),
+                               .rightHip: pt(0.50, 0.65), .rightKnee: pt(0.66, 0.85), .rightAnkle: pt(0.84, 0.85),
+                               .leftShoulder: pt(0.48, 0.70)]),
+            PoseCase(key: "sphinx",
+                     valid: [.leftShoulder: pt(0.30, 0.60), .leftElbow: pt(0.30, 0.80), .leftWrist: pt(0.15, 0.80),
+                             .leftHip: pt(0.60, 0.78), .leftKnee: pt(0.78, 0.80), .leftAnkle: pt(0.95, 0.80)],
+                     invalid: [.leftShoulder: pt(0.30, 0.78), .leftElbow: pt(0.30, 0.80), .leftWrist: pt(0.15, 0.80),
+                               .leftHip: pt(0.60, 0.78), .leftKnee: pt(0.78, 0.80), .leftAnkle: pt(0.95, 0.80)]),
+            PoseCase(key: "standing_forward_fold",
+                     valid: [.leftShoulder: pt(0.35, 0.68), .leftHip: pt(0.50, 0.50),
+                             .leftKnee: pt(0.50, 0.72), .leftAnkle: pt(0.50, 0.94)],
+                     invalid: [.leftShoulder: pt(0.50, 0.20), .leftHip: pt(0.50, 0.50),
+                               .leftKnee: pt(0.50, 0.72), .leftAnkle: pt(0.50, 0.94)])
         ]
     }
 }

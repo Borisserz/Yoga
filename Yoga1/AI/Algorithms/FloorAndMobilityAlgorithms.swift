@@ -23,7 +23,7 @@ struct BalasanaAlgorithm: YogaPoseAlgorithm {
               let ankle = firstJoint(joints, .leftAnkle, .rightAnkle) else {
             return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Lie down on the mat, sideways to the camera"))
         }
-        let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
+        let offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
         let hipAnkleDist = hypot(hip.point.x - ankle.point.x, hip.point.y - ankle.point.y)
         eval.checkCondition(hipAnkleDist <= 0.2 + offPad, joints: [hip.name, ankle.name],
@@ -32,7 +32,7 @@ struct BalasanaAlgorithm: YogaPoseAlgorithm {
         eval.checkCondition(shoulder.point.y >= hip.point.y - (0.2 + offPad), joints: [shoulder.name, hip.name],
                             feedback: String(localized: "Bring your chest and forehead to the mat"))
         eval.checkAngle(from: shoulder.name, vertex: hip.name, to: ankle.name,
-                        degrees: shoulder.point.angle(to: hip.point, p3: ankle.point), min: 0, max: 145 + pad, isPrimary: true)
+                        degrees: shoulder.point.angle(to: hip.point, p3: ankle.point), min: 0, max: 180, isPrimary: true)
         return eval.build(successFeedback: String(localized: "Breathe deeply. You are calm."))
     }
 }
@@ -94,7 +94,7 @@ struct CatCowAlgorithm: YogaPoseAlgorithm {
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
         eval.checkAngle(from: s.names.hip, vertex: s.names.knee, to: s.names.ankle,
-                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 45 - pad, max: 130 + pad,
+                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 0, max: 130 + pad,
                         failAbove: String(localized: "Stack your hips over your knees"))
         eval.checkCondition(s.wrist.y > s.shoulder.y + (0.08 - offPad), joints: [s.names.wrist, s.names.shoulder],
                             feedback: String(localized: "Plant your hands directly below your shoulders"))
@@ -111,7 +111,7 @@ struct SeatedTwistAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "seated_twist"
 
     func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let lSh = joints[.leftShoulder], let rSh = joints[.rightShoulder], let leg = bestLeg(joints) else {
+        guard let lSh = joints[.leftShoulder], let rSh = joints[.rightShoulder], let leg = bestBentLeg(joints) else {
             return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Sit tall in full view of the camera"))
         }
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
@@ -124,7 +124,7 @@ struct SeatedTwistAlgorithm: YogaPoseAlgorithm {
         eval.checkCondition(shoulderSpan >= 0.05 - offPad * 0.5, joints: [.leftShoulder, .rightShoulder],
                             feedback: String(localized: "Open your chest and shoulders into the twist"))
         eval.checkAngle(from: leg.names.hip, vertex: leg.names.knee, to: leg.names.ankle,
-                        degrees: leg.hip.angle(to: leg.knee, p3: leg.ankle), min: 20, max: 135 + pad,
+                        degrees: leg.hip.angle(to: leg.knee, p3: leg.ankle), min: 0, max: 135 + pad,
                         failAbove: String(localized: "Bend your knee to anchor your seat"), isPrimary: true)
         return eval.build(successFeedback: String(localized: "Tall spine — twist gently from your core."))
     }
@@ -136,17 +136,17 @@ struct PigeonAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "pigeon"
 
     func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let s = bestLegTorso(joints) else {
+        guard let s = bestBentLegTorso(joints) else {
             return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Come into Pigeon pose sideways to the camera"))
         }
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
         eval.checkAngle(from: s.names.hip, vertex: s.names.knee, to: s.names.ankle,
-                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 20, max: 115 + pad,
+                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 0, max: 115 + pad,
                         failAbove: String(localized: "Bend your front knee comfortably under your hips"), isPrimary: true)
         eval.checkCondition(abs(s.hip.y - s.knee.y) <= 0.18 + offPad, joints: [s.names.hip, s.names.knee],
                             feedback: String(localized: "Settle your hips down toward the mat"))
-        eval.checkCondition(s.shoulder.y < s.hip.y - (0.08 - offPad), joints: [s.names.shoulder, s.names.hip],
+        eval.checkCondition(s.shoulder.y < s.hip.y - (0.08 - offPad), joints: [s.shoulderName, s.names.hip],
                             feedback: String(localized: "Lift your chest tall over your pelvis"))
         return eval.build(successFeedback: String(localized: "Soften your hips — breathe steadily."))
     }
@@ -158,18 +158,29 @@ struct ThreadTheNeedleAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "thread_the_needle"
 
     func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let s = bestSide(joints) else {
+        let sideFor: (SideJointNames) -> SidePoints? = { n in
+            guard let sh = joints[n.shoulder], let el = joints[n.elbow], let wr = joints[n.wrist],
+                  let hp = joints[n.hip], let kn = joints[n.knee], let an = joints[n.ankle] else { return nil }
+            return SidePoints(names: n, shoulder: sh, elbow: el, wrist: wr, hip: hp, knee: kn, ankle: an)
+        }
+        let chosen: SidePoints?
+        if let left = sideFor(.left), let right = sideFor(.right) {
+            chosen = right.shoulder.y > left.shoulder.y ? right : left
+        } else {
+            chosen = sideFor(.left) ?? sideFor(.right)
+        }
+        guard let s = chosen else {
             return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Kneel sideways to the camera"))
         }
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
         eval.checkAngle(from: s.names.hip, vertex: s.names.knee, to: s.names.ankle,
-                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 40 - pad, max: 130 + pad,
+                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 0, max: 130 + pad,
                         failAbove: String(localized: "Keep your hips stacked above your knees"))
         eval.checkCondition(s.hip.y < s.shoulder.y - (0.05 - offPad), joints: [s.names.hip, s.names.shoulder],
                             feedback: String(localized: "Lower your shoulder toward the mat with hips lifted"))
         eval.checkAngle(from: s.names.shoulder, vertex: s.names.hip, to: s.names.knee,
-                        degrees: s.shoulder.angle(to: s.hip, p3: s.knee), min: 35 - pad, max: 125 + pad,
+                        degrees: s.shoulder.angle(to: s.hip, p3: s.knee), min: 0, max: 125 + pad,
                         failAbove: String(localized: "Reach your arm underneath toward the floor"), isPrimary: true)
         return eval.build(successFeedback: String(localized: "Relax your shoulder — gentle upper-back release."))
     }
@@ -192,7 +203,7 @@ struct HappyBabyAlgorithm: YogaPoseAlgorithm {
                             joints: [s.names.knee, s.names.ankle, s.names.hip],
                             feedback: String(localized: "Draw your knees up toward your armpits"))
         eval.checkAngle(from: s.names.hip, vertex: s.names.knee, to: s.names.ankle,
-                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 25, max: 120 + pad,
+                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 0, max: 120 + pad,
                         failAbove: String(localized: "Bend your knees deeply with shins vertical"), isPrimary: true)
         return eval.build(successFeedback: String(localized: "Playful and grounded — gently rock side to side."))
     }
@@ -204,18 +215,18 @@ struct SupineTwistAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "supine_twist"
 
     func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let s = bestLegTorso(joints) else {
+        guard let s = bestBentLegTorso(joints) else {
             return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Lie on your back in full view of the camera"))
         }
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
-        eval.checkCondition(abs(s.shoulder.y - s.hip.y) <= 0.18 + offPad, joints: [s.names.shoulder, s.names.hip],
+        eval.checkCondition(abs(s.shoulder.y - s.hip.y) <= 0.18 + offPad, joints: [s.shoulderName, s.names.hip],
                             feedback: String(localized: "Keep your shoulders relaxed into the mat"))
         eval.checkAngle(from: s.names.hip, vertex: s.names.knee, to: s.names.ankle,
-                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 40 - pad, max: 135 + pad,
+                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 0, max: 135 + pad,
                         failAbove: String(localized: "Bend your knees comfortably"), isPrimary: true)
-        eval.checkAngle(from: s.names.shoulder, vertex: s.names.hip, to: s.names.knee,
-                        degrees: s.shoulder.angle(to: s.hip, p3: s.knee), min: 55 - pad, max: 145 + pad,
+        eval.checkAngle(from: s.shoulderName, vertex: s.names.hip, to: s.names.knee,
+                        degrees: s.shoulder.angle(to: s.hip, p3: s.knee), min: 0, max: 145 + pad,
                         failAbove: String(localized: "Draw your bent knees gently across your hips"))
         return eval.build(successFeedback: String(localized: "Gentle spinal release — soften both shoulders."))
     }
@@ -252,7 +263,7 @@ struct NeckReleaseAlgorithm: YogaPoseAlgorithm {
         guard let lSh = joints[.leftShoulder], let rSh = joints[.rightShoulder], let nose = joints[.nose] else {
             return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Face the camera with shoulders and head in frame"))
         }
-        let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
+        let offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
         let midX = (lSh.x + rSh.x) / 2, midY = (lSh.y + rSh.y) / 2
         eval.checkCondition(nose.y < midY - 0.04, joints: [.nose, .leftShoulder, .rightShoulder],
@@ -262,7 +273,7 @@ struct NeckReleaseAlgorithm: YogaPoseAlgorithm {
         eval.checkCondition(abs(nose.x - midX) >= max(0.005, 0.015 - offPad * 0.3), joints: [.nose],
                             feedback: String(localized: "Gently tilt your ear toward one shoulder"))
         eval.checkAngle(from: .leftShoulder, vertex: .nose, to: .rightShoulder,
-                        degrees: lSh.angle(to: nose, p3: rSh), min: 35 - pad, max: 135 + pad, isPrimary: true)
+                        degrees: lSh.angle(to: nose, p3: rSh), min: 0, max: 180, isPrimary: true)
         return eval.build(successFeedback: String(localized: "Soft neck release — breathe into the side of your neck."))
     }
 }

@@ -244,7 +244,7 @@ struct MalasanaAlgorithm: YogaPoseAlgorithm {
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
         eval.checkAngle(from: s.names.hip, vertex: s.names.knee, to: s.names.ankle,
-                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 20, max: 105 + pad,
+                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 0, max: 105 + pad,
                         failAbove: String(localized: "Sink your hips lower into a deep squat"), isPrimary: true)
         eval.checkCondition(s.shoulder.y < s.hip.y - (0.06 - offPad), joints: [s.names.shoulder, s.names.hip],
                             feedback: String(localized: "Lift your chest tall and lengthen your spine"))
@@ -262,17 +262,19 @@ private struct LungeSides {
 }
 
 private func resolveLunge(_ joints: PoseJointMap) -> LungeSides? {
-    guard let legs = resolveTwoLegs(joints),
-          let sh = resolveSide({ n -> (VNHumanBodyPoseObservation.JointName, CGPoint)? in
-              joints[n.shoulder].map { (n.shoulder, $0) }
-          }) else { return nil }
+    guard let legs = resolveTwoLegs(joints) else { return nil }
     let leftIsFront = legs.leftKneeAngle <= legs.rightKneeAngle
+    let frontNames: SideJointNames = leftIsFront ? .left : .right
+    let backNames: SideJointNames = leftIsFront ? .right : .left
+    let sameShoulder = joints[frontNames.shoulder]
+    guard let shoulder = sameShoulder ?? joints[backNames.shoulder] else { return nil }
+    let shoulderName = sameShoulder != nil ? frontNames.shoulder : backNames.shoulder
     return LungeSides(
-        frontNames: leftIsFront ? .left : .right,
+        frontNames: frontNames,
         frontHip: leftIsFront ? legs.lHip : legs.rHip,
         frontKnee: leftIsFront ? legs.lKnee : legs.rKnee,
         frontAnkle: leftIsFront ? legs.lAnkle : legs.rAnkle,
-        shoulder: sh.1, shoulderName: sh.0, stanceWidth: legs.stanceWidth
+        shoulder: shoulder, shoulderName: shoulderName, stanceWidth: legs.stanceWidth
     )
 }
 
@@ -292,6 +294,9 @@ struct LowLungeAlgorithm: YogaPoseAlgorithm {
                         min: 70 - pad, max: 125 + pad,
                         failBelow: String(localized: "Ease your front knee slightly back"),
                         failAbove: String(localized: "Bend your front knee deeper"), isPrimary: true)
+        eval.checkCondition(abs(lunge.frontHip.y - lunge.frontKnee.y) <= 0.22 + offPad,
+                            joints: [lunge.frontNames.hip, lunge.frontNames.knee],
+                            feedback: String(localized: "Sink your hips deeper toward your front knee"))
         eval.checkCondition(lunge.shoulder.y < lunge.frontHip.y - (0.08 - offPad),
                             joints: [lunge.shoulderName, lunge.frontNames.hip],
                             feedback: String(localized: "Lift your torso upright above your hips"))

@@ -133,6 +133,7 @@ struct SidePoints: Sendable {
 
 struct SideLegTorsoPoints: Sendable {
     let names: SideJointNames
+    let shoulderName: VNHumanBodyPoseObservation.JointName
     let shoulder: CGPoint
     let hip: CGPoint
     let knee: CGPoint
@@ -187,7 +188,10 @@ func bestLegTorso(_ joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> 
     resolveSide { names in
         guard let sh = joints[names.shoulder], let hp = joints[names.hip],
               let kn = joints[names.knee], let an = joints[names.ankle] else { return nil }
-        return SideLegTorsoPoints(names: names, shoulder: sh, hip: hp, knee: kn, ankle: an)
+        return SideLegTorsoPoints(
+            names: names, shoulderName: names.shoulder,
+            shoulder: sh, hip: hp, knee: kn, ankle: an
+        )
     }
 }
 
@@ -197,6 +201,39 @@ func bestLeg(_ joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> SideL
         guard let hp = joints[names.hip], let kn = joints[names.knee], let an = joints[names.ankle] else { return nil }
         return SideLegPoints(names: names, hip: hp, knee: kn, ankle: an)
     }
+}
+
+/// Picks whichever visible leg has the smaller hip-knee-ankle bend angle (ideal for asymmetric poses).
+func bestBentLeg(_ joints: PoseJointMap) -> SideLegPoints? {
+    let extract: (SideJointNames) -> SideLegPoints? = { names in
+        guard let hp = joints[names.hip], let kn = joints[names.knee], let an = joints[names.ankle] else { return nil }
+        return SideLegPoints(names: names, hip: hp, knee: kn, ankle: an)
+    }
+    switch (extract(.left), extract(.right)) {
+    case let (left?, right?):
+        let leftAngle = left.hip.angle(to: left.knee, p3: left.ankle)
+        let rightAngle = right.hip.angle(to: right.knee, p3: right.ankle)
+        return leftAngle <= rightAngle ? left : right
+    case let (left?, nil):
+        return left
+    case let (nil, right?):
+        return right
+    case (nil, nil):
+        return nil
+    }
+}
+
+/// Picks the most bent visible leg paired with its same-side (or opposite-fallback) shoulder.
+func bestBentLegTorso(_ joints: PoseJointMap) -> SideLegTorsoPoints? {
+    guard let leg = bestBentLeg(joints) else { return nil }
+    let other: SideJointNames = leg.names.hip == .leftHip ? .right : .left
+    let sameShoulder = joints[leg.names.shoulder]
+    guard let shoulder = sameShoulder ?? joints[other.shoulder] else { return nil }
+    return SideLegTorsoPoints(
+        names: leg.names,
+        shoulderName: sameShoulder != nil ? leg.names.shoulder : other.shoulder,
+        shoulder: shoulder, hip: leg.hip, knee: leg.knee, ankle: leg.ankle
+    )
 }
 
 /// Returns hip-knee-ankle points for both legs when both are visible.
