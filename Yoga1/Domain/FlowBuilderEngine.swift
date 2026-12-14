@@ -90,8 +90,7 @@ struct GeneratedFlowPlan: Identifiable, Equatable, Sendable {
 
     /// Resolves `poseKeys` against `YogaLibrary.poses` while preserving sequence order.
     var poses: [YogaPose] {
-        let byKey = Dictionary(uniqueKeysWithValues: YogaLibrary.poses.map { ($0.key, $0) })
-        return poseKeys.compactMap { byKey[$0] }
+        poseKeys.compactMap { FlowBuilderEngine.posesByKey[$0] }
     }
 
     /// Resolves `breathPatternKey` against `YogaLibrary.breathPatterns`, if present.
@@ -109,7 +108,7 @@ struct GeneratedFlowPlan: Identifiable, Equatable, Sendable {
         let primaryZone = resolvedPoses.first?.focusZones.sorted(by: { $0.rawValue < $1.rawValue }).first
         let focusText = primaryZone.map { FlowBuilderEngine.focusZoneLabel($0) } ?? title
 
-        var chips: [String] = ["\(totalMinutes) min", "\(resolvedPoses.count) poses"]
+        var chips: [String] = [L("%lld min", totalMinutes), L("%lld poses", resolvedPoses.count)]
         if let resolvedBreath { chips.append(resolvedBreath.title) }
         if isAIGenerated { chips.append("AI") }
 
@@ -149,6 +148,8 @@ struct GeneratedFlowPlan: Identifiable, Equatable, Sendable {
 
 /// Deterministic offline flow generator that scores poses by goal and target body zones, assembles a physiological arc, and pairs breathwork.
 enum FlowBuilderEngine {
+    static let posesByKey: [String: YogaPose] = Dictionary(uniqueKeysWithValues: YogaLibrary.poses.map { ($0.key, $0) })
+
     private struct RankedPose { let pose: YogaPose; let score: Int; let libraryIndex: Int }
     private struct ArcAllocation { let warmupTarget: Int; let mainTarget: Int; let peakTarget: Int; let cooldownTarget: Int }
 
@@ -211,12 +212,11 @@ enum FlowBuilderEngine {
     static func fromCloudResponse(
         title: String, rationale: String, poseKeys: [String], breathKey: String?, request: FlowBuilderRequest
     ) -> GeneratedFlowPlan {
-        let byKey = Dictionary(uniqueKeysWithValues: YogaLibrary.poses.map { ($0.key, $0) })
         var seen: Set<String> = []
         var sanitizedKeys: [String] = []
         for rawKey in poseKeys {
             let trimmed = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty, byKey[trimmed] != nil, seen.insert(trimmed).inserted else { continue }
+            guard !trimmed.isEmpty, posesByKey[trimmed] != nil, seen.insert(trimmed).inserted else { continue }
             sanitizedKeys.append(trimmed)
         }
         guard sanitizedKeys.count >= 3 else { return build(request: request) }
@@ -230,7 +230,7 @@ enum FlowBuilderEngine {
             resolvedBreathKey = nil
         }
 
-        let poseSeconds = sanitizedKeys.compactMap { byKey[$0] }.reduce(0) { $0 + guidedSeconds(for: $1) }
+        let poseSeconds = sanitizedKeys.compactMap { posesByKey[$0] }.reduce(0) { $0 + guidedSeconds(for: $1) }
         let breathSeconds = estimatedBreathSeconds(forKey: resolvedBreathKey)
         let estimatedMinutes = min(45, max(5, Int((Double(poseSeconds + breathSeconds) / 60.0).rounded())))
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -261,7 +261,7 @@ enum FlowBuilderEngine {
     }
 
     static func savedFlowRationale(poseCount: Int, minutes: Int) -> String {
-        "Saved \(minutes)-minute flow featuring \(poseCount) structured poses."
+        L("Saved %lld-minute flow featuring %lld structured poses.", minutes, poseCount)
     }
 
     private static func score(pose: YogaPose, request: FlowBuilderRequest) -> Int {
@@ -306,7 +306,7 @@ enum FlowBuilderEngine {
         selectCooldowns(from: cooldowns, count: alloc.cooldownTarget, goal: goal, usedKeys: usedKeys).forEach(addPose)
         for item in sorted where chosen.count < 3 { addPose(item) }
         fillRemainingBudget(sorted: sorted, targetPoseSeconds: targetPoseSeconds, chosen: &chosen, usedKeys: &usedKeys, accumulatedSeconds: &accumulatedSeconds)
-        return orderByArc(chosen, goal: goal).map(\.pose)
+        return orderByArc(chosen).map(\.pose)
     }
 
     private static func fillRemainingBudget(
@@ -343,7 +343,7 @@ enum FlowBuilderEngine {
         return picks
     }
 
-    private static func orderByArc(_ items: [RankedPose], goal: FlowGoal) -> [RankedPose] {
+    private static func orderByArc(_ items: [RankedPose]) -> [RankedPose] {
         let warmups = items.filter { $0.pose.arcPhase == .warmup }.sorted(by: deterministicSort)
         let mains = items.filter { $0.pose.arcPhase == .main }.sorted(by: deterministicSort)
         let peaks = items.filter { $0.pose.arcPhase == .peak }.sorted(by: deterministicSort)
@@ -351,7 +351,6 @@ enum FlowBuilderEngine {
             let lhsSoft = closingSoftnessRank[lhs.pose.key] ?? 0
             let rhsSoft = closingSoftnessRank[rhs.pose.key] ?? 0
             if lhsSoft != rhsSoft { return lhsSoft < rhsSoft }
-            if goal == .sleep || goal == .stressRelief { return lhs.score > rhs.score }
             return deterministicSort(lhs, rhs)
         }
         return warmups + mains + peaks + cooldowns
@@ -381,14 +380,21 @@ enum FlowBuilderEngine {
         if let custom = request.customTitle?.trimmingCharacters(in: .whitespacesAndNewlines), !custom.isEmpty { return custom }
         let sortedZones = request.focusZones.sorted(by: { $0.rawValue < $1.rawValue }).prefix(2)
         if !sortedZones.isEmpty { return "\(sortedZones.map { focusZoneLabel($0) }.joined(separator: " & ")) \(request.goal.localizedTitle)" }
-        return "\(request.clampedDurationMinutes)-Min \(request.goal.localizedTitle)"
+        return L("%lld-Min %@", request.clampedDurationMinutes, request.goal.localizedTitle)
     }
 
     private static func buildRationale(request: FlowBuilderRequest, poseCount: Int, breathKey: String?) -> String {
         let zones = request.focusZones.sorted(by: { $0.rawValue < $1.rawValue }).map { focusZoneLabel($0) }
-        let focusSummary = zones.isEmpty ? "full-body balance" : zones.joined(separator: ", ")
+        let focusSummary = zones.isEmpty ? L("full-body balance") : zones.joined(separator: ", ")
         let breathText = breathKey.flatMap { key in YogaLibrary.breathPatterns.first(where: { $0.titleKey == key }) }
-            .map { " Paired with \($0.title != $0.titleKey ? $0.title : $0.titleKey)." } ?? ""
-        return "Level \(request.clampedLevel) \(request.goal.localizedTitle.lowercased()) arc of \(poseCount) poses focusing on \(focusSummary).\(breathText)"
+            .map { " " + L("Paired with %@.", $0.title != $0.titleKey ? $0.title : $0.titleKey) } ?? ""
+        let summary = L(
+            "Level %lld %@ arc of %lld poses focusing on %@.",
+            request.clampedLevel,
+            request.goal.localizedTitle.lowercased(),
+            poseCount,
+            focusSummary
+        )
+        return summary + breathText
     }
 }

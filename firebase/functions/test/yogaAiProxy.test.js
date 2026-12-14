@@ -193,6 +193,7 @@ test("returns 400 for unknown mode or invalid build_flow / journal_reflection in
 
   const invalidBodies = [
     { mode: "unknown_mode" },
+    validBuildFlowBody({ goal: "cardio_hiit" }),
     validBuildFlowBody({ level: 4 }),
     validBuildFlowBody({ durationMinutes: 3 }),
     validBuildFlowBody({ locale: "de" }),
@@ -360,4 +361,116 @@ test("returns 502 on upstream HTTP failure or malformed JSON", async () => {
     resB
   );
   assert.equal(resB.statusCode, 502);
+
+  const tooFewPosesHandler = createYogaAiProxyHandler({
+    db: makeMockDb(),
+    verifyIdToken: async () => ({ uid: "uid-502-c" }),
+    apiKeyProvider: () => "secret-ds-key",
+    fetchImpl: async () => ({
+      ok: true,
+      async json() {
+        return {
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  title: "Too Short",
+                  rationale: "Only two valid poses.",
+                  poseKeys: ["cat_cow", "hallucinated", "balasana"],
+                  breathKey: "breath.coherent",
+                }),
+              },
+            },
+          ],
+        };
+      },
+    }),
+  });
+
+  const resC = makeMockRes();
+  await tooFewPosesHandler(
+    { method: "POST", headers: { authorization: "Bearer token" }, body: validBuildFlowBody() },
+    resC
+  );
+  assert.equal(resC.statusCode, 502);
+  assert.deepEqual(resC.payload, { error: "invalid_ai_response" });
+});
+
+test("build_flow forces breathKey null when includeBreathing is false", async () => {
+  const handler = createYogaAiProxyHandler({
+    db: makeMockDb(),
+    verifyIdToken: async () => ({ uid: "uid-no-breath" }),
+    apiKeyProvider: () => "secret-ds-key",
+    fetchImpl: async () => ({
+      ok: true,
+      async json() {
+        return {
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  title: "Pure Asana",
+                  rationale: "Focused physical flow.",
+                  poseKeys: ["cat_cow", "downward_dog", "balasana"],
+                  breathKey: "breath.coherent",
+                }),
+              },
+            },
+          ],
+        };
+      },
+    }),
+  });
+
+  const res = makeMockRes();
+  await handler(
+    {
+      method: "POST",
+      headers: { authorization: "Bearer token" },
+      body: validBuildFlowBody({ includeBreathing: false }),
+    },
+    res
+  );
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.breathKey, null);
+});
+
+test("preserves daily quota on 400 invalid payload and 502 missing apiKey", async () => {
+  const db = makeMockDb();
+
+  const handler400 = createYogaAiProxyHandler({
+    db,
+    verifyIdToken: async () => ({ uid: "uid-preserve" }),
+    apiKeyProvider: () => "secret-ds-key",
+  });
+  const res400 = makeMockRes();
+  await handler400(
+    {
+      method: "POST",
+      headers: { authorization: "Bearer token" },
+      body: validBuildFlowBody({ goal: "not_allowed_goal" }),
+    },
+    res400
+  );
+  assert.equal(res400.statusCode, 400);
+  assert.equal(db.store.get("yoga_ai_quota/uid-preserve"), undefined);
+
+  const handlerNoKey = createYogaAiProxyHandler({
+    db,
+    verifyIdToken: async () => ({ uid: "uid-preserve" }),
+    apiKeyProvider: () => "",
+  });
+  const res502 = makeMockRes();
+  await handlerNoKey(
+    {
+      method: "POST",
+      headers: { authorization: "Bearer token" },
+      body: validBuildFlowBody(),
+    },
+    res502
+  );
+  assert.equal(res502.statusCode, 502);
+  assert.deepEqual(res502.payload, { error: "upstream_unavailable" });
+  assert.equal(db.store.get("yoga_ai_quota/uid-preserve"), undefined);
 });

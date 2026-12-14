@@ -2,6 +2,15 @@ const DAILY_QUOTA_LIMIT = 15;
 const DEEPSEEK_API_URL = "https://api.deepseek.com/chat/completions";
 const DEEPSEEK_MODEL = "deepseek-chat";
 const DEEPSEEK_TIMEOUT_MS = 10_000;
+const ALLOWED_GOALS = new Set([
+  "mobility",
+  "strength",
+  "flexibility",
+  "balance",
+  "stressRelief",
+  "energy",
+  "sleep",
+]);
 
 function extractBearerToken(req) {
   const header =
@@ -63,7 +72,7 @@ function validateBuildFlowPayload(body) {
     return null;
   }
   const goal = body.goal.trim();
-  if (!goal || goal.length > 64) {
+  if (!ALLOWED_GOALS.has(goal)) {
     return null;
   }
 
@@ -367,11 +376,6 @@ function createYogaAiProxyHandler({
       return res.status(401).json({ error: "unauthorized" });
     }
 
-    const quota = await consumeDailyQuota({ db, uid, now: nowProvider() });
-    if (!quota.allowed) {
-      return res.status(429).json({ error: "rate_limit_exceeded" });
-    }
-
     const body = parseJsonBody(req.body);
     if (!body) {
       return res.status(400).json({ error: "invalid_request" });
@@ -393,6 +397,11 @@ function createYogaAiProxyHandler({
       return res.status(502).json({ error: "upstream_unavailable" });
     }
 
+    const quota = await consumeDailyQuota({ db, uid, now: nowProvider() });
+    if (!quota.allowed) {
+      return res.status(429).json({ error: "rate_limit_exceeded" });
+    }
+
     const parsed = await callDeepSeek({
       fetchImpl,
       apiKey,
@@ -409,12 +418,16 @@ function createYogaAiProxyHandler({
     if (!sanitized) {
       return res.status(502).json({ error: "upstream_invalid_json" });
     }
+    if (payload.mode === "build_flow" && sanitized.poseKeys.length < 3) {
+      return res.status(502).json({ error: "invalid_ai_response" });
+    }
 
     return res.status(200).json(sanitized);
   };
 }
 
 module.exports = {
+  ALLOWED_GOALS,
   DAILY_QUOTA_LIMIT,
   DEEPSEEK_API_URL,
   DEEPSEEK_MODEL,

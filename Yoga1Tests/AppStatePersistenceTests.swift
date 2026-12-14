@@ -100,6 +100,8 @@ final class AppStatePersistenceTests: XCTestCase {
     func testResetClearsLegacyHasCompletedOnboardingKey() {
         let avatarStorage = AvatarStorage(directoryURL: tempDir)
         defaults.set(true, forKey: "hasCompletedOnboarding")
+        defaults.set("cached", forKey: "yoga_journal_weekly_reflection_v1")
+        defaults.set(true, forKey: AIProxyService.consentDefaultsKey)
         let app = AppState(defaults: defaults, avatarStorage: avatarStorage)
         XCTAssertTrue(app.hasCompletedOnboarding)
 
@@ -108,6 +110,8 @@ final class AppStatePersistenceTests: XCTestCase {
         let reloaded = AppState(defaults: defaults, avatarStorage: avatarStorage)
         XCTAssertFalse(reloaded.hasCompletedOnboarding)
         XCTAssertNil(defaults.object(forKey: "hasCompletedOnboarding"))
+        XCTAssertNil(defaults.object(forKey: "yoga_journal_weekly_reflection_v1"))
+        XCTAssertNil(defaults.object(forKey: AIProxyService.consentDefaultsKey))
     }
 
     @MainActor

@@ -40,7 +40,8 @@ struct AnimatedPoseView: View {
             }
         }
         .frame(width: size, height: size)
-        .onAppear {
+        .task(id: pose.key) {
+            stopAnimation()
             startAnimation()
         }
         .onDisappear {
@@ -79,20 +80,6 @@ struct AnimatedPoseView: View {
                 .fill(.ultraThinMaterial)
                 .opacity(palette.isDark ? 0.45 : 0.55)
 
-            Circle()
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(palette.isDark ? 0.34 : 0.65),
-                            primary.opacity(0.42),
-                            palette.border
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: max(1.0, size * 0.025)
-                )
-
             VStack(spacing: size >= 68 ? 3 : 0) {
                 Image(systemName: pose.category.icon)
                     .font(.system(size: size * (size >= 68 ? 0.34 : 0.42), weight: .semibold))
@@ -125,9 +112,9 @@ struct AnimatedPoseView: View {
     }
     
     private func startAnimation() {
-        guard hasAnimationFrames else { return }
         stopAnimation()
         currentFrame = 1
+        guard hasAnimationFrames else { return }
         animationTask = Task { @MainActor in
             var tickIndex = 0
             while !Task.isCancelled {

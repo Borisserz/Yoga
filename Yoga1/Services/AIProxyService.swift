@@ -15,7 +15,7 @@ import FirebaseAuth
 final class AIProxyService {
     static let shared = AIProxyService()
 
-    static let consentDefaultsKey = "yoga_ai_cloud_consent_v1"
+    nonisolated static let consentDefaultsKey = "yoga_ai_cloud_consent_v1"
     nonisolated static let allowedHost = "us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net"
     nonisolated static let defaultEndpointURLString = "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net/yogaAiProxy"
     private static let requestTimeoutSeconds: TimeInterval = 12
@@ -98,6 +98,11 @@ final class AIProxyService {
            let components = URLComponents(string: trimmed),
            components.scheme?.lowercased() == "https",
            components.host?.lowercased() == allowedHost,
+           components.port == nil,
+           components.user == nil,
+           components.password == nil,
+           !components.path.isEmpty,
+           components.path != "/",
            let validURL = components.url {
             return validURL
         }

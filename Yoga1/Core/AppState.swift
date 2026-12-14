@@ -310,7 +310,8 @@ final class AppState {
         avatarStorage.delete()
         defaults.removeObject(forKey: storageKey)
         defaults.removeObject(forKey: "hasCompletedOnboarding")
-        UserDefaults.standard.removeObject(forKey: "yoga_journal_weekly_reflection_v1")
+        defaults.removeObject(forKey: "yoga_journal_weekly_reflection_v1")
+        defaults.removeObject(forKey: AIProxyService.consentDefaultsKey)
         if let modelContext {
             clearSwiftDataRecords(in: modelContext)
         }

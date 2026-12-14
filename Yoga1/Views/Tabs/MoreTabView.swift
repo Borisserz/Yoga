@@ -118,6 +118,7 @@ struct MoreTabView: View {
         NotificationManager.shared.clearYogaNotifications()
         await authManager.startFreshAnonymousSession()
         isResetting = false
+        AIProxyService.shared.hasCloudAIConsent = false
         app.reset()
         app.pendingDeletionResult = outcome
     }

@@ -175,6 +175,19 @@ final class FlowBuilderEngineTests: XCTestCase {
         XCTAssertFalse(fallback.isAIGenerated)
         XCTAssertEqual(fallback.poseKeys, localBaseline.poseKeys)
         XCTAssertEqual(fallback.breathPatternKey, localBaseline.breathPatternKey)
+
+        let noBreathRequest = FlowBuilderRequest(goal: .flexibility, focusZones: [.hips], level: 2, durationMinutes: 15, includeBreathing: false)
+        let ignoredBreath = FlowBuilderEngine.fromCloudResponse(
+            title: "   ",
+            rationale: "\n  ",
+            poseKeys: ["cat_cow", "bridge", "balasana"],
+            breathKey: "breath.coherent",
+            request: noBreathRequest
+        )
+        XCTAssertTrue(ignoredBreath.isAIGenerated)
+        XCTAssertNil(ignoredBreath.breathPatternKey)
+        XCTAssertFalse(ignoredBreath.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        XCTAssertFalse(ignoredBreath.rationale.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 
     @MainActor

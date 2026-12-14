@@ -40,7 +40,7 @@ struct BuilderGeneratedFlowPreviewCard: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
-                    ForEach(Array(poses.enumerated()), id: \.offset) { _, pose in
+                    ForEach(Array(poses.enumerated()), id: \.element.key) { _, pose in
                         VStack(spacing: 6) {
                             AnimatedPoseView(pose: pose, size: 46)
                                 .clipShape(Circle())

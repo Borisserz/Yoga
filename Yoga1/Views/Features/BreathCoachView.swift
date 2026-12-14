@@ -289,7 +289,7 @@ private struct BreathPatternCard: View {
                         Image(systemName: "wind").font(.system(size: 16, weight: .bold)).foregroundStyle(pattern.color)
                     }
                 }
-                Text(pattern.title).font(SanctuaryFont.roundedTitle(13)).foregroundStyle(palette.textPrimary).lineLimit(1).minimumScaleFactor(0.75)
+                Text(pattern.title).font(SanctuaryFont.roundedTitle(13)).foregroundStyle(palette.textPrimary).lineLimit(1).minimumScaleFactor(0.65)
                 Text(cadence)
                     .font(SanctuaryFont.roundedCaption(10).monospacedDigit()).foregroundStyle(isActive ? pattern.color : palette.textSecondary)
             }

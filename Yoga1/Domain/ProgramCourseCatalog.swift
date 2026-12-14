@@ -114,10 +114,11 @@ enum ProgramCourseCatalog {
     }
 
     static func generateDefaultCoursesIfNeeded(courses: [YogaCourse], goalKey: String, levelKey: String, context: ModelContext) {
-        generateAdaptiveCourse(courses: courses, goalKey: goalKey, levelKey: levelKey, context: context)
-        for spec in predefinedSpecs {
-            generatePredefinedCourse(courses: courses, spec: spec, context: context)
+        var changed = generateAdaptiveCourse(courses: courses, goalKey: goalKey, levelKey: levelKey, context: context)
+        for spec in predefinedSpecs where generatePredefinedCourse(courses: courses, spec: spec, context: context) {
+            changed = true
         }
+        if changed { try? context.save() }
     }
 
     private struct PredefinedCourseSpec {
@@ -128,8 +129,8 @@ enum ProgramCourseCatalog {
         let poses: [String]
     }
 
-    private static func generateAdaptiveCourse(courses: [YogaCourse], goalKey: String, levelKey: String, context: ModelContext) {
-        if courses.contains(where: { $0.title.hasPrefix("course.adaptive.title.") }) { return }
+    private static func generateAdaptiveCourse(courses: [YogaCourse], goalKey: String, levelKey: String, context: ModelContext) -> Bool {
+        if courses.contains(where: { $0.title.hasPrefix("course.adaptive.title.") }) { return false }
         let adaptiveTitleKey = titleKey(for: goalKey)
         let level = experienceLevel(for: levelKey)
         let pool = posePool(for: goalKey, level: level)
@@ -140,11 +141,11 @@ enum ProgramCourseCatalog {
             context.insert(day)
             course.days.append(day)
         }
-        try? context.save()
+        return true
     }
 
-    private static func generatePredefinedCourse(courses: [YogaCourse], spec: PredefinedCourseSpec, context: ModelContext) {
-        if courses.contains(where: { $0.title == spec.title }) { return }
+    private static func generatePredefinedCourse(courses: [YogaCourse], spec: PredefinedCourseSpec, context: ModelContext) -> Bool {
+        if courses.contains(where: { $0.title == spec.title }) { return false }
         let course = YogaCourse(title: spec.title, desc: spec.desc, level: spec.level)
         context.insert(course)
         for dayIndex in 1...max(1, spec.daysCount) {
@@ -157,7 +158,7 @@ enum ProgramCourseCatalog {
             context.insert(day)
             course.days.append(day)
         }
-        try? context.save()
+        return true
     }
 
     static func localizedTitle(for course: YogaCourse) -> String {

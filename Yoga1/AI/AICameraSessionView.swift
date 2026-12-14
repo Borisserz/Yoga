@@ -78,6 +78,7 @@ struct AICameraSessionView: View {
                     totalPoses: engine.poses.count,
                     supportsLiveFormCheck: engine.supportsLiveFormCheck,
                     liveScore: engine.liveScore,
+                    showHandsFreeToggle: !engine.finished,
                     handsFreeEnabled: $cameraManager.handsFreeEnabled,
                     onClose: { dismiss() }
                 )

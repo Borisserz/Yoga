@@ -47,6 +47,7 @@ struct CameraCoachTopBar: View {
     let totalPoses: Int
     let supportsLiveFormCheck: Bool
     let liveScore: Int
+    var showHandsFreeToggle: Bool = true
     @Binding var handsFreeEnabled: Bool
     let onClose: () -> Void
 
@@ -75,23 +76,25 @@ struct CameraCoachTopBar: View {
 
             Spacer(minLength: 4)
 
-            Button {
-                HapticsManager.shared.playLightImpact()
-                handsFreeEnabled.toggle()
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: handsFreeEnabled ? "hand.raised.fill" : "hand.raised.slash.fill")
-                        .font(.system(size: 12, weight: .bold))
-                    Text(handsFreeEnabled ? L("camera.hands_free.on") : L("camera.hands_free.off"))
-                        .font(SanctuaryFont.roundedCaption(11))
-                        .lineLimit(1)
+            if showHandsFreeToggle {
+                Button {
+                    HapticsManager.shared.playLightImpact()
+                    handsFreeEnabled.toggle()
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: handsFreeEnabled ? "hand.raised.fill" : "hand.raised.slash.fill")
+                            .font(.system(size: 12, weight: .bold))
+                        Text(handsFreeEnabled ? L("camera.hands_free.on") : L("camera.hands_free.off"))
+                            .font(SanctuaryFont.roundedCaption(11))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(handsFreeEnabled ? palette.primaryAccent : palette.textSecondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .sanctuaryGlass(cornerRadius: 16, tint: glassTint)
                 }
-                .foregroundStyle(handsFreeEnabled ? palette.primaryAccent : palette.textSecondary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .sanctuaryGlass(cornerRadius: 16, tint: glassTint)
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
 
             HStack(spacing: 5) {
                 Image(systemName: supportsLiveFormCheck ? "target" : "book.fill")

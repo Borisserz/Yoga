@@ -132,6 +132,22 @@ final class AIProxyServiceTests: XCTestCase {
             fallback
         )
         XCTAssertEqual(
+            AIProxyService.validatedEndpoint(from: "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net:8443/yogaAiProxy").absoluteString,
+            fallback
+        )
+        XCTAssertEqual(
+            AIProxyService.validatedEndpoint(from: "https://user:pass@us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net/yogaAiProxy").absoluteString,
+            fallback
+        )
+        XCTAssertEqual(
+            AIProxyService.validatedEndpoint(from: "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net").absoluteString,
+            fallback
+        )
+        XCTAssertEqual(
+            AIProxyService.validatedEndpoint(from: "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net/").absoluteString,
+            fallback
+        )
+        XCTAssertEqual(
             AIProxyService.validatedEndpoint(from: "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net/yogaAiProxyV2").absoluteString,
             "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net/yogaAiProxyV2"
         )
@@ -324,5 +340,54 @@ final class AIProxyServiceTests: XCTestCase {
         XCTAssertTrue(cloudResult.isAIGenerated)
         XCTAssertEqual(cloudResult.reflection, "Your steadiness shines through today.")
         XCTAssertEqual(cloudResult.suggestedFocus, "Slow diaphragmatic breath")
+    }
+}
+
+extension AIProxyServiceTests {
+    @MainActor
+    func testPreferCloudFalseAndNilTokenSkipNetwork() async throws {
+        let defaults = try XCTUnwrap(testDefaults)
+        let testID = UUID().uuidString
+        let endpoint = try XCTUnwrap(URL(string: "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net/\(testID)"))
+
+        MockURLProtocol.register(id: testID) { _ in
+            XCTFail("Network should not be called when preferCloud is false or token is nil")
+            throw URLError(.cancelled)
+        }
+        defer { MockURLProtocol.unregister(id: testID) }
+
+        let request = FlowBuilderRequest(goal: .mobility, focusZones: [.back], level: 1, durationMinutes: 10, includeBreathing: false)
+        let serviceWithToken = AIProxyService(defaults: defaults, session: makeSession(), endpointProvider: { endpoint }, tokenProvider: { "jwt" })
+        serviceWithToken.hasCloudAIConsent = true
+        let localOverridePlan = await serviceWithToken.buildFlow(request: request, preferCloud: false)
+        XCTAssertFalse(localOverridePlan.isAIGenerated)
+
+        let serviceWithoutToken = AIProxyService(defaults: defaults, session: makeSession(), endpointProvider: { endpoint }, tokenProvider: { nil })
+        serviceWithoutToken.hasCloudAIConsent = true
+        let nilTokenPlan = await serviceWithoutToken.buildFlow(request: request, preferCloud: true)
+        XCTAssertFalse(nilTokenPlan.isAIGenerated)
+        let nilReflection = await serviceWithoutToken.reflectOnJournal(entries: [(moodKey: "calm", text: "Quiet breath")], localeCode: "en")
+        XCTAssertFalse(nilReflection.isAIGenerated)
+        XCTAssertEqual(MockURLProtocol.count(for: testID), 0)
+    }
+
+    @MainActor
+    func testReflectOnJournalFallsBackOfflineOn429And502() async throws {
+        let defaults = try XCTUnwrap(testDefaults)
+        for statusCode in [429, 502] {
+            let testID = UUID().uuidString
+            let endpoint = try XCTUnwrap(URL(string: "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net/\(testID)"))
+            MockURLProtocol.register(id: testID) { _ in
+                (try Self.makeHTTPResponse(url: endpoint, statusCode: statusCode), Data("{\"error\":\"unavailable\"}".utf8))
+            }
+            defer { MockURLProtocol.unregister(id: testID) }
+
+            let service = AIProxyService(defaults: defaults, session: makeSession(), endpointProvider: { endpoint }, tokenProvider: { "jwt" })
+            service.hasCloudAIConsent = true
+            let result = await service.reflectOnJournal(entries: [(moodKey: "tired", text: "Long day at the desk")], localeCode: "en")
+            XCTAssertFalse(result.isAIGenerated)
+            XCTAssertFalse(result.reflection.isEmpty)
+            XCTAssertNotNil(result.suggestedFocus)
+        }
     }
 }
