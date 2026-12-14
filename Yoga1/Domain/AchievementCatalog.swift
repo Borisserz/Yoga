@@ -52,7 +52,7 @@ struct AchievementDefinition: Identifiable, Hashable, Sendable {
             category: .consistency,
             icon: "flame.fill",
             gradient: [.orange, .pink],
-            fallbackTitle: "7-Day Spark",
+            fallbackTitle: "7-Day Streak",
             fallbackDescription: "Practice on 7 days in a row."
         ),
         AchievementDefinition(
@@ -68,7 +68,7 @@ struct AchievementDefinition: Identifiable, Hashable, Sendable {
             category: .consistency,
             icon: "bolt.fill",
             gradient: [.purple, .indigo],
-            fallbackTitle: "30-Day Devotion",
+            fallbackTitle: "30-Day Streak",
             fallbackDescription: "Keep a 30-day practice streak."
         ),
         AchievementDefinition(
@@ -116,7 +116,7 @@ struct AchievementDefinition: Identifiable, Hashable, Sendable {
             category: .practice,
             icon: "checkmark.seal.fill",
             gradient: [.teal, .blue],
-            fallbackTitle: "5-Pose Explorer",
+            fallbackTitle: "Pose Explorer",
             fallbackDescription: "Practice 5 different poses."
         ),
         AchievementDefinition(
@@ -148,7 +148,7 @@ struct AchievementDefinition: Identifiable, Hashable, Sendable {
             category: .mindfulness,
             icon: "heart.fill",
             gradient: [.mint, .green],
-            fallbackTitle: "Inner Calm",
+            fallbackTitle: "Inner Peace",
             fallbackDescription: "Finish a meditation session."
         ),
         AchievementDefinition(
@@ -156,7 +156,7 @@ struct AchievementDefinition: Identifiable, Hashable, Sendable {
             category: .mindfulness,
             icon: "wind",
             gradient: [.cyan, .blue],
-            fallbackTitle: "Breath Guide",
+            fallbackTitle: "Breath Guru",
             fallbackDescription: "Complete a full breathing coach pattern."
         ),
         AchievementDefinition(
@@ -164,7 +164,7 @@ struct AchievementDefinition: Identifiable, Hashable, Sendable {
             category: .mindfulness,
             icon: "doc.plaintext.fill",
             gradient: [.pink, .purple],
-            fallbackTitle: "Mindful Notes",
+            fallbackTitle: "Journal Keeper",
             fallbackDescription: "Write your first journal entry."
         ),
         AchievementDefinition(
@@ -187,9 +187,13 @@ struct AchievementDefinition: Identifiable, Hashable, Sendable {
 
     private static let studioPoseKeys = Set(YogaLibrary.poses.map(\.key))
 
+    static func practicedStudioPoseKeys(for sessions: [SessionRecord]) -> Set<String> {
+        Set(sessions.compactMap(\.poseKey)).intersection(studioPoseKeys)
+    }
+
     @MainActor
     private static func practicedStudioPoseCount(for app: AppState) -> Int {
-        Set(app.sessions.compactMap(\.poseKey)).intersection(studioPoseKeys).count
+        practicedStudioPoseKeys(for: app.sessions).count
     }
 
     @MainActor

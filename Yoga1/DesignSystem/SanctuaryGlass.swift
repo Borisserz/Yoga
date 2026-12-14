@@ -16,7 +16,6 @@ struct SanctuaryGlassModifier: ViewModifier {
 
         if #available(iOS 26, *) {
             content
-                .background(palette.surface.opacity(palette.isDark ? 0.52 : 0.72), in: shape)
                 .glassEffect(.regular.tint(appliedTint), in: shape)
                 .overlay(shape.strokeBorder(palette.border, lineWidth: 1))
         } else {
@@ -91,6 +90,7 @@ struct SanctuaryBackdropView: View {
                     .blur(radius: 90)
                     .offset(x: moving ? 40 : -40, y: moving ? 30 : 180)
             }
+            .drawingGroup()
             .visualEffect { content, proxy in
                 content.colorEffect(
                     ShaderLibrary.sanctuaryAurora(
@@ -103,6 +103,5 @@ struct SanctuaryBackdropView: View {
             }
         }
         .ignoresSafeArea()
-        .animation(reduceMotion ? nil : .easeInOut(duration: 9).repeatForever(autoreverses: true), value: animate)
     }
 }

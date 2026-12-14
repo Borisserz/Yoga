@@ -5,6 +5,7 @@ struct ChallengeArenaView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
     @State private var selectedQuest: ChallengeQuest?
+    @State private var pendingPracticeQuest: ChallengeQuest?
     @State private var practiceQuest: ChallengeQuest?
 
     init() {}
@@ -50,20 +51,26 @@ struct ChallengeArenaView: View {
         .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
         .navigationTitle("Quest Arena")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $selectedQuest) { quest in
-            QuestDetailSheet(
-                quest: quest,
-                isDone: app.isQuestCompleted(quest.keyPrefix),
-                onStartPractice: {
-                    let chosen = quest
-                    selectedQuest = nil
-                    DispatchQueue.main.async {
-                        practiceQuest = chosen
-                    }
+        .sheet(
+            item: $selectedQuest,
+            onDismiss: {
+                if let pending = pendingPracticeQuest {
+                    pendingPracticeQuest = nil
+                    practiceQuest = pending
                 }
-            )
-            .environment(app)
-        }
+            },
+            content: { quest in
+                QuestDetailSheet(
+                    quest: quest,
+                    isDone: app.isQuestCompleted(quest.keyPrefix),
+                    onStartPractice: {
+                        pendingPracticeQuest = quest
+                        selectedQuest = nil
+                    }
+                )
+                .environment(app)
+            }
+        )
         .fullScreenCover(item: $practiceQuest) { quest in
             GuidedSessionView(plan: Self.practicePlan(for: quest)) { minutes, _ in
                 if minutes >= 1 {

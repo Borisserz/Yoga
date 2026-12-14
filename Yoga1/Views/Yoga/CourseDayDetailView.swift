@@ -4,7 +4,10 @@ import SwiftData
 struct CourseDayDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppState.self) private var app
+    @Environment(ThemeManager.self) private var themeManager
 
     @Bindable var day: CourseDay
     @State private var breathingPulse = false
@@ -15,144 +18,132 @@ struct CourseDayDetailView: View {
     }
 
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
         let pose = YogaLibrary.poses.first { $0.key == day.poseName }
-        let palette = pose?.gradient ?? [.mint, .teal]
-        
+        let poseColors = pose?.gradient ?? [palette.primaryAccent, palette.secondaryAccent]
+        let accent = poseColors.first ?? palette.primaryAccent
+
         ZStack {
-            // Dark premium background
-            Color.black.ignoresSafeArea()
-            
-            // Soft ambient glow matching pose gradient
-            VStack {
-                Circle()
-                    .fill(LinearGradient(colors: palette, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.12))
-                    .frame(width: 320, height: 320)
-                    .blur(radius: 70)
-                    .offset(y: -100)
-                Spacer()
-            }
-            .ignoresSafeArea()
+            SanctuaryBackdropView(animate: false)
 
             VStack(spacing: 24) {
                 Spacer()
-                
-                // Pulsing Yoga Figure (simulating breathing wave)
+
                 ZStack {
                     Circle()
-                        .fill(LinearGradient(colors: palette, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.08))
+                        .fill(LinearGradient(colors: poseColors, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.14))
                         .frame(width: 200, height: 200)
-                        .scaleEffect(breathingPulse ? 1.15 : 0.95)
-                        .blur(radius: 5)
-                    
+                        .scaleEffect(breathingPulse && !reduceMotion ? 1.12 : 0.96)
+                        .blur(radius: 6)
+
                     Circle()
-                        .stroke(LinearGradient(colors: palette, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.2), lineWidth: 1.5)
+                        .stroke(LinearGradient(colors: poseColors, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.3), lineWidth: 1.5)
                         .frame(width: 170, height: 170)
-                        .scaleEffect(breathingPulse ? 1.1 : 0.98)
-                    
-                    Image(systemName: "figure.yoga")
-                        .font(.system(size: 80))
-                        .foregroundStyle(LinearGradient(colors: palette, startPoint: .top, endPoint: .bottom))
-                        .shadow(color: palette.first?.opacity(0.4) ?? .clear, radius: 10)
-                        .scaleEffect(breathingPulse ? 1.03 : 0.98)
+                        .scaleEffect(breathingPulse && !reduceMotion ? 1.08 : 0.98)
+
+                    if let pose {
+                        AnimatedPoseView(pose: pose, size: 108)
+                            .scaleEffect(breathingPulse && !reduceMotion ? 1.03 : 0.98)
+                    } else {
+                        Image(systemName: "figure.yoga")
+                            .font(.system(size: 76))
+                            .foregroundStyle(LinearGradient(colors: poseColors, startPoint: .top, endPoint: .bottom))
+                            .scaleEffect(breathingPulse && !reduceMotion ? 1.03 : 0.98)
+                    }
                 }
                 .onAppear {
+                    guard !reduceMotion else { return }
                     withAnimation(.easeInOut(duration: 3.0).repeatForever(autoreverses: true)) {
                         breathingPulse = true
                     }
                 }
-                
+
                 VStack(spacing: 8) {
                     Text(L("Day %lld", day.dayNumber))
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(palette.first ?? .mint)
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background((palette.first ?? .mint).opacity(0.15), in: Capsule())
-                    
+                        .font(SanctuaryFont.roundedCaption(13))
+                        .foregroundStyle(accent)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(accent.opacity(0.15), in: Capsule())
+
                     Text(YogaLibrary.displayName(forKey: day.poseName))
-                        .font(.system(.largeTitle, design: .rounded).bold())
-                        .foregroundStyle(.white)
+                        .font(SanctuaryFont.serifDisplay(30))
+                        .foregroundStyle(palette.textPrimary)
                         .multilineTextAlignment(.center)
-                    
+
                     if let pose {
                         Text(pose.sanskrit)
                             .font(.system(.body, design: .serif).italic())
-                            .foregroundStyle(.white.opacity(0.5))
+                            .foregroundStyle(palette.textSecondary)
                     }
                 }
                 .padding(.top, 8)
-                
+
                 Spacer()
-                
-                // Details Card
+
                 VStack(spacing: 16) {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("TARGET DURATION")
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(.white.opacity(0.4))
+                                .font(SanctuaryFont.roundedCaption(10))
+                                .foregroundStyle(palette.textSecondary)
                             Label("\(day.durationMinutes) Minutes", systemImage: "clock")
-                                .font(.subheadline.bold())
-                                .foregroundStyle(.white)
+                                .font(SanctuaryFont.roundedTitle(15))
+                                .foregroundStyle(palette.textPrimary)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 4) {
                             Text("DIFFICULTY")
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(.white.opacity(0.4))
+                                .font(SanctuaryFont.roundedCaption(10))
+                                .foregroundStyle(palette.textSecondary)
                             Label(poseDifficulty(pose?.level ?? 1), systemImage: "chart.bar.fill")
-                                .font(.subheadline.bold())
-                                .foregroundStyle(palette.first ?? .mint)
+                                .font(SanctuaryFont.roundedTitle(15))
+                                .foregroundStyle(accent)
                         }
                     }
-                    
+
                     if let pose {
-                        Divider()
-                            .background(Color.white.opacity(0.08))
-                        
+                        Divider().overlay(palette.border)
+
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("FOCUS CATEGORY")
-                                    .font(.system(size: 9, weight: .bold))
-                                    .foregroundStyle(.white.opacity(0.4))
+                                    .font(SanctuaryFont.roundedCaption(10))
+                                    .foregroundStyle(palette.textSecondary)
                                 Text(poseCategoryName(pose.category))
-                                    .font(.subheadline.bold())
-                                    .foregroundStyle(.white)
+                                    .font(SanctuaryFont.roundedTitle(15))
+                                    .foregroundStyle(palette.textPrimary)
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 4) {
                                 Text("XP REWARD")
-                                    .font(.system(size: 9, weight: .bold))
-                                    .foregroundStyle(.white.opacity(0.4))
+                                    .font(SanctuaryFont.roundedCaption(10))
+                                    .foregroundStyle(palette.textSecondary)
                                 Text("+\(day.durationMinutes * 15) XP")
-                                    .font(.subheadline.bold())
-                                    .foregroundStyle(.orange)
+                                    .font(SanctuaryFont.roundedTitle(15))
+                                    .foregroundStyle(palette.secondaryAccent)
                             }
                         }
                     }
                 }
-                .padding(24)
-                .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 24))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 24)
-                        .strokeBorder(Color.white.opacity(0.08), lineWidth: 1.2)
-                )
+                .padding(22)
+                .sanctuaryGlass(cornerRadius: 24)
                 .padding(.horizontal, 24)
-                
+
                 Spacer()
 
-                // Bottom Action Layout — practice required; day completes only after real finish
                 if day.isCompleted {
                     HStack(spacing: 8) {
                         Image(systemName: "checkmark.seal.fill")
                             .font(.title2)
                         Text("Day Completed")
-                            .font(.headline.bold())
+                            .font(SanctuaryFont.roundedTitle(16))
                     }
-                    .foregroundStyle(.green)
+                    .foregroundStyle(palette.primaryAccent)
                     .padding(.vertical, 16)
                     .frame(maxWidth: .infinity)
-                    .background(Color.green.opacity(0.12), in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.green.opacity(0.3), lineWidth: 1.5))
+                    .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+                    .overlay(Capsule().strokeBorder(palette.primaryAccent.opacity(0.35), lineWidth: 1.5))
                     .padding(.horizontal, 24)
                     .padding(.bottom, 24)
                 } else {
@@ -161,15 +152,12 @@ struct CourseDayDetailView: View {
                         showPractice = true
                     } label: {
                         Text("Start Practice")
-                            .font(.headline.bold())
-                            .foregroundStyle(.black)
+                            .font(SanctuaryFont.roundedTitle(16))
+                            .foregroundStyle(palette.isDark ? .black : .white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
-                            .background(
-                                LinearGradient(colors: palette, startPoint: .topLeading, endPoint: .bottomTrailing),
-                                in: Capsule()
-                            )
-                            .shadow(color: palette.first?.opacity(0.45) ?? .clear, radius: 10, y: 4)
+                            .background(palette.primaryAccent, in: Capsule())
+                            .shadow(color: palette.primaryAccent.opacity(0.32), radius: 10, y: 4)
                     }
                     .buttonStyle(.tactile)
                     .padding(.horizontal, 24)
@@ -177,12 +165,12 @@ struct CourseDayDetailView: View {
                 }
             }
         }
+        .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
         .navigationTitle("Session Focus")
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $showPractice) {
-            let plan = practicePlan(palette: palette)
+            let plan = practicePlan(palette: poseColors)
             GuidedSessionView(plan: plan) { minutes, completedPoses in
-                // Meaningful practice: majority of planned minutes, or every pose fully held.
                 let majority = max(1, (day.durationMinutes + 1) / 2)
                 let allPosesHeld = !plan.poses.isEmpty && completedPoses >= plan.poses.count
                 guard minutes >= majority || allPosesHeld else { return }
@@ -199,7 +187,6 @@ struct CourseDayDetailView: View {
         }
     }
 
-    /// Guided flow anchored on the day's pose, filled to the target duration.
     private func practicePlan(palette: [Color]) -> DailyPlan {
         let targetSeconds = max(60, day.durationMinutes * 60)
         var poses: [YogaPose] = []

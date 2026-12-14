@@ -43,13 +43,13 @@ struct TrophyMedallion3DView: View {
     }
 
     private var clampedProgress: Double {
-        min(max(progress, 0), 1)
+        progress.isFinite ? min(max(progress, 0), 1) : 0
     }
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !isUnlocked)) { timeline in
-            let elapsed = (isUnlocked && !reduceMotion)
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !isUnlocked || !interactiveSpin)) { timeline in
+            let elapsed = (interactiveSpin && isUnlocked && !reduceMotion)
                 ? Float(timeline.date.timeIntervalSince(shimmerStart))
                 : 0
             let shouldAutoSway = interactiveSpin && isUnlocked && !reduceMotion && !isDragging && !showingBack
@@ -70,34 +70,16 @@ struct TrophyMedallion3DView: View {
         idleYaw: Double,
         idlePitch: Double
     ) -> some View {
-        let effectiveYaw = yawDegrees + idleYaw
-        let base = ZStack {
-            ForEach(0..<4, id: \.self) { layer in
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: isUnlocked
-                                ? achievement.gradient
-                                : [palette.border, palette.surface],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: size, height: size)
-                    .offset(zOffsetForLayer(layer, yaw: effectiveYaw))
-                    .opacity(layer == 0 ? 1 : 0.35)
-            }
-
-            if showingBack {
-                backFace(palette: palette)
-                    .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
-            } else {
-                frontFace(palette: palette, elapsed: elapsed)
-            }
-        }
-        .frame(width: size, height: size)
-        .rotation3DEffect(.degrees(effectiveYaw), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
-        .rotation3DEffect(.degrees(pitchDegrees + idlePitch), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
+        let base = MedallionSpinSurface(
+            yaw: yawDegrees + idleYaw,
+            pitch: pitchDegrees + idlePitch,
+            size: size,
+            isUnlocked: isUnlocked,
+            gradient: achievement.gradient,
+            palette: palette,
+            frontFace: { frontFace(palette: palette, elapsed: elapsed) },
+            backFace: { backFace(palette: palette) }
+        )
         .shadow(
             color: (achievement.gradient.first ?? palette.primaryAccent).opacity(isUnlocked ? 0.35 : 0.12),
             radius: 18,
@@ -143,11 +125,6 @@ struct TrophyMedallion3DView: View {
                 }
                 HapticsManager.shared.playLightImpact()
             }
-    }
-
-    private func zOffsetForLayer(_ layer: Int, yaw: Double) -> CGSize {
-        let xFactor = sin(Angle.degrees(yaw).radians)
-        return CGSize(width: CGFloat(Double(layer) * 2.2 * xFactor), height: CGFloat(layer) * 0.8)
     }
 
     private func frontFace(palette: SanctuaryPalette, elapsed: Float) -> some View {
@@ -243,6 +220,75 @@ struct TrophyMedallion3DView: View {
                     .foregroundStyle(palette.textSecondary)
             }
             .padding(12)
+        }
+    }
+}
+
+private struct MedallionSpinSurface<Front: View, Back: View>: View, Animatable {
+    var yaw: Double
+    var pitch: Double
+    let size: CGFloat
+    let isUnlocked: Bool
+    let gradient: [Color]
+    let palette: SanctuaryPalette
+    @ViewBuilder let frontFace: () -> Front
+    @ViewBuilder let backFace: () -> Back
+
+    var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(yaw, pitch) }
+        set {
+            yaw = newValue.first
+            pitch = newValue.second
+        }
+    }
+
+    private var normalizedYaw: Double {
+        let mod = yaw.truncatingRemainder(dividingBy: 360)
+        return mod < 0 ? mod + 360 : mod
+    }
+
+    private var isShowingBack: Bool {
+        normalizedYaw > 90 && normalizedYaw < 270
+    }
+
+    private var rimGradient: LinearGradient {
+        LinearGradient(
+            colors: isUnlocked ? gradient : [palette.border, palette.surface],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    var body: some View {
+        let xFactor: Double = sin(yaw * .pi / 180.0)
+        return ZStack {
+            rimLayers(xFactor: xFactor)
+            activeFace
+        }
+        .frame(width: size, height: size)
+        .rotation3DEffect(.degrees(yaw), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
+        .rotation3DEffect(.degrees(pitch), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
+    }
+
+    private func rimLayers(xFactor: Double) -> some View {
+        ForEach(0..<4, id: \.self) { layer in
+            let xOffset: CGFloat = CGFloat(Double(layer) * 2.2 * xFactor)
+            let yOffset: CGFloat = CGFloat(layer) * 0.8
+            Circle()
+                .fill(rimGradient)
+                .frame(width: size, height: size)
+                .offset(x: xOffset, y: yOffset)
+                .opacity(layer == 0 ? 1 : 0.35)
+        }
+    }
+
+    @ViewBuilder
+    private var activeFace: some View {
+        if isShowingBack {
+            backFace()
+                .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+        } else {
+            frontFace()
         }
     }
 }

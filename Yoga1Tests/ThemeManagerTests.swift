@@ -5,9 +5,9 @@ import SwiftUI
 final class ThemeManagerTests: XCTestCase {
 
     @MainActor
-    func testAppearanceModePersistsAndMapsColorScheme() {
+    func testAppearanceModePersistsAndMapsColorScheme() throws {
         let suiteName = "com.borisdev.Yoga.theme.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
 
         let manager = ThemeManager(defaults: defaults)
@@ -27,9 +27,9 @@ final class ThemeManagerTests: XCTestCase {
     }
 
     @MainActor
-    func testAutoModeRespectsSystemColorScheme() {
+    func testAutoModeRespectsSystemColorScheme() throws {
         let suiteName = "com.borisdev.Yoga.theme.auto.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
 
         let manager = ThemeManager(defaults: defaults)

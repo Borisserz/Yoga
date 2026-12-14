@@ -45,6 +45,7 @@ struct TrophyVaultView: View {
         }
         .navigationTitle(String(localized: "Trophy Vault"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
         .sheet(item: $inspectedAchievement) { achievement in
             TrophyInspectionSheet(
                 achievement: achievement,
@@ -128,7 +129,7 @@ private struct TrophyGridCell: View {
     }
 
     private var progressCapsule: some View {
-        let clamped = min(max(progress, 0), 1)
+        let clamped = progress.isFinite ? min(max(progress, 0), 1) : 0
         return VStack(spacing: 4) {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
@@ -183,6 +184,7 @@ private struct TrophyInspectionSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Done")) { dismiss() } }
             }
+            .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
             .sheet(item: $shareTarget) { target in AchievementShareSheet(achievementKey: target.id) }
         }
     }
@@ -202,7 +204,7 @@ private struct TrophyInspectionSheet: View {
             }
             .buttonStyle(.plain)
         } else {
-            let clamped = min(max(progress, 0), 1)
+            let clamped = progress.isFinite ? min(max(progress, 0), 1) : 0
             VStack(spacing: 8) {
                 ProgressView(value: clamped).tint(palette.primaryAccent)
                 Text(L("Progress: %lld%%", Int(clamped * 100))).font(SanctuaryFont.roundedCaption(13)).foregroundStyle(palette.textSecondary)

@@ -2,10 +2,13 @@ internal import SwiftUI
 
 // MARK: - Feature status UI
 // Patterns adapted from FoodTracker `EmptyStateView` and WorkoutTracker circled-icon
-// empties / scanner error+retry: icon → title → description → optional action.
+// empties / scanner error+retry: icon -> title -> description -> optional action.
 
 /// Empty placeholder: tinted circle + SF Symbol + title + supporting copy.
 struct FeatureEmptyStateView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+
     let systemImage: String
     let title: String
     let description: String
@@ -13,26 +16,28 @@ struct FeatureEmptyStateView: View {
     var compact: Bool = false
 
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+
         VStack(spacing: compact ? 12 : 16) {
             ZStack {
                 Circle()
-                    .fill(accent.opacity(0.12))
+                    .fill(accent.opacity(0.14))
                     .frame(width: compact ? 64 : 80, height: compact ? 64 : 80)
                 Image(systemName: systemImage)
                     .font(.system(size: compact ? 26 : 32, weight: .semibold))
-                    .foregroundStyle(accent.opacity(0.9))
+                    .foregroundStyle(accent)
             }
             .accessibilityHidden(true)
 
             VStack(spacing: 8) {
                 Text(LocalizedStringKey(title))
-                    .font(.system(size: compact ? 15 : 17, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .font(SanctuaryFont.roundedTitle(compact ? 15 : 17))
+                    .foregroundStyle(palette.textPrimary)
                     .multilineTextAlignment(.center)
 
                 Text(LocalizedStringKey(description))
-                    .font(.system(size: compact ? 12 : 13, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.45))
+                    .font(SanctuaryFont.roundedBody(compact ? 12 : 13))
+                    .foregroundStyle(palette.textSecondary)
                     .multilineTextAlignment(.center)
             }
         }
@@ -45,34 +50,40 @@ struct FeatureEmptyStateView: View {
 
 /// Error placeholder with retry — mirrors FoodTracker scanner not-found + Workout retry CTA.
 struct FeatureErrorStateView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+
     let title: String
-    var message: String? = nil
+    var message: String?
     var retryTitle: String = "Try Again"
     var retryAccessibilityHint: String = "Retry"
     let onRetry: () -> Void
 
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+        let ctaForeground: Color = palette.isDark ? .black : .white
+
         VStack(spacing: 16) {
             ZStack {
                 Circle()
-                    .fill(Color.orange.opacity(0.12))
+                    .fill(Color.orange.opacity(0.14))
                     .frame(width: 80, height: 80)
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 30, weight: .semibold))
-                    .foregroundStyle(.orange.opacity(0.9))
+                    .foregroundStyle(.orange)
             }
             .accessibilityHidden(true)
 
             VStack(spacing: 8) {
                 Text(LocalizedStringKey(title))
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.9))
+                    .font(SanctuaryFont.roundedTitle(17))
+                    .foregroundStyle(palette.textPrimary)
                     .multilineTextAlignment(.center)
 
                 if let message, !message.isEmpty {
                     Text(message)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.4))
+                        .font(SanctuaryFont.roundedBody(12))
+                        .foregroundStyle(palette.textSecondary)
                         .multilineTextAlignment(.center)
                         .lineLimit(3)
                 }
@@ -80,11 +91,11 @@ struct FeatureErrorStateView: View {
 
             Button(action: onRetry) {
                 Text(LocalizedStringKey(retryTitle))
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(.black)
+                    .font(SanctuaryFont.roundedTitle(14))
+                    .foregroundStyle(ctaForeground)
                     .padding(.horizontal, 22)
                     .padding(.vertical, 10)
-                    .background(Color.white, in: Capsule())
+                    .background(palette.primaryAccent, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityHint(LocalizedStringKey(retryAccessibilityHint))
@@ -98,16 +109,21 @@ struct FeatureErrorStateView: View {
 
 /// Labeled loading block — FoodTracker scanner / Workout overlay ProgressView pattern.
 struct FeatureLoadingStateView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+
     var label: String = "Loading…"
 
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+
         VStack(spacing: 12) {
             ProgressView()
-                .tint(.mint)
+                .tint(palette.primaryAccent)
                 .controlSize(.large)
             Text(LocalizedStringKey(label))
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.5))
+                .font(SanctuaryFont.roundedCaption(13))
+                .foregroundStyle(palette.textSecondary)
         }
         .padding(.vertical, 30)
         .frame(maxWidth: .infinity)
@@ -127,11 +143,15 @@ struct FeatureStatusBanner: View {
         } icon: {
             Image(systemName: systemImage)
         }
-        .font(.system(size: 12, weight: .semibold, design: .rounded))
+        .font(SanctuaryFont.roundedCaption(12))
         .foregroundStyle(tint)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
+        .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(tint.opacity(0.25), lineWidth: 1)
+        )
         .accessibilityAddTraits(.isStaticText)
     }
 }

@@ -2,57 +2,59 @@ internal import SwiftUI
 
 /// Blocking force-update screen (WorkoutTracker / FoodTracker pattern, Yoga styling).
 struct ForceUpdateView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var appear = false
     @State private var pulse = false
 
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+        let ctaForeground: Color = palette.isDark ? .black : .white
+
         ZStack {
-            Color.black.ignoresSafeArea()
-
-            Circle()
-                .fill(Color.mint.opacity(0.18))
-                .frame(width: 280, height: 280)
-                .blur(radius: 70)
-                .offset(x: -60, y: -180)
-                .scaleEffect(pulse ? 1.05 : 0.95)
-
-            Circle()
-                .fill(Color.indigo.opacity(0.16))
-                .frame(width: 240, height: 240)
-                .blur(radius: 60)
-                .offset(x: 80, y: 220)
+            SanctuaryBackdropView(animate: true)
 
             VStack(spacing: 28) {
                 Spacer()
 
                 ZStack {
                     Circle()
-                        .fill(LinearGradient(colors: [.mint.opacity(0.25), .teal.opacity(0.2)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .fill(
+                            LinearGradient(
+                                colors: [palette.primaryAccent.opacity(0.25), palette.secondaryAccent.opacity(0.2)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
                         .frame(width: 140, height: 140)
-                        .scaleEffect(pulse ? 1.06 : 0.96)
+                        .scaleEffect(pulse && !reduceMotion ? 1.06 : 0.96)
                     Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
                         .font(.system(size: 64))
-                        .foregroundStyle(LinearGradient(colors: [.mint, .teal], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [palette.primaryAccent, palette.secondaryAccent],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
                 }
 
                 VStack(spacing: 12) {
                     Text("Time to Update!")
-                        .font(.system(size: 30, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white)
+                        .font(SanctuaryFont.serifDisplay(30))
+                        .foregroundStyle(palette.textPrimary)
                         .multilineTextAlignment(.center)
 
                     Text(L("update.force.body"))
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.7))
+                        .font(SanctuaryFont.roundedBody(15))
+                        .foregroundStyle(palette.textSecondary)
                         .multilineTextAlignment(.center)
                         .lineSpacing(4)
                 }
                 .padding(24)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 28)
-                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-                )
+                .sanctuaryGlass(cornerRadius: 28)
                 .padding(.horizontal, 24)
 
                 Spacer()
@@ -62,14 +64,19 @@ struct ForceUpdateView: View {
                     VersionManager.shared.openAppStore()
                 } label: {
                     Label("Update Now", systemImage: "icloud.and.arrow.down.fill")
-                        .font(.system(size: 17, weight: .bold, design: .rounded))
-                        .foregroundStyle(.black)
+                        .font(SanctuaryFont.roundedTitle(17))
+                        .foregroundStyle(ctaForeground)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(
-                            LinearGradient(colors: [.mint, .teal], startPoint: .topLeading, endPoint: .bottomTrailing),
+                            LinearGradient(
+                                colors: [palette.primaryAccent, palette.primaryAccent.opacity(0.86)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
                             in: Capsule()
                         )
+                        .shadow(color: palette.primaryAccent.opacity(0.32), radius: 10, y: 4)
                 }
                 .buttonStyle(.tactile)
                 .padding(.horizontal, 28)
@@ -79,12 +86,17 @@ struct ForceUpdateView: View {
             .offset(y: appear ? 0 : 20)
         }
         .onAppear {
-            withAnimation(.easeOut(duration: 0.5)) { appear = true }
-            withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { pulse = true }
+            if reduceMotion {
+                appear = true
+            } else {
+                withAnimation(.easeOut(duration: 0.5)) { appear = true }
+                withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { pulse = true }
+            }
         }
     }
 }
 
 #Preview {
     ForceUpdateView()
+        .environment(ThemeManager.shared)
 }

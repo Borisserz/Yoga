@@ -35,9 +35,9 @@ final class SanctuaryAndAchievementsTests: XCTestCase {
     }
 
     @MainActor
-    func testCompletingSessionsUnlocksNewV2Achievements() {
+    func testCompletingSessionsUnlocksNewV2Achievements() throws {
         let suiteName = "com.borisdev.Yoga.ach.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer {
             UserDefaults.standard.removePersistentDomain(forName: suiteName)
@@ -54,9 +54,9 @@ final class SanctuaryAndAchievementsTests: XCTestCase {
     }
 
     @MainActor
-    func testNonStudioPoseKeysDoNotCountTowardPoseCount() {
+    func testNonStudioPoseKeysDoNotCountTowardPoseCount() throws {
         let suiteName = "com.borisdev.Yoga.ach.posecount.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer {
             UserDefaults.standard.removePersistentDomain(forName: suiteName)
@@ -87,9 +87,58 @@ final class SanctuaryAndAchievementsTests: XCTestCase {
     }
 
     @MainActor
+    func testPracticedStudioPoseKeysFiltersNonStudioSessions() {
+        let sessions = [
+            SessionRecord(durationMinutes: 5, poseKey: "vrksasana"),
+            SessionRecord(durationMinutes: 5, poseKey: "vrksasana"),
+            SessionRecord(durationMinutes: 5, poseKey: "breath.box"),
+            SessionRecord(durationMinutes: 5, poseKey: "meditation.calm"),
+            SessionRecord(durationMinutes: 5, poseKey: nil),
+            SessionRecord(durationMinutes: 5, poseKey: "balasana")
+        ]
+
+        let keys = AchievementDefinition.practicedStudioPoseKeys(for: sessions)
+        XCTAssertEqual(keys, Set(["vrksasana", "balasana"]))
+    }
+
+    @MainActor
+    func testEarlyYogiAndNightOwlUnlockAtFixedHours() throws {
+        let suiteName = "com.borisdev.Yoga.ach.hours.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: tempDir)
+        }
+
+        let app = AppState(defaults: defaults, avatarStorage: AvatarStorage(directoryURL: tempDir))
+        app.sessions = [SessionRecord(durationMinutes: 10, poseKey: "tadasana")]
+
+        let cal = Calendar.current
+        let morningDate = try XCTUnwrap(cal.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 7, minute: 30)))
+        let nineAMDate = try XCTUnwrap(cal.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 9, minute: 0)))
+        let eveningDate = try XCTUnwrap(cal.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 20, minute: 45)))
+        let nightDate = try XCTUnwrap(cal.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 21, minute: 15)))
+
+        let earlyKeys = AchievementDefinition.newlyUnlockedKeys(for: app, at: morningDate)
+        XCTAssertTrue(earlyKeys.contains("achievement.early_yogi"))
+        XCTAssertFalse(earlyKeys.contains("achievement.night_owl"))
+
+        let nineAMKeys = AchievementDefinition.newlyUnlockedKeys(for: app, at: nineAMDate)
+        XCTAssertFalse(nineAMKeys.contains("achievement.early_yogi"))
+
+        let eveningKeys = AchievementDefinition.newlyUnlockedKeys(for: app, at: eveningDate)
+        XCTAssertFalse(eveningKeys.contains("achievement.night_owl"))
+
+        let nightKeys = AchievementDefinition.newlyUnlockedKeys(for: app, at: nightDate)
+        XCTAssertTrue(nightKeys.contains("achievement.night_owl"))
+        XCTAssertFalse(nightKeys.contains("achievement.early_yogi"))
+    }
+
+    @MainActor
     func testAchievementProgressClampsBoundsAndEarnedStatus() throws {
         let suiteName = "com.borisdev.Yoga.ach.prog.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer {
             UserDefaults.standard.removePersistentDomain(forName: suiteName)

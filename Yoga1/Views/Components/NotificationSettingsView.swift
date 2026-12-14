@@ -3,6 +3,8 @@ import UserNotifications
 
 struct NotificationSettingsView: View {
     @Environment(AppState.self) private var app
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
 
     // WorkoutTracker Settings pattern: toggles persist immediately via UserDefaults.
     @AppStorage(NotificationManager.PrefKey.dailyEnabled) private var dailyRemindersEnabled = true
@@ -18,54 +20,57 @@ struct NotificationSettingsView: View {
     init() {}
 
     var body: some View {
-        ZStack {
-            AnimatedGradientBackground(animate: $animateBackground)
+        let palette = themeManager.palette(for: colorScheme)
+        let ctaForeground: Color = palette.isDark ? .black : .white
 
-            ScrollView {
+        ZStack {
+            SanctuaryBackdropView(animate: animateBackground)
+
+            ScrollView(showsIndicators: false) {
                 VStack(spacing: 20) {
                     VStack(spacing: 8) {
                         Image(systemName: "bell.badge.fill")
                             .font(.system(size: 40))
-                            .foregroundStyle(.mint)
+                            .foregroundStyle(palette.primaryAccent)
                         Text("Stay Mindful")
-                            .font(.title2.bold())
-                            .foregroundStyle(.white)
+                            .font(SanctuaryFont.serifTitle(22))
+                            .foregroundStyle(palette.textPrimary)
                         Text("Set quiet reminders to keep your practice regular.")
-                            .font(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
+                            .font(SanctuaryFont.roundedBody(13))
+                            .foregroundStyle(palette.textSecondary)
                             .multilineTextAlignment(.center)
                     }
                     .padding(.vertical, 10)
 
-                    permissionStatusCard
+                    permissionStatusCard(palette: palette)
 
                     VStack(alignment: .leading, spacing: 16) {
                         Toggle(isOn: $dailyRemindersEnabled) {
                             HStack(spacing: 12) {
                                 Image(systemName: "clock.fill")
-                                    .foregroundStyle(.mint)
+                                    .foregroundStyle(palette.primaryAccent)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Daily Practice Reminder")
-                                        .font(.headline)
-                                        .foregroundStyle(.white)
+                                        .font(SanctuaryFont.roundedTitle(15))
+                                        .foregroundStyle(palette.textPrimary)
                                     Text("Nudge yourself when it's time to flow")
-                                        .font(.caption2)
-                                        .foregroundStyle(.white.opacity(0.5))
+                                        .font(SanctuaryFont.roundedBody(12))
+                                        .foregroundStyle(palette.textSecondary)
                                 }
                             }
                         }
-                        .tint(.mint)
+                        .tint(palette.primaryAccent)
                         .onChange(of: dailyRemindersEnabled) { _, _ in
                             applySchedulesFromPrefs()
                         }
 
                         if dailyRemindersEnabled {
-                            Divider()
-                                .background(Color.white.opacity(0.1))
+                            Divider().overlay(palette.border)
 
                             DatePicker("Reminder Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
                                 .datePickerStyle(.compact)
-                                .tint(.mint)
+                                .tint(palette.primaryAccent)
+                                .foregroundStyle(palette.textPrimary)
                                 .onChange(of: reminderTime) { _, newValue in
                                     let comps = Calendar.current.dateComponents([.hour, .minute], from: newValue)
                                     notifications.reminderHour = comps.hour ?? 8
@@ -77,44 +82,34 @@ struct NotificationSettingsView: View {
                             Text(String(format: "Your practice sweet-spot is typically around %02d:00.", habitualHour))
                                 .font(.caption2)
                                 .italic()
-                                .foregroundStyle(.white.opacity(0.5))
+                                .foregroundStyle(palette.textSecondary)
                         }
                     }
                     .padding(18)
-                    .background(Color.white.opacity(0.05))
-                    .cornerRadius(20)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20)
-                            .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-                    )
+                    .sanctuaryGlass(cornerRadius: 20)
 
                     VStack(alignment: .leading, spacing: 16) {
                         Toggle(isOn: $streakProtectionEnabled) {
                             HStack(spacing: 12) {
                                 Image(systemName: "flame.fill")
-                                    .foregroundStyle(.orange)
+                                    .foregroundStyle(palette.secondaryAccent)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Streak Shield")
-                                        .font(.headline)
-                                        .foregroundStyle(.white)
+                                        .font(SanctuaryFont.roundedTitle(15))
+                                        .foregroundStyle(palette.textPrimary)
                                     Text("Evening nudge if your streak is at risk")
-                                        .font(.caption2)
-                                        .foregroundStyle(.white.opacity(0.5))
+                                        .font(SanctuaryFont.roundedBody(12))
+                                        .foregroundStyle(palette.textSecondary)
                                 }
                             }
                         }
-                        .tint(.mint)
+                        .tint(palette.primaryAccent)
                         .onChange(of: streakProtectionEnabled) { _, _ in
                             applySchedulesFromPrefs()
                         }
                     }
                     .padding(18)
-                    .background(Color.white.opacity(0.05))
-                    .cornerRadius(20)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20)
-                            .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-                    )
+                    .sanctuaryGlass(cornerRadius: 20)
 
                     Spacer()
 
@@ -124,17 +119,17 @@ struct NotificationSettingsView: View {
                         HStack {
                             if isSaving {
                                 ProgressView()
-                                    .tint(.black)
+                                    .tint(ctaForeground)
                                     .padding(.trailing, 8)
                             }
                             Text(isSaving ? "Saving..." : "Save preferences")
-                                .font(.headline.bold())
+                                .font(SanctuaryFont.roundedTitle(16))
                         }
-                        .foregroundStyle(.black)
+                        .foregroundStyle(ctaForeground)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
-                        .background(Color.mint, in: Capsule())
-                        .shadow(color: Color.mint.opacity(0.3), radius: 8, y: 4)
+                        .background(palette.primaryAccent, in: Capsule())
+                        .shadow(color: palette.primaryAccent.opacity(0.3), radius: 8, y: 4)
                     }
                     .buttonStyle(.tactile)
                     .disabled(isSaving)
@@ -143,6 +138,7 @@ struct NotificationSettingsView: View {
                 .padding()
             }
         }
+        .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
         .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -151,28 +147,23 @@ struct NotificationSettingsView: View {
         }
     }
 
-    private var permissionStatusCard: some View {
+    private func permissionStatusCard(palette: SanctuaryPalette) -> some View {
         HStack(spacing: 14) {
             Image(systemName: permissionIcon)
                 .font(.title2)
-                .foregroundStyle(permissionColor)
+                .foregroundStyle(permissionColor(palette: palette))
             VStack(alignment: .leading, spacing: 2) {
                 Text(permissionTitle)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.white)
+                    .font(SanctuaryFont.roundedTitle(14))
+                    .foregroundStyle(palette.textPrimary)
                 Text(permissionSubtitle)
-                    .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.55))
+                    .font(SanctuaryFont.roundedBody(12))
+                    .foregroundStyle(palette.textSecondary)
             }
             Spacer()
         }
         .padding(16)
-        .background(Color.white.opacity(0.05))
-        .cornerRadius(16)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-        )
+        .sanctuaryGlass(cornerRadius: 18)
     }
 
     private var permissionIcon: String {
@@ -183,11 +174,11 @@ struct NotificationSettingsView: View {
         }
     }
 
-    private var permissionColor: Color {
+    private func permissionColor(palette: SanctuaryPalette) -> Color {
         switch permissionStatus {
         case .authorized, .provisional, .ephemeral: return .green
         case .denied: return .orange
-        default: return .mint
+        default: return palette.primaryAccent
         }
     }
 

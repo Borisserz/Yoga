@@ -121,7 +121,7 @@ struct BentoQuickActionsRow: View {
                 BentoQuickActionCard(
                     title: "Meditate",
                     description: String(localized: "Find calm and clarity with mindful practices"),
-                    systemImage: "moon.stars.fill", assetName: "med_cat_calm", accentColor: .indigo, palette: palette
+                    systemImage: "moon.stars.fill", assetName: "med_cat_stress", accentColor: .indigo, palette: palette
                 )
             }
             NavigationLink { BreathCoachView() } label: {
@@ -135,14 +135,14 @@ struct BentoQuickActionsRow: View {
                 BentoQuickActionCard(
                     title: "Quests",
                     description: String(localized: "Join active goals and collect achievements"),
-                    systemImage: "flame.fill", assetName: "quest_flame", accentColor: palette.secondaryAccent, palette: palette
+                    systemImage: "flame.fill", assetName: "quest_1", accentColor: palette.secondaryAccent, palette: palette
                 )
             }
             NavigationLink { TrophyVaultView() } label: {
                 BentoQuickActionCard(
                     title: "Trophy Vault",
                     description: L("%lld of %lld unlocked", earnedAchievementsCount, totalAchievementsCount),
-                    systemImage: "trophy.fill", assetName: "quest_trophy", accentColor: palette.secondaryAccent, palette: palette
+                    systemImage: "trophy.fill", assetName: "achievement_first_step", accentColor: palette.secondaryAccent, palette: palette
                 )
             }
         }

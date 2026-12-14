@@ -11,6 +11,8 @@ struct SanctuaryView: View {
     @State private var selectedStage: SanctuaryStage?
     @State private var previewIsDark: Bool?
     @State private var floatStart = Date()
+    @State private var lockedStageToast: String?
+    @State private var toastTask: Task<Void, Never>?
 
     private var currentStage: SanctuaryStage { SanctuaryStage.stage(forXP: app.totalXP) }
     private var displayedStage: SanctuaryStage { selectedStage ?? currentStage }
@@ -30,10 +32,41 @@ struct SanctuaryView: View {
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
             }
+            if let lockedStageToast {
+                VStack {
+                    Spacer()
+                    LockedStageBanner(text: lockedStageToast, palette: palette, paletteOverride: paletteOverride)
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 20)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
         .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
         .navigationTitle(String(localized: "Sanctuary"))
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear {
+            toastTask?.cancel()
+            toastTask = nil
+        }
+    }
+
+    private func showLockedToast(for stage: SanctuaryStage) {
+        let needed = max(1, stage.minimumXP - app.totalXP)
+        let message = L("%lld XP needed", needed)
+        toastTask?.cancel()
+        withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.8)) {
+            lockedStageToast = message
+        }
+        toastTask = Task {
+            try? await Task.sleep(for: .seconds(2.2))
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
+                    lockedStageToast = nil
+                }
+            }
+        }
     }
 
     private func dioramaHero(palette: SanctuaryPalette) -> some View {
@@ -190,6 +223,8 @@ struct SanctuaryView: View {
                 withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.8)) {
                     selectedStage = (stage == currentStage) ? nil : stage
                 }
+            } else {
+                showLockedToast(for: stage)
             }
             HapticsManager.shared.playLightImpact()
         } label: {
@@ -237,5 +272,26 @@ struct SanctuaryView: View {
             .card3DTilt(maxTilt: 8, cornerRadius: 24, specularGlare: true)
         }
         .buttonStyle(.plain)
+    }
+}
+
+private struct LockedStageBanner: View {
+    let text: String
+    let palette: SanctuaryPalette
+    let paletteOverride: SanctuaryPalette?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "lock.fill")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(palette.secondaryAccent)
+            Text(text)
+                .font(SanctuaryFont.roundedCaption(13))
+                .foregroundStyle(palette.textPrimary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .sanctuaryGlass(cornerRadius: 20, tint: palette.secondaryAccent.opacity(0.16), paletteOverride: paletteOverride)
+        .shadow(color: Color.black.opacity(palette.isDark ? 0.3 : 0.12), radius: 10, y: 4)
     }
 }

@@ -54,11 +54,12 @@ struct YogaApp: App {
                         app: app,
                         authManager: authManager,
                         versionManager: versionManager,
-                        themeManager: themeManager,
                         scenePhase: scenePhase
                     )
                 }
             }
+            .environment(themeManager)
+            .preferredColorScheme(themeManager.preferredColorScheme)
             .task {
                 await versionManager.checkForUpdates()
             }
@@ -72,7 +73,6 @@ private struct RootContainerView: View {
     let app: AppState
     let authManager: AuthManager
     let versionManager: VersionManager
-    let themeManager: ThemeManager
     let scenePhase: ScenePhase
 
     var body: some View {
@@ -80,8 +80,6 @@ private struct RootContainerView: View {
         ContentView()
             .environment(app)
             .environment(authManager)
-            .environment(themeManager)
-            .preferredColorScheme(themeManager.preferredColorScheme)
             .alert(L("update.soft.title"), isPresented: Binding(
                 get: {
                     versionManager.updateRequirement == .softUpdate

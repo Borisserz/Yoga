@@ -3,31 +3,52 @@ internal import SwiftUI
 // MARK: - Step Indicators
 
 struct LevelIndicatorView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sweepAngle: Double = -90
     @State private var pulseAxis = false
+
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+
         ZStack {
             Circle()
                 .stroke(
                     LinearGradient(
-                        colors: [.white.opacity(0.18), .white.opacity(0.02), .mint.opacity(0.15), .clear],
+                        colors: [palette.border, palette.primaryAccent.opacity(0.28)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: 4
+                    lineWidth: 3.5
                 )
-                .frame(width: 104, height: 104).shadow(color: .black.opacity(0.3), radius: 6, y: 3)
-            Circle().fill(Color.black.opacity(0.45)).frame(width: 96, height: 96)
-            ForEach(0..<12) { i in
-                Rectangle().fill(Color.white.opacity(i % 3 == 0 ? 0.35 : 0.15))
-                    .frame(width: 2, height: i % 3 == 0 ? 8 : 4).offset(y: -42).rotationEffect(.degrees(Double(i) * 30))
+                .frame(width: 104, height: 104)
+                .shadow(color: Color.black.opacity(palette.isDark ? 0.3 : 0.10), radius: 6, y: 3)
+            Circle()
+                .fill(palette.elevatedSurface.opacity(palette.isDark ? 0.85 : 0.92))
+                .frame(width: 96, height: 96)
+                .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
+            ForEach(0..<12, id: \.self) { i in
+                Rectangle()
+                    .fill(palette.textSecondary.opacity(i % 3 == 0 ? 0.65 : 0.28))
+                    .frame(width: 2, height: i % 3 == 0 ? 8 : 4)
+                    .offset(y: -42)
+                    .rotationEffect(.degrees(Double(i) * 30))
             }
-            Rectangle().fill(LinearGradient(colors: [.mint, .teal], startPoint: .top, endPoint: .bottom))
-                .frame(width: 3, height: 38).offset(y: -19).rotationEffect(.degrees(sweepAngle)).shadow(color: .mint.opacity(0.4), radius: 4)
-            Circle().fill(Color.mint).frame(width: 10, height: 10).overlay(Circle().stroke(Color.white, lineWidth: 1.5))
-                .scaleEffect(pulseAxis ? 1.2 : 0.9).shadow(color: .mint.opacity(0.6), radius: 6)
-        }.onAppear {
+            Rectangle()
+                .fill(LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .top, endPoint: .bottom))
+                .frame(width: 3, height: 38)
+                .offset(y: -19)
+                .rotationEffect(.degrees(sweepAngle))
+                .shadow(color: palette.primaryAccent.opacity(0.35), radius: 4)
+            Circle()
+                .fill(palette.primaryAccent)
+                .frame(width: 10, height: 10)
+                .overlay(Circle().stroke(palette.surface, lineWidth: 1.5))
+                .scaleEffect(pulseAxis && !reduceMotion ? 1.2 : 0.9)
+                .shadow(color: palette.primaryAccent.opacity(0.45), radius: 6)
+        }
+        .onAppear {
             guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { sweepAngle = 90 }
             withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { pulseAxis = true }
@@ -36,25 +57,45 @@ struct LevelIndicatorView: View {
 }
 
 struct GoalIndicatorView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var rotateOuter = false
     @State private var rotateInner = false
     @State private var pulseWave = false
+
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+
         ZStack {
-            Circle().stroke(Color.mint.opacity(0.15), lineWidth: 1.5).frame(width: 110, height: 110)
-                .scaleEffect(pulseWave ? 1.25 : 0.8).opacity(pulseWave ? 0 : 0.8)
-            Circle().strokeBorder(style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [6, 12]))
-                .foregroundStyle(.mint.opacity(0.35)).frame(width: 96, height: 96).rotationEffect(.degrees(rotateOuter ? -360 : 0))
-            Circle().strokeBorder(style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [4, 8]))
-                .foregroundStyle(.teal.opacity(0.25)).frame(width: 80, height: 80).rotationEffect(.degrees(rotateInner ? 360 : 0))
-            ForEach(0..<4) { i in
-                Rectangle().fill(Color.mint.opacity(0.2)).frame(width: 1.5, height: 8).offset(y: -44).rotationEffect(.degrees(Double(i) * 90))
+            Circle()
+                .stroke(palette.primaryAccent.opacity(0.22), lineWidth: 1.5)
+                .frame(width: 110, height: 110)
+                .scaleEffect(pulseWave && !reduceMotion ? 1.25 : 0.8)
+                .opacity(pulseWave && !reduceMotion ? 0 : 0.8)
+            Circle()
+                .strokeBorder(style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [6, 12]))
+                .foregroundStyle(palette.primaryAccent.opacity(0.45))
+                .frame(width: 96, height: 96)
+                .rotationEffect(.degrees(rotateOuter && !reduceMotion ? -360 : 0))
+            Circle()
+                .strokeBorder(style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [4, 8]))
+                .foregroundStyle(palette.secondaryAccent.opacity(0.35))
+                .frame(width: 80, height: 80)
+                .rotationEffect(.degrees(rotateInner && !reduceMotion ? 360 : 0))
+            ForEach(0..<4, id: \.self) { i in
+                Rectangle()
+                    .fill(palette.primaryAccent.opacity(0.35))
+                    .frame(width: 1.5, height: 8)
+                    .offset(y: -44)
+                    .rotationEffect(.degrees(Double(i) * 90))
             }
-            Image(systemName: "target").font(.system(size: 40))
-                .foregroundStyle(LinearGradient(colors: [.mint, .teal], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .shadow(color: .mint.opacity(0.45), radius: 10)
-        }.onAppear {
+            Image(systemName: "target")
+                .font(.system(size: 40))
+                .foregroundStyle(LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .shadow(color: palette.primaryAccent.opacity(0.35), radius: 10)
+        }
+        .onAppear {
             guard !reduceMotion else { return }
             withAnimation(.linear(duration: 16).repeatForever(autoreverses: false)) { rotateOuter = true }
             withAnimation(.linear(duration: 10).repeatForever(autoreverses: false)) { rotateInner = true }
@@ -64,23 +105,39 @@ struct GoalIndicatorView: View {
 }
 
 struct FocusIndicatorView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scale = false
     @State private var rotate = false
+
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+
         ZStack {
-            Image(systemName: "heart.fill").font(.system(size: 40)).foregroundStyle(Color.red.opacity(0.15))
-                .scaleEffect(scale ? 1.35 : 0.8).opacity(scale ? 0 : 1)
+            Image(systemName: "heart.fill")
+                .font(.system(size: 40))
+                .foregroundStyle(Color.red.opacity(0.15))
+                .scaleEffect(scale && !reduceMotion ? 1.35 : 0.8)
+                .opacity(scale && !reduceMotion ? 0 : 1)
             Circle()
                 .stroke(
-                    LinearGradient(colors: [.red.opacity(0.3), .clear, .pink.opacity(0.3)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 1
+                    LinearGradient(
+                        colors: [palette.secondaryAccent.opacity(0.35), .clear, Color.pink.opacity(0.35)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1.2
                 )
-                .frame(width: 80, height: 80).rotationEffect(.degrees(rotate ? 360 : 0))
-            Image(systemName: "heart.fill").font(.system(size: 46))
+                .frame(width: 80, height: 80)
+                .rotationEffect(.degrees(rotate && !reduceMotion ? 360 : 0))
+            Image(systemName: "heart.fill")
+                .font(.system(size: 46))
                 .foregroundStyle(LinearGradient(colors: [.pink, .red], startPoint: .top, endPoint: .bottom))
-                .scaleEffect(scale ? 1.08 : 0.94).shadow(color: .red.opacity(0.4), radius: 12)
-        }.onAppear {
+                .scaleEffect(scale && !reduceMotion ? 1.08 : 0.94)
+                .shadow(color: .red.opacity(0.32), radius: 12)
+        }
+        .onAppear {
             guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { scale = true }
             withAnimation(.linear(duration: 12).repeatForever(autoreverses: false)) { rotate = true }
@@ -89,17 +146,27 @@ struct FocusIndicatorView: View {
 }
 
 struct CadenceIndicatorView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var float = false
     @State private var shadowScale = false
+
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+
         ZStack {
-            Circle().fill(RadialGradient(colors: [.mint.opacity(0.25), .clear], center: .center, startRadius: 0, endRadius: 40))
-                .frame(width: 80, height: 80).scaleEffect(shadowScale ? 1.15 : 0.85)
-            Image(systemName: "calendar").font(.system(size: 44))
-                .foregroundStyle(LinearGradient(colors: [.mint, .teal], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .offset(y: float ? -5 : 5).shadow(color: .mint.opacity(0.4), radius: 8)
-        }.onAppear {
+            Circle()
+                .fill(RadialGradient(colors: [palette.primaryAccent.opacity(0.24), .clear], center: .center, startRadius: 0, endRadius: 40))
+                .frame(width: 80, height: 80)
+                .scaleEffect(shadowScale && !reduceMotion ? 1.15 : 0.85)
+            Image(systemName: "calendar")
+                .font(.system(size: 44))
+                .foregroundStyle(LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .offset(y: float && !reduceMotion ? -5 : 5)
+                .shadow(color: palette.primaryAccent.opacity(0.32), radius: 8)
+        }
+        .onAppear {
             guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { float = true }
             withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { shadowScale = true }
@@ -108,46 +175,59 @@ struct CadenceIndicatorView: View {
 }
 
 struct TimeIndicatorView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var orbitalRotation: Double = 0
+
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+
         ZStack {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Color(red: 0.1, green: 0.1, blue: 0.25), Color(red: 0.05, green: 0.05, blue: 0.12)],
+                        colors: [palette.elevatedSurface, palette.secondaryBackground],
                         center: .center,
                         startRadius: 0,
                         endRadius: 55
                     )
                 )
                 .frame(width: 100, height: 100)
-                .overlay(
-                    Circle().stroke(
-                        LinearGradient(colors: [.white.opacity(0.12), .white.opacity(0.02)], startPoint: .top, endPoint: .bottom),
-                        lineWidth: 1.5
-                    )
-                )
-                .shadow(color: .black.opacity(0.4), radius: 8, y: 4)
+                .overlay(Circle().stroke(palette.border, lineWidth: 1.5))
+                .shadow(color: Color.black.opacity(palette.isDark ? 0.35 : 0.10), radius: 8, y: 4)
             Circle()
                 .stroke(
-                    LinearGradient(colors: [.yellow.opacity(0.25), .purple.opacity(0.2)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    LinearGradient(
+                        colors: [palette.secondaryAccent.opacity(0.35), palette.primaryAccent.opacity(0.3)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
                     lineWidth: 1
                 )
                 .frame(width: 72, height: 72)
             ZStack {
-                Image(systemName: "sun.max.fill").font(.system(size: 20))
+                Image(systemName: "sun.max.fill")
+                    .font(.system(size: 20))
                     .foregroundStyle(LinearGradient(colors: [.orange, .yellow], startPoint: .top, endPoint: .bottom))
-                    .shadow(color: .orange.opacity(0.55), radius: 6).offset(y: -36)
-                Image(systemName: "moon.stars.fill").font(.system(size: 16))
+                    .shadow(color: .orange.opacity(0.45), radius: 6)
+                    .offset(y: -36)
+                Image(systemName: "moon.stars.fill")
+                    .font(.system(size: 16))
                     .foregroundStyle(LinearGradient(colors: [.purple, .indigo], startPoint: .top, endPoint: .bottom))
-                    .shadow(color: .purple.opacity(0.5), radius: 6).offset(y: 36)
-            }.rotationEffect(.degrees(orbitalRotation))
-            ForEach(0..<24) { i in
-                Rectangle().fill(Color.white.opacity(i % 6 == 0 ? 0.25 : 0.08))
-                    .frame(width: 1, height: i % 6 == 0 ? 5 : 2.5).offset(y: -48).rotationEffect(.degrees(Double(i) * 15))
+                    .shadow(color: .purple.opacity(0.4), radius: 6)
+                    .offset(y: 36)
             }
-        }.onAppear {
+            .rotationEffect(.degrees(reduceMotion ? 0 : orbitalRotation))
+            ForEach(0..<24, id: \.self) { i in
+                Rectangle()
+                    .fill(palette.textSecondary.opacity(i % 6 == 0 ? 0.55 : 0.22))
+                    .frame(width: 1, height: i % 6 == 0 ? 5 : 2.5)
+                    .offset(y: -48)
+                    .rotationEffect(.degrees(Double(i) * 15))
+            }
+        }
+        .onAppear {
             guard !reduceMotion else { return }
             withAnimation(.linear(duration: 18).repeatForever(autoreverses: false)) { orbitalRotation = 360 }
         }
@@ -155,29 +235,56 @@ struct TimeIndicatorView: View {
 }
 
 struct LengthIndicatorView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var gearRotation: Double = 0
     @State private var sandPulse = false
     @State private var tiltAngle: Double = -10
+
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+
         ZStack {
-            Circle().fill(Color.black.opacity(0.35)).frame(width: 96, height: 96)
-                .overlay(Circle().stroke(Color.white.opacity(0.06), lineWidth: 1.2))
+            Circle()
+                .fill(palette.elevatedSurface.opacity(palette.isDark ? 0.85 : 0.92))
+                .frame(width: 96, height: 96)
+                .overlay(Circle().stroke(palette.border, lineWidth: 1.2))
+                .shadow(color: Color.black.opacity(palette.isDark ? 0.3 : 0.08), radius: 6, y: 3)
             ZStack {
-                Circle().stroke(style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 9]))
-                    .foregroundStyle(.mint.opacity(0.18)).frame(width: 76, height: 76)
-                ForEach(0..<8) { i in
-                    Rectangle().fill(Color.mint.opacity(0.12)).frame(width: 6, height: 6).offset(y: -38).rotationEffect(.degrees(Double(i) * 45))
+                Circle()
+                    .stroke(style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 9]))
+                    .foregroundStyle(palette.primaryAccent.opacity(0.32))
+                    .frame(width: 76, height: 76)
+                ForEach(0..<8, id: \.self) { i in
+                    Rectangle()
+                        .fill(palette.primaryAccent.opacity(0.24))
+                        .frame(width: 6, height: 6)
+                        .offset(y: -38)
+                        .rotationEffect(.degrees(Double(i) * 45))
                 }
-            }.rotationEffect(.degrees(gearRotation))
+            }
+            .rotationEffect(.degrees(reduceMotion ? 0 : gearRotation))
             ZStack {
-                Image(systemName: "hourglass").font(.system(size: 42))
-                    .foregroundStyle(LinearGradient(colors: [.mint, .teal], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .shadow(color: .mint.opacity(0.35), radius: 8)
-                Rectangle().fill(Color.mint.opacity(0.6)).frame(width: 2, height: 18)
-                    .opacity(sandPulse ? 0.3 : 0.9).shadow(color: .mint.opacity(0.5), radius: 2).offset(y: 1)
-            }.rotationEffect(.degrees(tiltAngle))
-        }.onAppear {
+                Image(systemName: "hourglass")
+                    .font(.system(size: 42))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [palette.primaryAccent, palette.secondaryAccent],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .shadow(color: palette.primaryAccent.opacity(0.28), radius: 8)
+                Rectangle()
+                    .fill(palette.primaryAccent.opacity(0.65))
+                    .frame(width: 2, height: 18)
+                    .opacity(sandPulse && !reduceMotion ? 0.3 : 0.9)
+                    .offset(y: 1)
+            }
+            .rotationEffect(.degrees(reduceMotion ? 0 : tiltAngle))
+        }
+        .onAppear {
             guard !reduceMotion else { return }
             withAnimation(.linear(duration: 25).repeatForever(autoreverses: false)) { gearRotation = 360 }
             withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { sandPulse = true }
@@ -187,20 +294,35 @@ struct LengthIndicatorView: View {
 }
 
 struct ProfileIndicatorView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let avatarIndex: Int
     @State private var pulseOuter = false
+
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+        let preset = avatarPresets[safe: avatarIndex] ?? avatarPresets[0]
+
         ZStack {
             Circle()
-                .stroke(LinearGradient(colors: [.white.opacity(0.15), .mint.opacity(0.2)], startPoint: .top, endPoint: .bottom), lineWidth: 2)
-                .frame(width: 104, height: 104).scaleEffect(pulseOuter ? 1.08 : 0.96).opacity(pulseOuter ? 0.3 : 0.7)
-            let preset = avatarPresets[safe: avatarIndex] ?? avatarPresets[0]
-            Circle().fill(LinearGradient(colors: preset.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 88, height: 88).shadow(color: preset.gradient.first?.opacity(0.4) ?? .clear, radius: 12)
-            Image(systemName: preset.iconName).font(.system(size: 32, weight: .bold))
-                .foregroundStyle(.white).shadow(color: .black.opacity(0.2), radius: 4)
-        }.onAppear {
+                .stroke(
+                    LinearGradient(colors: [palette.border, palette.primaryAccent.opacity(0.35)], startPoint: .top, endPoint: .bottom),
+                    lineWidth: 2
+                )
+                .frame(width: 104, height: 104)
+                .scaleEffect(pulseOuter && !reduceMotion ? 1.08 : 0.96)
+                .opacity(pulseOuter && !reduceMotion ? 0.3 : 0.7)
+            Circle()
+                .fill(LinearGradient(colors: preset.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: 88, height: 88)
+                .shadow(color: preset.gradient.first?.opacity(0.35) ?? .clear, radius: 12)
+            Image(systemName: preset.iconName)
+                .font(.system(size: 32, weight: .bold))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.2), radius: 4)
+        }
+        .onAppear {
             guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { pulseOuter = true }
         }

@@ -2,6 +2,8 @@ internal import SwiftUI
 
 struct HealthSettingsView: View {
     @Environment(AppState.self) private var app
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @State private var healthManager = HealthKitManager.shared
     @State private var animateBackground = false
     @State private var isSyncing = false
@@ -9,10 +11,13 @@ struct HealthSettingsView: View {
     init() {}
 
     var body: some View {
-        ZStack {
-            AnimatedGradientBackground(animate: $animateBackground)
+        let palette = themeManager.palette(for: colorScheme)
+        let ctaForeground: Color = palette.isDark ? .black : .white
 
-            ScrollView {
+        ZStack {
+            SanctuaryBackdropView(animate: animateBackground)
+
+            ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
                     VStack(spacing: 12) {
                         Image(systemName: "heart.text.square.fill")
@@ -21,12 +26,12 @@ struct HealthSettingsView: View {
                             .shadow(color: .pink.opacity(0.35), radius: 10)
 
                         Text("Apple Health")
-                            .font(.title2.bold())
-                            .foregroundStyle(.white)
+                            .font(SanctuaryFont.serifTitle(24))
+                            .foregroundStyle(palette.textPrimary)
 
                         Text("Sync your mindfulness sessions and yoga workouts directly with the Apple Health app.")
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.65))
+                            .font(SanctuaryFont.roundedBody(14))
+                            .foregroundStyle(palette.textSecondary)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 10)
                     }
@@ -39,40 +44,30 @@ struct HealthSettingsView: View {
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text(healthManager.isAuthorized ? "Synchronization Active" : "Access Required")
-                                .font(.headline)
-                                .foregroundStyle(.white)
+                                .font(SanctuaryFont.roundedTitle(15))
+                                .foregroundStyle(palette.textPrimary)
                             Text(healthManager.isAuthorized ? "Your sessions are syncing smoothly." : "Enable permissions to sync your progress.")
-                                .font(.caption2)
-                                .foregroundStyle(.white.opacity(0.55))
+                                .font(SanctuaryFont.roundedBody(12))
+                                .foregroundStyle(palette.textSecondary)
                         }
                         Spacer()
                     }
                     .padding(18)
-                    .background(Color.white.opacity(0.05))
-                    .cornerRadius(20)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20)
-                            .strokeBorder(healthManager.isAuthorized ? Color.green.opacity(0.2) : Color.white.opacity(0.08), lineWidth: 1)
-                    )
+                    .sanctuaryGlass(cornerRadius: 20, tint: (healthManager.isAuthorized ? Color.green : Color.orange).opacity(0.08))
 
                     VStack(alignment: .leading, spacing: 16) {
                         Text("Sync details")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(.white.opacity(0.7))
+                            .font(SanctuaryFont.roundedTitle(14))
+                            .foregroundStyle(palette.textSecondary)
 
-                        SyncRow(icon: "figure.yoga", title: "Yoga Workouts", desc: "Saves exercise times to your fitness ring.")
-                        Divider().background(Color.white.opacity(0.08))
-                        SyncRow(icon: "flame.fill", title: "Active Energy", desc: "Logs estimated active calories burnt.")
-                        Divider().background(Color.white.opacity(0.08))
-                        SyncRow(icon: "brain.headset", title: "Mindful Minutes", desc: "Adds meditation minutes to your mental health stats.")
+                        SyncRow(icon: "figure.yoga", title: "Yoga Workouts", desc: "Saves exercise times to your fitness ring.", palette: palette)
+                        Divider().overlay(palette.border)
+                        SyncRow(icon: "flame.fill", title: "Active Energy", desc: "Logs estimated active calories burnt.", palette: palette)
+                        Divider().overlay(palette.border)
+                        SyncRow(icon: "brain.headset", title: "Mindful Minutes", desc: "Adds meditation minutes to your mental health stats.", palette: palette)
                     }
                     .padding(18)
-                    .background(Color.white.opacity(0.05))
-                    .cornerRadius(22)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 22)
-                            .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-                    )
+                    .sanctuaryGlass(cornerRadius: 22)
 
                     Spacer()
 
@@ -83,17 +78,17 @@ struct HealthSettingsView: View {
                             HStack {
                                 if isSyncing {
                                     ProgressView()
-                                        .tint(.black)
+                                        .tint(ctaForeground)
                                         .padding(.trailing, 8)
                                 }
                                 Text(isSyncing ? "Requesting..." : "Connect Apple Health")
-                                    .font(.headline.bold())
+                                    .font(SanctuaryFont.roundedTitle(16))
                             }
-                            .foregroundStyle(.black)
+                            .foregroundStyle(ctaForeground)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
-                            .background(Color.mint, in: Capsule())
-                            .shadow(color: Color.mint.opacity(0.3), radius: 8, y: 4)
+                            .background(palette.primaryAccent, in: Capsule())
+                            .shadow(color: palette.primaryAccent.opacity(0.3), radius: 8, y: 4)
                         }
                         .buttonStyle(.tactile)
                         .disabled(isSyncing)
@@ -104,20 +99,16 @@ struct HealthSettingsView: View {
                             HStack {
                                 if isSyncing {
                                     ProgressView()
-                                        .tint(.white)
+                                        .tint(palette.textPrimary)
                                         .padding(.trailing, 8)
                                 }
                                 Label(isSyncing ? "Syncing..." : "Sync now", systemImage: "arrow.triangle.2.circlepath")
-                                    .font(.headline.bold())
+                                    .font(SanctuaryFont.roundedTitle(16))
                             }
-                            .foregroundStyle(.white)
+                            .foregroundStyle(palette.textPrimary)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
-                            .background(Color.white.opacity(0.08), in: Capsule())
-                            .overlay(
-                                Capsule()
-                                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-                            )
+                            .sanctuaryGlass(cornerRadius: 28)
                         }
                         .buttonStyle(.tactile)
                         .disabled(isSyncing)
@@ -126,6 +117,7 @@ struct HealthSettingsView: View {
                 .padding()
             }
         }
+        .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
         .navigationTitle("Apple Health")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -173,20 +165,21 @@ private struct SyncRow: View {
     let icon: String
     let title: String
     let desc: String
+    let palette: SanctuaryPalette
 
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.title3)
-                .foregroundStyle(.mint)
+                .foregroundStyle(palette.primaryAccent)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.white)
+                    .font(SanctuaryFont.roundedTitle(14))
+                    .foregroundStyle(palette.textPrimary)
                 Text(desc)
-                    .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.5))
+                    .font(SanctuaryFont.roundedBody(12))
+                    .foregroundStyle(palette.textSecondary)
             }
             Spacer()
         }

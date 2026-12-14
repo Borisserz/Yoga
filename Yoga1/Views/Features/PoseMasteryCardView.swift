@@ -9,10 +9,8 @@ struct PoseMasteryCardView: View {
     let sessions: [SessionRecord]
     let onSelectPose: (YogaPose) -> Void
 
-    private static let studioPoseKeys = Set(YogaLibrary.poses.map(\.key))
-
     private var practicedPoses: Set<String> {
-        Set(sessions.compactMap(\.poseKey)).intersection(Self.studioPoseKeys)
+        AchievementDefinition.practicedStudioPoseKeys(for: sessions)
     }
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)

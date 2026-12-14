@@ -158,12 +158,14 @@ final class AppState {
         persist()
     }
 
-    func unlockAchievement(_ key: String) {
+    func unlockAchievement(_ key: String, persistAndNotify: Bool = true) {
         guard !earnedAchievements.contains(key) else { return }
         earnedAchievements.append(key)
-        HapticsManager.shared.playSuccess()
         AnalyticsManager.shared.log(event: "achievement_unlocked", parameters: ["key": key])
-        persist()
+        if persistAndNotify {
+            HapticsManager.shared.playSuccess()
+            persist()
+        }
     }
 
     func isQuestCompleted(_ keyPrefix: String) -> Bool {
@@ -205,8 +207,12 @@ final class AppState {
         updateStreak()
         pulseAnimation.toggle()
 
-        for key in AchievementDefinition.newlyUnlockedKeys(for: self) {
-            unlockAchievement(key)
+        let newlyUnlocked = AchievementDefinition.newlyUnlockedKeys(for: self)
+        for key in newlyUnlocked {
+            unlockAchievement(key, persistAndNotify: false)
+        }
+        if !newlyUnlocked.isEmpty {
+            HapticsManager.shared.playSuccess()
         }
 
         AnalyticsManager.shared.log(event: "session_complete",

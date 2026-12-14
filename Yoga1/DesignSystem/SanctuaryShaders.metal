@@ -32,7 +32,7 @@ using namespace metal;
     }
     float2 uv = position / max(size, float2(1.0));
     float diag = uv.x * 0.8 + uv.y * 0.6;
-    float sweepPos = fract(time * 0.22);
+    float sweepPos = fract(time * 0.18) * 2.0 - 0.3;
     float band = exp(-pow((diag - sweepPos) * 7.5, 2.0));
     float rim = smoothstep(0.35, 0.95, length(uv - float2(0.5)));
     half highlight = half(clamp((band * 0.65 + rim * 0.15) * intensity, 0.0, 0.75));

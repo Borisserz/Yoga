@@ -26,12 +26,10 @@ final class AssetCatalogIntegrityTests: XCTestCase {
         "achievement_journal_entry"
     ]
 
-    private static let fallbackCategoryAssetNames: [String] = [
-        "category_balance",
-        "category_flexibility",
-        "category_restorative",
-        "category_strength"
-    ]
+    @MainActor
+    private static var fallbackCategoryAssetNames: [String] {
+        PoseCategory.allCases.map { "category_\($0.rawValue)" }
+    }
 
     @MainActor
     private static var deferredPostQuotaAssets: [String] {
@@ -82,6 +80,7 @@ final class AssetCatalogIntegrityTests: XCTestCase {
             XCTAssertNotNil(UIImage(named: cover), "Missing \(cover)")
         }
 
+        XCTAssertEqual(PoseCategory.allCases.count, 4)
         for categoryAsset in Self.fallbackCategoryAssetNames {
             XCTAssertNotNil(UIImage(named: categoryAsset), "Missing fallback category image \(categoryAsset)")
         }
@@ -93,6 +92,7 @@ final class AssetCatalogIntegrityTests: XCTestCase {
         XCTAssertEqual(achievements.count, 18)
         XCTAssertTrue(achievements.allSatisfy { !$0.id.lowercased().contains("vip") })
 
+        XCTAssertTrue(Self.bundledAchievementAssetNames.contains("achievement_first_step"))
         for assetName in Self.bundledAchievementAssetNames.sorted() {
             XCTAssertNotNil(UIImage(named: assetName), "Missing bundled trophy badge \(assetName)")
         }
@@ -125,6 +125,9 @@ final class AssetCatalogIntegrityTests: XCTestCase {
 
         let expectedDeferredAchievements = AchievementDefinition.allAchievements.count - Self.bundledAchievementAssetNames.count
         XCTAssertEqual(expectedDeferredAchievements, 10)
+
+        XCTAssertTrue(deferred.contains("med_cat_stress"))
+        XCTAssertTrue(deferred.contains("quest_1"))
 
         // Post-quota activation: replace this XCTAssertFalse check with:
         // for name in deferred { XCTAssertNotNil(UIImage(named: name), "Missing \(name)") }

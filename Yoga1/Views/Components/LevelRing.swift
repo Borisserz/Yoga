@@ -4,11 +4,12 @@ internal import SwiftUI
 struct LevelRing: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let level: Int
     let progress: Double
 
     private var clampedProgress: Double {
-        min(max(progress, 0), 1)
+        progress.isFinite ? min(max(progress, 0), 1) : 0
     }
 
     var body: some View {
@@ -24,6 +25,6 @@ struct LevelRing: View {
                 .font(.system(size: 20, weight: .bold, design: .rounded))
                 .foregroundStyle(palette.primaryAccent)
         }
-        .animation(.easeOut(duration: 0.5), value: clampedProgress)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: clampedProgress)
     }
 }

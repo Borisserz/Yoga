@@ -4,6 +4,8 @@ internal import SwiftUI
 /// native `ShareLink` so the user can post it to social apps, Messages, etc.
 struct AchievementShareSheet: View {
     @Environment(AppState.self) private var app
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
 
     let achievementKey: String
@@ -25,30 +27,42 @@ struct AchievementShareSheet: View {
     }
 
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+        let ctaForeground: Color = palette.isDark ? .black : .white
+
         NavigationStack {
-            VStack(spacing: 24) {
-                card
-                    .shadow(color: .black.opacity(0.3), radius: 16, y: 8)
-                    .padding(.top, 12)
+            ZStack {
+                SanctuaryBackdropView(animate: false)
 
-                if let rendered {
-                    ShareLink(item: rendered,
-                              preview: SharePreview(L("My yoga achievement"), image: rendered)) {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(.mint, in: RoundedRectangle(cornerRadius: 16))
-                            .foregroundStyle(.white)
+                VStack(spacing: 24) {
+                    card
+                        .shadow(color: .black.opacity(palette.isDark ? 0.35 : 0.18), radius: 16, y: 8)
+                        .padding(.top, 12)
+
+                    if let rendered {
+                        ShareLink(
+                            item: rendered,
+                            preview: SharePreview(L("My yoga achievement"), image: rendered)
+                        ) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                                .font(SanctuaryFont.roundedTitle(16))
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(palette.primaryAccent, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .foregroundStyle(ctaForeground)
+                                .shadow(color: palette.primaryAccent.opacity(0.28), radius: 8, y: 4)
+                        }
+                        .padding(.horizontal)
+                    } else {
+                        ProgressView()
+                            .tint(palette.primaryAccent)
                     }
-                    .padding(.horizontal)
-                } else {
-                    ProgressView()
-                }
 
-                Spacer()
+                    Spacer()
+                }
+                .padding()
             }
-            .padding()
+            .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
             .navigationTitle("Share Achievement")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -84,39 +98,41 @@ struct AchievementCard: View {
         VStack(spacing: 16) {
             HStack(spacing: 8) {
                 Image(systemName: "figure.yoga")
+                    .foregroundStyle(SanctuaryPalette.night.primaryAccent)
                 Text("Yoga Coach & relax")
-                    .font(.headline.bold())
+                    .font(SanctuaryFont.roundedTitle(15))
                 Spacer()
             }
-            .foregroundStyle(.white.opacity(0.9))
+            .foregroundStyle(.white.opacity(0.92))
 
             let imageName = achievementKey.replacingOccurrences(of: ".", with: "_")
             if UIImage(named: imageName) != nil {
                 Image(imageName)
                     .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .scaledToFit()
                     .frame(width: 120, height: 120)
-                    .shadow(color: .black.opacity(0.3), radius: 8)
+                    .shadow(color: .black.opacity(0.35), radius: 8)
                     .padding(.top, 4)
             } else {
                 Image(systemName: "medal.fill")
                     .font(.system(size: 64))
-                    .foregroundStyle(.yellow)
-                    .shadow(color: .black.opacity(0.2), radius: 6, y: 3)
+                    .foregroundStyle(SanctuaryPalette.night.secondaryAccent)
+                    .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
                     .padding(.top, 4)
             }
 
             VStack(spacing: 6) {
                 Text("Achievement unlocked")
-                    .font(.caption.weight(.semibold))
+                    .font(SanctuaryFont.roundedCaption(11))
                     .textCase(.uppercase)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .tracking(1.1)
+                    .foregroundStyle(SanctuaryPalette.night.primaryAccent)
                 Text(achievementTitle)
-                    .font(.title2.bold())
+                    .font(SanctuaryFont.serifTitle(22))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.white)
                 Text(userName)
-                    .font(.headline)
+                    .font(SanctuaryFont.roundedTitle(15))
                     .foregroundStyle(.white.opacity(0.85))
             }
 
@@ -134,15 +150,19 @@ struct AchievementCard: View {
         .background(
             LinearGradient(
                 colors: [
-                    SanctuaryPalette.night.surface,
-                    SanctuaryPalette.night.primaryAccent.opacity(0.85),
-                    SanctuaryPalette.night.secondaryAccent.opacity(0.75)
+                    Color(hex: 0x0C1715),
+                    Color(hex: 0x16362E),
+                    Color(hex: 0x1E4B40)
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
         )
-        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .overlay(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(SanctuaryPalette.night.primaryAccent.opacity(0.28), lineWidth: 1.5)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 }
 
@@ -153,14 +173,18 @@ private struct CardStat: View {
     var body: some View {
         VStack(spacing: 4) {
             Text(value)
-                .font(.title3.bold().monospacedDigit())
+                .font(SanctuaryFont.roundedMetric(20))
                 .foregroundStyle(.white)
             Text(label)
-                .font(.caption2)
-                .foregroundStyle(.white.opacity(0.75))
+                .font(SanctuaryFont.roundedCaption(10))
+                .foregroundStyle(.white.opacity(0.78))
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
-        .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
+        .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+        )
     }
 }
