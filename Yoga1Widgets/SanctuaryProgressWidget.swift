@@ -311,7 +311,7 @@ private extension SanctuaryProgressWidgetView {
                     .widgetAccentable()
                 Text("\(snapshot.streakDays)d")
                     .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
-                Text("•")
+                Text(verbatim: "•")
                     .foregroundStyle(.secondary)
                 Text(snapshot.sanctuaryStageTitle)
                     .font(.system(size: 12, weight: .semibold, design: .serif))
@@ -353,7 +353,7 @@ private extension SanctuaryProgressWidgetView {
                 .stroke(palette.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .widgetAccentable()
-            Text("\(sessions)/\(target)")
+            Text(verbatim: "\(sessions)/\(target)")
                 .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(palette.primaryText)
         }

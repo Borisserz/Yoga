@@ -40,6 +40,7 @@ struct GuidedSessionView: View {
     @State private var awardedMinutes = 0
     @State private var showLeaveConfirm = false
     @State private var showEmptyPracticeAlert = false
+    @State private var liveActivityToken: UUID?
 
     init(plan: DailyPlan, onFinished: ((Int, Int) -> Void)? = nil) {
         self.plan = plan
@@ -107,7 +108,8 @@ struct GuidedSessionView: View {
             stopTimer()
             VoiceCoach.shared.stopSpeech()
             if cameraLaunch == nil {
-                LiveActivityManager.shared.end()
+                LiveActivityManager.shared.end(token: liveActivityToken)
+                liveActivityToken = nil
             }
         }
         .onChange(of: isPlaying) { _, _ in
@@ -134,7 +136,8 @@ struct GuidedSessionView: View {
             Button("Discard", role: .destructive) {
                 stopTimer()
                 VoiceCoach.shared.stopSpeech()
-                LiveActivityManager.shared.end()
+                LiveActivityManager.shared.end(token: liveActivityToken)
+                liveActivityToken = nil
                 dismiss()
             }
             Button("Keep Training", role: .cancel) {}
@@ -301,7 +304,8 @@ private extension GuidedSessionView {
 
     func finish() {
         stopTimer()
-        LiveActivityManager.shared.end()
+        LiveActivityManager.shared.end(token: liveActivityToken)
+        liveActivityToken = nil
         guard !logged else { return }
         logged = true
         audioEngine.playSFX(.sessionComplete)
@@ -337,29 +341,33 @@ private extension GuidedSessionView {
 
     func startLiveActivity() {
         guard let pose = current, !finished else { return }
-        LiveActivityManager.shared.start(
-            kind: .yoga,
-            title: plan.title,
-            totalDurationSeconds: totalPlanDurationSeconds,
-            stepTitle: pose.name,
-            stepIndex: index + 1,
-            totalSteps: plan.poses.count,
-            remainingSeconds: remainingPlanSeconds
+        liveActivityToken = LiveActivityManager.shared.start(
+            PracticeActivityStartConfig(
+                kind: .yoga,
+                title: plan.title,
+                totalDurationSeconds: totalPlanDurationSeconds,
+                stepTitle: pose.name,
+                stepIndex: index + 1,
+                totalSteps: plan.poses.count,
+                remainingSeconds: remainingPlanSeconds,
+                initialProgress: overallPlanProgress,
+                isPaused: !isPlaying
+            )
         )
-        if !isPlaying || index > 0 || progress > 0 {
-            syncLiveActivity()
-        }
     }
 
     func syncLiveActivity() {
         guard let pose = current, !finished else { return }
         LiveActivityManager.shared.update(
-            stepTitle: pose.name,
-            stepIndex: index + 1,
-            totalSteps: plan.poses.count,
-            remainingSeconds: remainingPlanSeconds,
-            progress: overallPlanProgress,
-            isPaused: !isPlaying
+            PracticeActivityStateUpdate(
+                stepTitle: pose.name,
+                stepIndex: index + 1,
+                totalSteps: plan.poses.count,
+                remainingSeconds: remainingPlanSeconds,
+                progress: overallPlanProgress,
+                isPaused: !isPlaying
+            ),
+            token: liveActivityToken
         )
     }
 }

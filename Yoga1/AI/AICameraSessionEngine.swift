@@ -25,7 +25,7 @@ final class AICameraSessionEngine {
 
     private var timer: Timer?
     private var pendingPoseCueTask: Task<Void, Never>?
-    private var liveActivityActive = false
+    private var liveActivityToken: UUID?
 
     init(poseKey: String) {
         let resolved = YogaLibrary.poses.first { $0.key == poseKey }
@@ -98,15 +98,16 @@ final class AICameraSessionEngine {
         reduceMotion: Bool
     ) {
         guard timer == nil, !finished else { return }
-        liveActivityActive = true
-        LiveActivityManager.shared.start(
-            kind: .aiCamera,
-            title: activityTitle,
-            totalDurationSeconds: totalActivityDurationSeconds,
-            stepTitle: currentPose.name,
-            stepIndex: currentIndex + 1,
-            totalSteps: poses.count,
-            remainingSeconds: remainingActivitySeconds
+        liveActivityToken = LiveActivityManager.shared.start(
+            PracticeActivityStartConfig(
+                kind: .aiCamera,
+                title: activityTitle,
+                totalDurationSeconds: totalActivityDurationSeconds,
+                stepTitle: currentPose.name,
+                stepIndex: currentIndex + 1,
+                totalSteps: poses.count,
+                remainingSeconds: remainingActivitySeconds
+            )
         )
         if isFlowMode { speakPoseCue(currentPose) }
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
@@ -122,9 +123,9 @@ final class AICameraSessionEngine {
         timer = nil
         pendingPoseCueTask?.cancel()
         pendingPoseCueTask = nil
-        if liveActivityActive {
-            liveActivityActive = false
-            LiveActivityManager.shared.end()
+        if let token = liveActivityToken {
+            liveActivityToken = nil
+            LiveActivityManager.shared.end(token: token)
         }
     }
 
@@ -332,14 +333,17 @@ private extension AICameraSessionEngine {
     }
 
     func syncLiveActivity() {
-        guard liveActivityActive, !finished else { return }
+        guard let token = liveActivityToken, !finished else { return }
         LiveActivityManager.shared.update(
-            stepTitle: currentPose.name,
-            stepIndex: currentIndex + 1,
-            totalSteps: poses.count,
-            remainingSeconds: remainingActivitySeconds,
-            progress: overallActivityProgress,
-            isPaused: isPaused
+            PracticeActivityStateUpdate(
+                stepTitle: currentPose.name,
+                stepIndex: currentIndex + 1,
+                totalSteps: poses.count,
+                remainingSeconds: remainingActivitySeconds,
+                progress: overallActivityProgress,
+                isPaused: isPaused
+            ),
+            token: token
         )
     }
 }

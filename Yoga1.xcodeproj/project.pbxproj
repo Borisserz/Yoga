@@ -742,7 +742,7 @@
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Yoga1Widgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Yoga1Widgets;
+				INFOPLIST_KEY_CFBundleDisplayName = "Yoga Widgets";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -776,7 +776,7 @@
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Yoga1Widgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Yoga1Widgets;
+				INFOPLIST_KEY_CFBundleDisplayName = "Yoga Widgets";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LD_RUNPATH_SEARCH_PATHS = (

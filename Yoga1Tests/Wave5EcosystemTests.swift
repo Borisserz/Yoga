@@ -17,7 +17,7 @@ final class Wave5EcosystemTests: XCTestCase {
 
     override func tearDownWithError() throws {
         if let suiteName {
-            UserDefaults.standard.removePersistentDomain(forName: suiteName)
+            defaults?.removePersistentDomain(forName: suiteName)
         }
         if let tempDir {
             try? FileManager.default.removeItem(at: tempDir)
@@ -177,5 +177,123 @@ final class Wave5EcosystemTests: XCTestCase {
         XCTAssertEqual(LiveActivityManager.clampedProgress(1.8), 1.0, accuracy: 0.0001)
         XCTAssertEqual(LiveActivityManager.clampedProgress(.nan), 0.0, accuracy: 0.0001)
         XCTAssertEqual(LiveActivityManager.clampedProgress(.infinity), 0.0, accuracy: 0.0001)
+    }
+
+    func testLiveActivityManagerThrottleLogic() {
+        let base = Date(timeIntervalSince1970: 1_700_000_000)
+
+        XCTAssertFalse(
+            LiveActivityManager.shouldThrottleUpdate(
+                now: base,
+                lastPushDate: nil,
+                stepChanged: false,
+                pauseChanged: false
+            )
+        )
+        XCTAssertTrue(
+            LiveActivityManager.shouldThrottleUpdate(
+                now: base.addingTimeInterval(4.9),
+                lastPushDate: base,
+                stepChanged: false,
+                pauseChanged: false
+            )
+        )
+        XCTAssertFalse(
+            LiveActivityManager.shouldThrottleUpdate(
+                now: base.addingTimeInterval(5.0),
+                lastPushDate: base,
+                stepChanged: false,
+                pauseChanged: false
+            )
+        )
+        XCTAssertFalse(
+            LiveActivityManager.shouldThrottleUpdate(
+                now: base.addingTimeInterval(0.5),
+                lastPushDate: base,
+                stepChanged: true,
+                pauseChanged: false
+            )
+        )
+        XCTAssertFalse(
+            LiveActivityManager.shouldThrottleUpdate(
+                now: base.addingTimeInterval(0.5),
+                lastPushDate: base,
+                stepChanged: false,
+                pauseChanged: true
+            )
+        )
+    }
+
+    @MainActor
+    func testLiveActivityManagerOwnershipTokenIsolation() {
+        let manager = LiveActivityManager.shared
+        manager.endAllIfNeeded()
+        defer { manager.endAllIfNeeded() }
+
+        let yogaToken = manager.start(
+            PracticeActivityStartConfig(
+                kind: .yoga,
+                title: "Morning Flow",
+                totalDurationSeconds: 180,
+                stepTitle: "Tadasana",
+                stepIndex: 1,
+                totalSteps: 3,
+                remainingSeconds: 180,
+                initialProgress: 0.25,
+                isPaused: false
+            )
+        )
+        XCTAssertEqual(manager.activeSessionToken, yogaToken)
+
+        let cameraToken = manager.start(
+            PracticeActivityStartConfig(
+                kind: .aiCamera,
+                title: "Tadasana",
+                totalDurationSeconds: 10,
+                stepTitle: "Tadasana",
+                stepIndex: 1,
+                totalSteps: 1,
+                remainingSeconds: 10
+            )
+        )
+        XCTAssertNotEqual(cameraToken, yogaToken)
+        XCTAssertEqual(manager.activeSessionToken, cameraToken)
+
+        // Ending with stale yoga token or nil must not cancel the active camera session.
+        XCTAssertFalse(manager.end(token: yogaToken))
+        XCTAssertFalse(manager.end(token: nil))
+        XCTAssertEqual(manager.activeSessionToken, cameraToken)
+
+        // Resuming yoga before stale camera stop arrives must not allow camera stop to cancel yoga.
+        let resumedYogaToken = manager.start(
+            PracticeActivityStartConfig(
+                kind: .yoga,
+                title: "Morning Flow",
+                totalDurationSeconds: 180,
+                stepTitle: "Warrior I",
+                stepIndex: 2,
+                totalSteps: 3,
+                remainingSeconds: 120,
+                initialProgress: 0.33,
+                isPaused: true
+            )
+        )
+        XCTAssertFalse(manager.end(token: cameraToken))
+        XCTAssertEqual(manager.activeSessionToken, resumedYogaToken)
+
+        manager.update(
+            PracticeActivityStateUpdate(
+                stepTitle: "Warrior I",
+                stepIndex: 2,
+                totalSteps: 3,
+                remainingSeconds: 115,
+                progress: 0.36,
+                isPaused: false
+            ),
+            token: resumedYogaToken
+        )
+
+        XCTAssertTrue(manager.end(token: resumedYogaToken))
+        XCTAssertNil(manager.activeSessionToken)
     }
 }

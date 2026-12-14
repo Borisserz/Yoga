@@ -22,11 +22,11 @@ nonisolated struct WidgetSanctuarySnapshot: Codable, Equatable, Sendable {
             sessionsThisWeek: 3,
             weeklyTargetDays: 4,
             sanctuaryStageRawValue: 2,
-            sanctuaryStageTitle: "Sprout",
+            sanctuaryStageTitle: String(localized: "Sprout"),
             totalXP: 180,
-            xpToNextStage: 70,
+            xpToNextStage: 170,
             practicedToday: false,
-            suggestedPracticeTitle: "Morning Flow",
+            suggestedPracticeTitle: String(localized: "Morning Flow"),
             suggestedMinutes: 10,
             updatedAt: Date()
         )
@@ -38,11 +38,11 @@ nonisolated struct WidgetSanctuarySnapshot: Codable, Equatable, Sendable {
             sessionsThisWeek: 0,
             weeklyTargetDays: 3,
             sanctuaryStageRawValue: 1,
-            sanctuaryStageTitle: "Seed",
+            sanctuaryStageTitle: String(localized: "Seed"),
             totalXP: 0,
             xpToNextStage: 100,
             practicedToday: false,
-            suggestedPracticeTitle: "Daily Yoga",
+            suggestedPracticeTitle: String(localized: "Daily Yoga"),
             suggestedMinutes: 10,
             updatedAt: Date(timeIntervalSince1970: 0)
         )

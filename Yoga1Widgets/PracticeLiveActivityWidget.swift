@@ -6,6 +6,11 @@ import WidgetKit
 
 private enum LiveActivityDeepLink {
     static let startToday = URL(string: "yoga1://start-today")
+    static let breathing = URL(string: "yoga1://breathing")
+
+    static func url(for kind: PracticeActivityKind) -> URL? {
+        kind == .breathing ? breathing : startToday
+    }
 }
 
 private enum LiveActivityColors {
@@ -22,7 +27,7 @@ struct PracticeLiveActivityWidget: Widget {
             lockScreenBanner(context: context)
                 .activityBackgroundTint(LiveActivityColors.background.opacity(0.92))
                 .activitySystemActionForegroundColor(LiveActivityColors.sage)
-                .widgetURL(LiveActivityDeepLink.startToday)
+                .widgetURL(LiveActivityDeepLink.url(for: context.attributes.kind))
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -38,28 +43,39 @@ struct PracticeLiveActivityWidget: Widget {
                 }
 
                 DynamicIslandExpandedRegion(.trailing) {
-                    countdownBadge(state: context.state)
+                    countdownBadge(state: context.state, isStale: context.isStale)
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
-                            Text(context.state.currentStepTitle)
-                                .font(.system(size: 13, weight: .medium, design: .rounded))
-                                .foregroundStyle(LiveActivityColors.primaryText)
-                                .lineLimit(1)
+                            if context.isStale {
+                                Text("Session paused")
+                                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                                    .foregroundStyle(LiveActivityColors.terracotta)
+                                    .lineLimit(1)
+                            } else {
+                                Text(context.state.currentStepTitle)
+                                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                                    .foregroundStyle(LiveActivityColors.primaryText)
+                                    .lineLimit(1)
+                            }
 
                             Spacer(minLength: 4)
 
                             if context.state.totalSteps > 1 {
-                                Text("\(context.state.stepIndex)/\(context.state.totalSteps)")
+                                Text(verbatim: "\(context.state.stepIndex)/\(context.state.totalSteps)")
                                     .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(LiveActivityColors.secondaryText)
                             }
                         }
 
                         ProgressView(value: clampedProgress(context.state.progress))
-                            .tint(context.state.isPaused ? LiveActivityColors.terracotta : LiveActivityColors.sage)
+                            .tint(
+                                (context.state.isPaused || context.isStale)
+                                    ? LiveActivityColors.terracotta
+                                    : LiveActivityColors.sage
+                            )
                     }
                     .padding(.top, 2)
                 }
@@ -68,13 +84,13 @@ struct PracticeLiveActivityWidget: Widget {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(LiveActivityColors.sage)
             } compactTrailing: {
-                compactTrailingTimer(state: context.state)
+                compactTrailingTimer(state: context.state, isStale: context.isStale)
             } minimal: {
                 Image(systemName: context.attributes.kind.symbolName)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(LiveActivityColors.sage)
             }
-            .widgetURL(LiveActivityDeepLink.startToday)
+            .widgetURL(LiveActivityDeepLink.url(for: context.attributes.kind))
         }
     }
 
@@ -98,7 +114,7 @@ struct PracticeLiveActivityWidget: Widget {
                             .lineLimit(1)
 
                         if context.state.totalSteps > 1 {
-                            Text("\(context.state.stepIndex)/\(context.state.totalSteps)")
+                            Text(verbatim: "\(context.state.stepIndex)/\(context.state.totalSteps)")
                                 .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
                                 .foregroundStyle(LiveActivityColors.sage)
                                 .padding(.horizontal, 6)
@@ -107,41 +123,51 @@ struct PracticeLiveActivityWidget: Widget {
                         }
                     }
 
-                    Text(context.state.currentStepTitle)
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .foregroundStyle(LiveActivityColors.secondaryText)
-                        .lineLimit(1)
+                    if context.isStale {
+                        Text("Session paused")
+                            .font(.system(size: 12, weight: .medium, design: .rounded))
+                            .foregroundStyle(LiveActivityColors.terracotta)
+                            .lineLimit(1)
+                    } else {
+                        Text(context.state.currentStepTitle)
+                            .font(.system(size: 12, weight: .medium, design: .rounded))
+                            .foregroundStyle(LiveActivityColors.secondaryText)
+                            .lineLimit(1)
+                    }
                 }
 
                 Spacer(minLength: 6)
 
-                countdownBadge(state: context.state)
+                countdownBadge(state: context.state, isStale: context.isStale)
             }
 
             ProgressView(value: clampedProgress(context.state.progress))
-                .tint(context.state.isPaused ? LiveActivityColors.terracotta : LiveActivityColors.sage)
+                .tint(
+                    (context.state.isPaused || context.isStale)
+                        ? LiveActivityColors.terracotta
+                        : LiveActivityColors.sage
+                )
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(LiveActivityColors.background)
     }
 
     @ViewBuilder
-    private func countdownBadge(state: PracticeActivityAttributes.ContentState) -> some View {
+    private func countdownBadge(state: PracticeActivityAttributes.ContentState, isStale: Bool) -> some View {
         let now = Date()
-        if !state.isPaused, let end = state.targetEndDate, end > now {
+        if !isStale, !state.isPaused, let end = state.targetEndDate, end > now {
             Text(timerInterval: now...end, countsDown: true)
                 .font(.system(size: 15, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(LiveActivityColors.primaryText)
                 .multilineTextAlignment(.trailing)
         } else {
             HStack(spacing: 4) {
-                if state.isPaused {
+                if state.isPaused || isStale {
                     Image(systemName: "pause.fill")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(LiveActivityColors.terracotta)
                 }
-                Text(formattedTime(state.remainingSeconds))
+                Text(verbatim: formattedTime(state.remainingSeconds))
                     .font(.system(size: 15, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(LiveActivityColors.primaryText)
             }
@@ -149,23 +175,27 @@ struct PracticeLiveActivityWidget: Widget {
     }
 
     @ViewBuilder
-    private func compactTrailingTimer(state: PracticeActivityAttributes.ContentState) -> some View {
+    private func compactTrailingTimer(state: PracticeActivityAttributes.ContentState, isStale: Bool) -> some View {
         let now = Date()
-        if !state.isPaused, let end = state.targetEndDate, end > now {
+        if !isStale, !state.isPaused, let end = state.targetEndDate, end > now {
             Text(timerInterval: now...end, countsDown: true)
                 .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundStyle(LiveActivityColors.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(maxWidth: 52)
         } else {
             HStack(spacing: 2) {
-                if state.isPaused {
+                if state.isPaused || isStale {
                     Image(systemName: "pause.fill")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(LiveActivityColors.terracotta)
                 }
-                Text(formattedTime(state.remainingSeconds))
+                Text(verbatim: formattedTime(state.remainingSeconds))
                     .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(LiveActivityColors.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
     }

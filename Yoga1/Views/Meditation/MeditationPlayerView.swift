@@ -25,6 +25,7 @@ struct MeditationPlayerView: View {
     @State private var timerTask: Task<Void, Never>?
     @State private var showLeaveConfirm = false
     @State private var showAudioMixer = false
+    @State private var liveActivityToken: UUID?
 
     init(meditation: Meditation, minutes: Int) {
         self.meditation = meditation
@@ -88,14 +89,16 @@ struct MeditationPlayerView: View {
                 )
             }
             startTimer()
-            LiveActivityManager.shared.start(
-                kind: .meditation,
-                title: meditation.title,
-                totalDurationSeconds: max(1, Int(total.rounded())),
-                stepTitle: currentText,
-                stepIndex: currentStepIndex,
-                totalSteps: totalStepCount,
-                remainingSeconds: Int(ceil(remaining))
+            liveActivityToken = LiveActivityManager.shared.start(
+                PracticeActivityStartConfig(
+                    kind: .meditation,
+                    title: meditation.title,
+                    totalDurationSeconds: max(1, Int(total.rounded())),
+                    stepTitle: currentText,
+                    stepIndex: currentStepIndex,
+                    totalSteps: totalStepCount,
+                    remainingSeconds: Int(ceil(remaining))
+                )
             )
         }
         .onChange(of: isRunning) { _, _ in
@@ -112,7 +115,8 @@ struct MeditationPlayerView: View {
             timerTask = nil
             audioEngine.stopAmbience()
             VoiceCoach.shared.stopSpeech()
-            LiveActivityManager.shared.end()
+            LiveActivityManager.shared.end(token: liveActivityToken)
+            liveActivityToken = nil
             soundOn = false
         }
         .sheet(isPresented: $showAudioMixer) { AudioMixerSheet() }
@@ -122,7 +126,8 @@ struct MeditationPlayerView: View {
                 timerTask = nil
                 audioEngine.stopAmbience()
                 VoiceCoach.shared.stopSpeech()
-                LiveActivityManager.shared.end()
+                LiveActivityManager.shared.end(token: liveActivityToken)
+                liveActivityToken = nil
                 dismiss()
             }
             Button("Keep Training", role: .cancel) {}
@@ -248,7 +253,8 @@ struct MeditationPlayerView: View {
     private func finish() {
         timerTask?.cancel()
         timerTask = nil
-        LiveActivityManager.shared.end()
+        LiveActivityManager.shared.end(token: liveActivityToken)
+        liveActivityToken = nil
         guard !logged else { return }
         logged = true
         audioEngine.playSFX(.bowlEnd)
@@ -279,12 +285,15 @@ private extension MeditationPlayerView {
     func syncLiveActivity() {
         guard !finished else { return }
         LiveActivityManager.shared.update(
-            stepTitle: currentText,
-            stepIndex: currentStepIndex,
-            totalSteps: totalStepCount,
-            remainingSeconds: Int(ceil(remaining)),
-            progress: elapsed / max(1, total),
-            isPaused: !isRunning
+            PracticeActivityStateUpdate(
+                stepTitle: currentText,
+                stepIndex: currentStepIndex,
+                totalSteps: totalStepCount,
+                remainingSeconds: Int(ceil(remaining)),
+                progress: elapsed / max(1, total),
+                isPaused: !isRunning
+            ),
+            token: liveActivityToken
         )
     }
 }
