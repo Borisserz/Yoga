@@ -48,8 +48,7 @@ final class AssetCatalogIntegrityTests: XCTestCase {
         let deferredAchievements = AchievementDefinition.allAchievements
             .map { $0.id.replacingOccurrences(of: ".", with: "_") }
             .filter { !bundledAchievementAssetNames.contains($0) }
-        let deferredPoseFrames = YogaLibrary.poses
-            .map(\.key)
+        let deferredPoseFrames = YogaLibrary.originalBundledPoseKeys
             .filter { !animatedLegacyPoseKeys.contains($0) }
             .flatMap { ["\($0)_1", "\($0)_2"] }
 
@@ -62,10 +61,28 @@ final class AssetCatalogIntegrityTests: XCTestCase {
     }
 
     @MainActor
-    func testAll20PosesHaveBaseImagesAndLegacy8HaveAnimationFrames() {
-        XCTAssertEqual(YogaLibrary.poses.count, 20)
+    func testAll32PosesHave20BundledBaseImages12FallbackAndLegacy8AnimationFrames() {
+        XCTAssertEqual(YogaLibrary.poses.count, 32)
+        XCTAssertEqual(YogaLibrary.originalBundledPoseKeys.count, 20)
+        XCTAssertEqual(YogaLibrary.wave4MobilityPoseKeys.count, 12)
+        XCTAssertTrue(YogaLibrary.originalBundledPoseKeys.isDisjoint(with: YogaLibrary.wave4MobilityPoseKeys))
+        XCTAssertEqual(
+            YogaLibrary.originalBundledPoseKeys.union(YogaLibrary.wave4MobilityPoseKeys),
+            Set(YogaLibrary.poses.map(\.key))
+        )
+
         for pose in YogaLibrary.poses {
-            XCTAssertNotNil(UIImage(named: pose.key), "Missing base image for \(pose.key)")
+            XCTAssertFalse(pose.focusZones.isEmpty, "Missing focusZones for \(pose.key)")
+            XCTAssertNotNil(YogaPoseAIContent.enData[pose.key], "Missing EN AI content for \(pose.key)")
+            XCTAssertNotNil(YogaPoseAIContent.ruData[pose.key], "Missing RU AI content for \(pose.key)")
+            XCTAssertNotEqual(pose.name, "pose.\(pose.key).name", "Missing localized name for \(pose.key)")
+        }
+
+        for poseKey in YogaLibrary.originalBundledPoseKeys.sorted() {
+            XCTAssertNotNil(UIImage(named: poseKey), "Missing base image for \(poseKey)")
+        }
+        for poseKey in YogaLibrary.wave4MobilityPoseKeys.sorted() {
+            XCTAssertNil(UIImage(named: poseKey), "Wave 4 mobility pose \(poseKey) should use Dual Sanctuary fallback")
         }
 
         XCTAssertEqual(Self.animatedLegacyPoseKeys.count, 8)
@@ -121,16 +138,23 @@ final class AssetCatalogIntegrityTests: XCTestCase {
     }
 
     @MainActor
-    func testDeferredPostQuota47AssetManifestMatchesCatalogInvariants() {
+    func testDeferredPostQuotaAssetManifestAndExpandedCatalogInvariants() throws {
         let deferred = Self.deferredPostQuotaAssets
-        XCTAssertEqual(deferred.count, 47)
-        XCTAssertEqual(Set(deferred).count, 47)
+        XCTAssertEqual(deferred.count, 50)
+        XCTAssertEqual(Set(deferred).count, 50)
 
         XCTAssertEqual(MeditationCategory.allCases.count, 6)
-        XCTAssertEqual(YogaLibrary.breathPatterns.count, 3)
+        XCTAssertEqual(MeditationLibrary.all.count, 15)
+        XCTAssertEqual(MeditationLibrary.all.filter(\.guided).count, 12)
+        XCTAssertEqual(YogaLibrary.breathPatterns.count, 6)
         XCTAssertEqual(YogaLibrary.quests.count, 3)
 
-        let expectedStaticPoseCount = YogaLibrary.poses.count - Self.animatedLegacyPoseKeys.count
+        let coherent = try XCTUnwrap(YogaLibrary.breathPatterns.first { $0.titleKey == "breath.coherent" })
+        XCTAssertEqual(BreathPattern.formattedSeconds(coherent.inhale), "5.5")
+        XCTAssertEqual(BreathPattern.formattedSeconds(coherent.hold), "0")
+        XCTAssertEqual(BreathPattern.formattedSeconds(coherent.exhale), "5.5")
+
+        let expectedStaticPoseCount = YogaLibrary.originalBundledPoseKeys.count - Self.animatedLegacyPoseKeys.count
         XCTAssertEqual(expectedStaticPoseCount, 12)
 
         let expectedDeferredAchievements = AchievementDefinition.allAchievements.count - Self.bundledAchievementAssetNames.count
@@ -138,6 +162,7 @@ final class AssetCatalogIntegrityTests: XCTestCase {
 
         XCTAssertTrue(deferred.contains("med_cat_stress"))
         XCTAssertTrue(deferred.contains("quest_1"))
+        XCTAssertTrue(deferred.contains("breath_coherent"))
 
         // Post-quota activation: replace this XCTAssertFalse check with:
         // for name in deferred { XCTAssertNotNil(UIImage(named: name), "Missing \(name)") }

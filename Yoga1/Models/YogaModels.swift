@@ -43,6 +43,29 @@ enum PoseCategory: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
+// MARK: - Body Focus Zone & Flow Arc
+
+/// Target body or wellness zones used to tag poses and assemble custom flows.
+enum BodyFocusZone: String, CaseIterable, Identifiable, Codable, Hashable, Sendable {
+    case back
+    case neck
+    case hips
+    case shoulders
+    case core
+    case hamstrings
+    case calm
+
+    var id: String { rawValue }
+}
+
+/// Structural phase of a pose within a guided yoga flow arc.
+enum FlowArcPhase: String, CaseIterable, Codable, Hashable, Sendable {
+    case warmup
+    case main
+    case peak
+    case cooldown
+}
+
 // MARK: - Yoga Pose
 
 /// A yoga pose. `key` is a stable, language-independent identifier used both by
@@ -57,9 +80,20 @@ struct YogaPose: Identifiable, Hashable {
     let gradient: [Color]
     let stepCount: Int
     let category: PoseCategory
+    let focusZones: Set<BodyFocusZone>
+    let arcPhase: FlowArcPhase
 
-    init(key: String, sanskrit: String, level: Int, holdSeconds: Int,
-                gradient: [Color], category: PoseCategory = .flexibility, stepCount: Int = 5) {
+    init(
+        key: String,
+        sanskrit: String,
+        level: Int,
+        holdSeconds: Int,
+        gradient: [Color],
+        category: PoseCategory = .flexibility,
+        stepCount: Int = 5,
+        focusZones: Set<BodyFocusZone> = [],
+        arcPhase: FlowArcPhase = .main
+    ) {
         self.key = key
         self.sanskrit = sanskrit
         self.level = level
@@ -67,6 +101,8 @@ struct YogaPose: Identifiable, Hashable {
         self.gradient = gradient
         self.category = category
         self.stepCount = stepCount
+        self.focusZones = focusZones
+        self.arcPhase = arcPhase
     }
 
     var name: String { L("pose.\(key).name") }
@@ -96,6 +132,15 @@ struct BreathPattern: Identifiable, Hashable {
     }
 
     var title: String { L(titleKey) }
+
+    /// Formats integer durations without decimals (`4`) and fractional durations cleanly (`5.5`).
+    static func formattedSeconds(_ seconds: Double) -> String {
+        let rounded = (seconds * 10).rounded() / 10
+        if rounded.truncatingRemainder(dividingBy: 1) == 0 {
+            return "\(Int(rounded))"
+        }
+        return String(format: "%.1f", rounded)
+    }
 }
 
 // MARK: - Challenge Quest
@@ -130,8 +175,13 @@ struct SessionRecord: Identifiable, Codable, Hashable {
     /// AI accuracy for the session, 0...1, when the camera coach was used.
     var accuracy: Double?
 
-    init(id: UUID = UUID(), date: Date = Date(), durationMinutes: Int,
-                poseKey: String? = nil, accuracy: Double? = nil) {
+    init(
+        id: UUID = UUID(),
+        date: Date = Date(),
+        durationMinutes: Int,
+        poseKey: String? = nil,
+        accuracy: Double? = nil
+    ) {
         self.id = id
         self.date = date
         self.durationMinutes = durationMinutes

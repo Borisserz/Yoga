@@ -10,6 +10,7 @@ struct BreathCoachView: View {
     @State private var selected: BreathPattern = YogaLibrary.breathPatterns.first
         ?? BreathPattern(titleKey: "breath.box", inhale: 4, hold: 4, exhale: 4, rounds: 6, color: .cyan)
     @State private var phase = L("phase.ready")
+    @State private var phaseRemaining: Double?
     @State private var scale: CGFloat = 0.65
     @State private var running = false
     @State private var breathingTask: Task<Void, Never>?
@@ -30,7 +31,13 @@ struct BreathCoachView: View {
                 VStack(spacing: 24) {
                     headerSection(palette: palette)
                     patternSelectorRow(palette: palette)
-                    BreathSphereView(selected: selected, phase: phase, scale: scale, palette: palette)
+                    BreathSphereView(
+                        selected: selected,
+                        phase: phase,
+                        phaseRemaining: phaseRemaining,
+                        scale: scale,
+                        palette: palette
+                    )
                     BreathSummaryCard(selected: selected, palette: palette)
                     actionRow(palette: palette)
                 }
@@ -82,7 +89,8 @@ struct BreathCoachView: View {
 
     private func patternSelectorRow(palette: SanctuaryPalette) -> some View {
         let chipAnim: Animation? = reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75)
-        return HStack(spacing: 12) {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+        return LazyVGrid(columns: columns, spacing: 10) {
             ForEach(YogaLibrary.breathPatterns) { pattern in
                 BreathPatternCard(pattern: pattern, isActive: selected == pattern, palette: palette) {
                     withAnimation(chipAnim) { selected = pattern }
@@ -137,6 +145,15 @@ struct BreathCoachView: View {
         .padding(.bottom, 16)
     }
 
+    private struct PhaseConfig {
+        let label: String
+        let duration: Double
+        let sfx: YogaSFX
+        let voiceCue: YogaVoiceCue
+        let targetScale: CGFloat?
+        let onStartHaptics: @MainActor () -> Void
+    }
+
     private func runPattern() {
         breathingTask?.cancel()
         running = true
@@ -145,36 +162,47 @@ struct BreathCoachView: View {
         breathingTask = Task {
             for _ in 0..<pattern.rounds {
                 if Task.isCancelled { break }
-                await MainActor.run {
-                    phase = L("phase.inhale")
-                    audioEngine.playSFX(.breathInhale)
-                    VoiceCoach.shared.speak(cue: .breathInhale, fallbackText: L("phase.inhale"), force: true)
-                    HapticsManager.shared.playBreathInhale(duration: pattern.inhale)
-                    withAnimation(shouldReduceMotion ? nil : .easeInOut(duration: pattern.inhale)) { scale = shouldReduceMotion ? 0.85 : 1.0 }
-                }
-                try? await Task.sleep(nanoseconds: UInt64(pattern.inhale * 1_000_000_000))
+                await runPhase(
+                    PhaseConfig(
+                        label: L("phase.inhale"),
+                        duration: pattern.inhale,
+                        sfx: .breathInhale,
+                        voiceCue: .breathInhale,
+                        targetScale: shouldReduceMotion ? 0.85 : 1.0,
+                        onStartHaptics: { HapticsManager.shared.playBreathInhale(duration: pattern.inhale) }
+                    ),
+                    shouldReduceMotion: shouldReduceMotion
+                )
                 if Task.isCancelled { break }
                 if pattern.hold > 0 {
-                    await MainActor.run {
-                        phase = L("phase.hold")
-                        audioEngine.playSFX(.breathHold)
-                        VoiceCoach.shared.speak(cue: .breathHold, fallbackText: L("phase.hold"), force: true)
-                        HapticsManager.shared.playBreathHold()
-                    }
-                    try? await Task.sleep(nanoseconds: UInt64(pattern.hold * 1_000_000_000))
+                    await runPhase(
+                        PhaseConfig(
+                            label: L("phase.hold"),
+                            duration: pattern.hold,
+                            sfx: .breathHold,
+                            voiceCue: .breathHold,
+                            targetScale: nil,
+                            onStartHaptics: { HapticsManager.shared.playBreathHold() }
+                        ),
+                        shouldReduceMotion: shouldReduceMotion
+                    )
                 }
                 if Task.isCancelled { break }
-                await MainActor.run {
-                    phase = L("phase.exhale")
-                    audioEngine.playSFX(.breathExhale)
-                    VoiceCoach.shared.speak(cue: .breathExhale, fallbackText: L("phase.exhale"), force: true)
-                    HapticsManager.shared.playBreathExhale(duration: pattern.exhale)
-                    withAnimation(shouldReduceMotion ? nil : .easeInOut(duration: pattern.exhale)) { scale = 0.65 }
-                }
-                try? await Task.sleep(nanoseconds: UInt64(pattern.exhale * 1_000_000_000))
+                await runPhase(
+                    PhaseConfig(
+                        label: L("phase.exhale"),
+                        duration: pattern.exhale,
+                        sfx: .breathExhale,
+                        voiceCue: .breathExhale,
+                        targetScale: 0.65,
+                        onStartHaptics: { HapticsManager.shared.playBreathExhale(duration: pattern.exhale) }
+                    ),
+                    shouldReduceMotion: shouldReduceMotion
+                )
             }
             if !Task.isCancelled {
                 await MainActor.run {
+                    phaseRemaining = nil
                     phase = L("phase.done")
                     audioEngine.playSFX(.sessionComplete)
                     HapticsManager.shared.playSuccess()
@@ -187,11 +215,41 @@ struct BreathCoachView: View {
         }
     }
 
+    private func runPhase(_ config: PhaseConfig, shouldReduceMotion: Bool) async {
+        guard config.duration > 0 else { return }
+        let clock = ContinuousClock()
+        let start = clock.now
+        await MainActor.run {
+            phase = config.label
+            phaseRemaining = config.duration
+            audioEngine.playSFX(config.sfx)
+            VoiceCoach.shared.speak(cue: config.voiceCue, fallbackText: config.label, force: true)
+            config.onStartHaptics()
+            if let targetScale = config.targetScale {
+                withAnimation(shouldReduceMotion ? nil : .easeInOut(duration: config.duration)) {
+                    scale = targetScale
+                }
+            }
+        }
+        while !Task.isCancelled {
+            let elapsed = start.duration(to: clock.now)
+            let elapsedSeconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+            let remaining = config.duration - elapsedSeconds
+            if remaining <= 0.02 { break }
+            await MainActor.run {
+                phaseRemaining = max(0.0, remaining)
+            }
+            let step = min(0.1, remaining)
+            try? await Task.sleep(for: .seconds(step))
+        }
+    }
+
     private func reset() {
         breathingTask?.cancel()
         breathingTask = nil
         VoiceCoach.shared.stopSpeech()
         running = false
+        phaseRemaining = nil
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.5)) {
             phase = L("phase.ready")
             scale = 0.65
@@ -207,6 +265,11 @@ private struct BreathPatternCard: View {
 
     var body: some View {
         let breathAsset = pattern.titleKey.replacingOccurrences(of: ".", with: "_")
+        let cadence = [
+            BreathPattern.formattedSeconds(pattern.inhale),
+            BreathPattern.formattedSeconds(pattern.hold),
+            BreathPattern.formattedSeconds(pattern.exhale)
+        ].joined(separator: "-")
         Button(action: action) {
             VStack(spacing: 8) {
                 if let uiImage = UIImage(named: breathAsset) {
@@ -226,8 +289,8 @@ private struct BreathPatternCard: View {
                         Image(systemName: "wind").font(.system(size: 16, weight: .bold)).foregroundStyle(pattern.color)
                     }
                 }
-                Text(pattern.title).font(SanctuaryFont.roundedTitle(13)).foregroundStyle(palette.textPrimary).lineLimit(1).minimumScaleFactor(0.8)
-                Text("\(Int(pattern.inhale))-\(Int(pattern.hold))-\(Int(pattern.exhale))")
+                Text(pattern.title).font(SanctuaryFont.roundedTitle(13)).foregroundStyle(palette.textPrimary).lineLimit(1).minimumScaleFactor(0.75)
+                Text(cadence)
                     .font(SanctuaryFont.roundedCaption(10).monospacedDigit()).foregroundStyle(isActive ? pattern.color : palette.textSecondary)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 14).padding(.horizontal, 6)
@@ -242,6 +305,7 @@ private struct BreathPatternCard: View {
 private struct BreathSphereView: View {
     let selected: BreathPattern
     let phase: String
+    let phaseRemaining: Double?
     let scale: CGFloat
     let palette: SanctuaryPalette
 
@@ -270,7 +334,16 @@ private struct BreathSphereView: View {
                         Image(uiImage: uiImage).resizable().scaledToFit().frame(width: 112 * scale, height: 112 * scale).opacity(0.26)
                     }
                 }
-                .overlay(Text(phase).font(SanctuaryFont.serifTitle(22)).foregroundStyle(palette.textPrimary))
+                .overlay {
+                    VStack(spacing: 4) {
+                        Text(phase).font(SanctuaryFont.serifTitle(22)).foregroundStyle(palette.textPrimary)
+                        if let remaining = phaseRemaining {
+                            Text(String(format: "%.1fs", max(0.1, remaining)))
+                                .font(SanctuaryFont.roundedCaption(13).monospacedDigit())
+                                .foregroundStyle(selected.color)
+                        }
+                    }
+                }
                 .shadow(color: selected.color.opacity(0.28), radius: 18)
         }
         .frame(height: 276)
@@ -282,10 +355,13 @@ private struct BreathSummaryCard: View {
     let palette: SanctuaryPalette
 
     var body: some View {
+        let summary = "\(BreathPattern.formattedSeconds(selected.inhale))s / " +
+            "\(BreathPattern.formattedSeconds(selected.hold))s / " +
+            "\(BreathPattern.formattedSeconds(selected.exhale))s"
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text("INHALE / HOLD / EXHALE").font(SanctuaryFont.roundedCaption(10)).foregroundStyle(palette.textSecondary)
-                Text("\(Int(selected.inhale))s / \(Int(selected.hold))s / \(Int(selected.exhale))s")
+                Text(summary)
                     .font(SanctuaryFont.roundedTitle(15).monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
             }

@@ -241,6 +241,102 @@ extension YogaPoseAIContent {
             cons: ["Knee injury", "Sacroiliac (SI) joint issues"],
             targetedMuscles: ["Gluteus Maximus", "Piriformis", "Psoas", "Groin"],
             aiTip: "Keep your hips level. Put a cushion or block under the hip of the bent leg if it floats high."
+        ),
+        "thread_the_needle": AIPoseAnalysisData(
+            technique: "From tabletop, slide your right arm underneath your left arm with palm facing up. " +
+                "Rest your right shoulder and temple gently on the mat while keeping your hips stacked above your knees.",
+            pros: ["Releases deep tension between shoulder blades", "Mobilizes thoracic spine and neck", "Counteracts rounded desk posture"],
+            cons: ["Acute shoulder or rotator cuff injury", "Knee sensitivity (pad knees with a blanket)"],
+            targetedMuscles: ["Posterior Deltoids", "Rhomboids", "Thoracic Spine", "Upper Trapezius"],
+            aiTip: "Press lightly into your supporting hand to control the rotation instead of forcing your shoulder down."
+        ),
+        "puppy_pose": AIPoseAnalysisData(
+            technique: "Keep your hips aligned directly over your knees as you walk your hands forward on the mat. " +
+                "Melt your chest and forehead toward the floor while lengthening through both armpits.",
+            pros: ["Opens tight shoulders and upper back", "Elongates spine without loading wrists", "Calms breath and eases stiffness"],
+            cons: ["Recent shoulder dislocation or impingement", "Knee discomfort"],
+            targetedMuscles: ["Latissimus Dorsi", "Anterior Deltoids", "Thoracic Spine", "Chest"],
+            aiTip: "Keep your lower ribs gently drawn in so the opening stays in your shoulders rather than dumping into the lower back."
+        ),
+        "lizard_lunge": AIPoseAnalysisData(
+            technique: "From a low lunge, walk your front foot slightly outward toward the edge of the mat and bring both hands inside the foot. " +
+                "Stay on palms or lower to forearms while letting your hips sink gradually.",
+            pros: ["Deeply stretches hip flexors, groin, and hamstrings", "Prepares hips for deeper mobility", "Relieves tightness from sitting"],
+            cons: ["Acute groin strain", "Knee pain on the back leg"],
+            targetedMuscles: ["Psoas", "Adductors", "Hamstrings", "Glutes"],
+            aiTip: "Keep your front knee tracking over your ankle and rest on blocks under your hands if your back rounds."
+        ),
+        "malasana": AIPoseAnalysisData(
+            technique: "Stand with feet wider than hip-width, toes turned slightly out. Bend your knees and lower your hips into a deep squat. " +
+                "Bring palms together at heart center and press elbows gently against inner knees.",
+            pros: ["Improves ankle, knee, and hip joint mobility", "Decompresses the lower back", "Strengthens calves, glutes, and pelvic floor"],
+            cons: ["Acute knee meniscus injury", "Tight ankles (place a folded towel under heels)"],
+            targetedMuscles: ["Adductors", "Glutes", "Ankles", "Lower Back"],
+            aiTip: "Lift your chest toward your thumbs to keep your spine long rather than collapsing forward."
+        ),
+        "happy_baby": AIPoseAnalysisData(
+            technique: "Lie on your back and draw both knees toward your armpits. Hold the outer edges of your feet or ankles, " +
+                "keeping your shins vertical and your tailbone heavy on the mat.",
+            pros: ["Decompresses lower spine and sacrum", "Opens tight inner hips and hamstrings", "Soothes the nervous system before rest"],
+            cons: ["Knee injury", "Late-stage pregnancy"],
+            targetedMuscles: ["Adductors", "Hamstrings", "Lower Back", "Pelvic Floor"],
+            aiTip: "If your shoulders lift off the mat, hold behind your thighs or shins so your neck and spine stay relaxed."
+        ),
+        "supine_twist": AIPoseAnalysisData(
+            technique: "Lie on your back, draw your right knee in, and guide it gently across your body to the left. " +
+                "Extend your right arm wide and keep both shoulder blades heavy against the floor.",
+            pros: ["Releases tension along the entire spine", "Stretches outer hips, glutes, and chest", "Encourages slow restorative breathing"],
+            cons: ["Acute lumbar disc herniation", "Spinal surgery recovery"],
+            targetedMuscles: ["Obliques", "Gluteus Medius", "Erector Spinae", "Pectorals"],
+            aiTip: "Prioritize keeping your opposite shoulder grounded over forcing your knee all the way to the floor."
+        ),
+        "legs_up_wall": AIPoseAnalysisData(
+            technique: "Sit close to a wall, swing your legs smoothly up against it as you recline onto your back. " +
+                "Rest arms comfortably out to the sides with palms up and soften your jaw and eyes.",
+            pros: ["Gently eases heavy legs and tired feet", "Supports calm parasympathetic relaxation", "Lengthens hamstrings with zero strain"],
+            cons: ["Glaucoma or untreated severe hypertension", "Neck discomfort"],
+            targetedMuscles: ["Hamstrings", "Calves", "Lower Back"],
+            aiTip: "Slide your hips a few inches away from the wall if your hamstrings feel tight so your lower back rests comfortably."
+        ),
+        "neck_release": AIPoseAnalysisData(
+            technique: "Sit tall with shoulders dropped away from your ears. Gently tilt your right ear toward your right shoulder, " +
+                "and reach your opposite fingertips softly toward the floor to deepen the lateral stretch.",
+            pros: ["Eases stiffness in neck and upper trapezius", "Reduces desk-related shoulder tension", "Encourages calmer unhurried breathing"],
+            cons: ["Acute cervical disc injury or vertigo", "Stop immediately if numbness or tingling occurs"],
+            targetedMuscles: ["Upper Trapezius", "Levator Scapulae", "Sternocleidomastoid"],
+            aiTip: "Let gravity do the work—avoid pulling hard on your head with your hand."
+        ),
+        "seated_side_stretch": AIPoseAnalysisData(
+            technique: "Sit cross-legged with both sit bones grounded. Place your right hand beside your hip and sweep your left arm overhead, " +
+                "lengthening evenly through both sides of your waist.",
+            pros: ["Opens intercostal muscles to deepen breath", "Stretches obliques, lats, and shoulders", "Relieves mid-back stiffness"],
+            cons: ["Shoulder impingement (keep top elbow softly bent)", "Hip discomfort (sit on a cushion)"],
+            targetedMuscles: ["Obliques", "Latissimus Dorsi", "Intercostals", "Shoulders"],
+            aiTip: "Keep your opposite hip anchored down so the stretch opens the side ribs instead of tipping over."
+        ),
+        "low_lunge": AIPoseAnalysisData(
+            technique: "Step one foot forward between your hands and lower your back knee onto the mat. " +
+                "Stack your front knee over the ankle, engage your core, and lift your torso and arms overhead.",
+            pros: ["Lengthens tight hip flexors and quadriceps", "Builds lower-body stability and strength", "Opens chest and counters slumped posture"],
+            cons: ["Knee sensitivity (pad back knee)", "Shoulder strain (keep hands at heart center)"],
+            targetedMuscles: ["Hip Flexors", "Quadriceps", "Glutes", "Core"],
+            aiTip: "Gently draw your tailbone down and engage your back glute to feel a clean stretch in the front hip."
+        ),
+        "sphinx": AIPoseAnalysisData(
+            technique: "Lie on your stomach with legs extended. Prop onto your forearms with elbows directly beneath your shoulders. " +
+                "Press forearms down, draw your chest forward, and soften your glutes.",
+            pros: ["Gently strengthens spinal extensors", "Counters forward-hunched desk posture", "Offers a mild, accessible chest opener"],
+            cons: ["Acute lower back pain", "Pregnancy"],
+            targetedMuscles: ["Erector Spinae", "Chest", "Anterior Deltoids", "Upper Back"],
+            aiTip: "Think of pulling the mat backward with your forearms to lengthen your lower back rather than compressing it."
+        ),
+        "standing_forward_fold": AIPoseAnalysisData(
+            technique: "Stand with feet hip-width apart and knees softly bent. Hinge forward from your hip creases, " +
+                "letting your torso drape toward your thighs and releasing the weight of your head and neck.",
+            pros: ["Lengthens hamstrings, calves, and lower back", "Soothes the mind and relieves fatigue", "Decompresses the spine with gravity"],
+            cons: ["Acute lumbar disc issues", "Dizziness or low blood pressure (rise slowly)"],
+            targetedMuscles: ["Hamstrings", "Calves", "Erector Spinae", "Glutes"],
+            aiTip: "Bend your knees generously until your belly rests near your thighs, letting your spine hang long."
         )
     ]
 

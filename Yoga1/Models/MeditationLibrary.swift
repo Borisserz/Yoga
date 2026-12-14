@@ -84,6 +84,85 @@ enum MeditationLibrary {
                 MeditationSegment("med.stress_release.s5", 40)
             ]
         ),
+        Meditation(
+            key: "deep_body_scan",
+            category: .sleep,
+            gradient: [.indigo, .cyan],
+            guided: true,
+            segments: [
+                MeditationSegment("med.deep_body_scan.s1", 55),
+                MeditationSegment("med.deep_body_scan.s2", 65),
+                MeditationSegment("med.deep_body_scan.s3", 65),
+                MeditationSegment("med.deep_body_scan.s4", 65),
+                MeditationSegment("med.deep_body_scan.s5", 65),
+                MeditationSegment("med.deep_body_scan.s6", 60)
+            ]
+        ),
+        Meditation(
+            key: "evening_unwind",
+            category: .stress,
+            gradient: [.teal, .indigo],
+            guided: true,
+            segments: [
+                MeditationSegment("med.evening_unwind.s1", 45),
+                MeditationSegment("med.evening_unwind.s2", 60),
+                MeditationSegment("med.evening_unwind.s3", 60),
+                MeditationSegment("med.evening_unwind.s4", 55),
+                MeditationSegment("med.evening_unwind.s5", 50)
+            ]
+        ),
+        Meditation(
+            key: "focus_reset",
+            category: .focus,
+            gradient: [.blue, .cyan],
+            guided: true,
+            segments: [
+                MeditationSegment("med.focus_reset.s1", 40),
+                MeditationSegment("med.focus_reset.s2", 55),
+                MeditationSegment("med.focus_reset.s3", 55),
+                MeditationSegment("med.focus_reset.s4", 50),
+                MeditationSegment("med.focus_reset.s5", 40)
+            ]
+        ),
+        Meditation(
+            key: "compassion_heart",
+            category: .gratitude,
+            gradient: [.pink, .purple],
+            guided: true,
+            segments: [
+                MeditationSegment("med.compassion_heart.s1", 45),
+                MeditationSegment("med.compassion_heart.s2", 60),
+                MeditationSegment("med.compassion_heart.s3", 60),
+                MeditationSegment("med.compassion_heart.s4", 55),
+                MeditationSegment("med.compassion_heart.s5", 45)
+            ]
+        ),
+        Meditation(
+            key: "morning_clarity",
+            category: .morning,
+            gradient: [.orange, .yellow],
+            guided: true,
+            segments: [
+                MeditationSegment("med.morning_clarity.s1", 40),
+                MeditationSegment("med.morning_clarity.s2", 55),
+                MeditationSegment("med.morning_clarity.s3", 55),
+                MeditationSegment("med.morning_clarity.s4", 50),
+                MeditationSegment("med.morning_clarity.s5", 40)
+            ]
+        ),
+        Meditation(
+            key: "breath_counting",
+            category: .anxiety,
+            gradient: [.pink, .indigo],
+            guided: true,
+            segments: [
+                MeditationSegment("med.breath_counting.s1", 40),
+                MeditationSegment("med.breath_counting.s2", 55),
+                MeditationSegment("med.breath_counting.s3", 60),
+                MeditationSegment("med.breath_counting.s4", 55),
+                MeditationSegment("med.breath_counting.s5", 45)
+            ]
+        ),
 
         // MARK: Open timer
 

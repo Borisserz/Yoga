@@ -1,6 +1,8 @@
 internal import SwiftUI
 
 struct AnimatedPoseView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     let pose: YogaPose
     let size: CGFloat
     
@@ -34,22 +36,7 @@ struct AnimatedPoseView: View {
                 // Fallback: static custom pose image
                 poseImage(named: pose.key)
             } else {
-                // Fallback: SF Symbol on a filled circle so the slot never looks empty.
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: pose.gradient.map { $0.opacity(0.55) },
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    Image(systemName: "figure.yoga")
-                        .font(.system(size: size * 0.42, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.25), radius: 2)
-                }
-                .frame(width: size, height: size)
+                fallbackMedallion
             }
         }
         .frame(width: size, height: size)
@@ -60,12 +47,78 @@ struct AnimatedPoseView: View {
             stopAnimation()
         }
     }
+
+    @ViewBuilder
+    private var fallbackMedallion: some View {
+        let palette = ThemeManager.shared.palette(for: colorScheme)
+        let primary = pose.gradient.first ?? palette.primaryAccent
+        let secondary = pose.gradient.last ?? palette.secondaryAccent
+        let gradient = LinearGradient(
+            colors: [primary, secondary],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        let sanskritTag = pose.sanskrit.split(separator: " ").first.map(String.init) ?? pose.sanskrit
+
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            primary.opacity(palette.isDark ? 0.42 : 0.28),
+                            secondary.opacity(palette.isDark ? 0.22 : 0.14),
+                            palette.elevatedSurface.opacity(0.85)
+                        ],
+                        center: .topLeading,
+                        startRadius: 2,
+                        endRadius: size * 0.72
+                    )
+                )
+
+            Circle()
+                .fill(.ultraThinMaterial)
+                .opacity(palette.isDark ? 0.45 : 0.55)
+
+            Circle()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(palette.isDark ? 0.34 : 0.65),
+                            primary.opacity(0.42),
+                            palette.border
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: max(1.0, size * 0.025)
+                )
+
+            VStack(spacing: size >= 68 ? 3 : 0) {
+                Image(systemName: pose.category.icon)
+                    .font(.system(size: size * (size >= 68 ? 0.34 : 0.42), weight: .semibold))
+                    .foregroundStyle(gradient)
+                    .shadow(color: primary.opacity(0.30), radius: 3, y: 1)
+
+                if size >= 68 {
+                    Text(sanskritTag)
+                        .font(.system(size: max(8, size * 0.11), weight: .semibold, design: .serif).italic())
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
+                        .padding(.horizontal, 6)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .shadow(color: primary.opacity(0.24), radius: 4, y: 2)
+    }
     
     @ViewBuilder
     private func poseImage(named name: String) -> some View {
         Image(name)
             .resizable()
-            .aspectRatio(contentMode: .fill)
+            .scaledToFill()
             .frame(width: size, height: size)
             .clipShape(Circle())
             .shadow(color: pose.gradient.first?.opacity(0.25) ?? .clear, radius: 4)

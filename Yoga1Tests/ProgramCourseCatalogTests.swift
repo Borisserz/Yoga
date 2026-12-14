@@ -11,7 +11,7 @@ final class ProgramCourseCatalogTests: XCTestCase {
     }
 
     @MainActor
-    func testGenerateDefaultCoursesSeedsAdaptiveAndThreePredefinedCourses() throws {
+    func testGenerateDefaultCoursesSeedsAdaptiveAndNinePredefinedCourses() throws {
         let container = try makeInMemoryContainer()
         let context = container.mainContext
 
@@ -23,18 +23,69 @@ final class ProgramCourseCatalogTests: XCTestCase {
         )
 
         let courses = try context.fetch(FetchDescriptor<YogaCourse>())
-        XCTAssertEqual(courses.count, 4)
+        XCTAssertEqual(courses.count, 10)
 
         let adaptive = try XCTUnwrap(courses.first { $0.title == "course.adaptive.title.strength" })
         XCTAssertEqual(adaptive.level, 2)
         XCTAssertEqual(adaptive.days.count, 30)
 
-        let flexibility = try XCTUnwrap(courses.first { $0.title == "program.flexibility.title" })
-        let strength = try XCTUnwrap(courses.first { $0.title == "program.strength.title" })
-        let calm = try XCTUnwrap(courses.first { $0.title == "program.calm.title" })
-        XCTAssertEqual(flexibility.days.count, 14)
-        XCTAssertEqual(strength.days.count, 14)
-        XCTAssertEqual(calm.days.count, 14)
+        let expectedDayCounts: [String: Int] = [
+            "program.flexibility.title": 14,
+            "program.strength.title": 14,
+            "program.calm.title": 14,
+            "program.morning.title": 7,
+            "program.desk_spine.title": 10,
+            "program.deep_sleep.title": 7,
+            "program.hip_unlock.title": 14,
+            "program.core_balance.title": 14,
+            "program.stress_detox.title": 7
+        ]
+
+        for (titleKey, expectedDays) in expectedDayCounts {
+            let course = try XCTUnwrap(courses.first { $0.title == titleKey }, "Missing program \(titleKey)")
+            XCTAssertEqual(course.days.count, expectedDays, "Unexpected day count for \(titleKey)")
+            XCTAssertFalse(ProgramCourseCatalog.localizedTitle(for: course).isEmpty)
+            XCTAssertFalse(ProgramCourseCatalog.localizedDesc(for: course).isEmpty)
+            XCTAssertNotNil(ProgramCourseCatalog.coverImage(for: course), "Missing cover for \(titleKey)")
+        }
+
+        // Calling again idempotently adds missing tracks only and keeps existing rows untouched.
+        ProgramCourseCatalog.generateDefaultCoursesIfNeeded(
+            courses: courses,
+            goalKey: "onb.goal.calm",
+            levelKey: "onb.level.beginner",
+            context: context
+        )
+        let refetched = try context.fetch(FetchDescriptor<YogaCourse>())
+        XCTAssertEqual(refetched.count, 10)
+    }
+
+    @MainActor
+    func testGenerateDefaultCoursesUpgradesLegacy4CourseDatabaseIdempotently() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+
+        let existingAdaptive = YogaCourse(title: "course.adaptive.title.calm", desc: "course.adaptive.desc", level: 1)
+        let existingFlexibility = YogaCourse(title: "program.flexibility.title", desc: "program.flexibility.desc", level: 1)
+        let existingStrength = YogaCourse(title: "program.strength.title", desc: "program.strength.desc", level: 2)
+        let existingCalm = YogaCourse(title: "program.calm.title", desc: "program.calm.desc", level: 1)
+        existingCalm.days = [CourseDay(dayNumber: 1, isCompleted: true, poseName: "balasana", durationMinutes: 12)]
+        [existingAdaptive, existingFlexibility, existingStrength, existingCalm].forEach { context.insert($0) }
+        try context.save()
+
+        let existing = try context.fetch(FetchDescriptor<YogaCourse>())
+        ProgramCourseCatalog.generateDefaultCoursesIfNeeded(
+            courses: existing,
+            goalKey: "onb.goal.flexibility",
+            levelKey: "onb.level.beginner",
+            context: context
+        )
+
+        let upgraded = try context.fetch(FetchDescriptor<YogaCourse>())
+        XCTAssertEqual(upgraded.count, 10)
+        let preservedCalm = try XCTUnwrap(upgraded.first { $0.title == "program.calm.title" })
+        XCTAssertEqual(preservedCalm.days.count, 1)
+        XCTAssertTrue(preservedCalm.days.first?.isCompleted == true)
     }
 
     @MainActor

@@ -12127,6 +12127,2624 @@
           }
         }
       }
+    },
+    "breath.relax_478": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relax 4-7-8"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Релакс 4-7-8"
+          }
+        }
+      }
+    },
+    "breath.coherent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coherent 5.5"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когерентное 5.5"
+          }
+        }
+      }
+    },
+    "breath.alternate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alternate 4-4-6"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нади Шодхана 4-4-6"
+          }
+        }
+      }
+    },
+    "program.morning.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning Energy"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Утренняя энергия"
+          }
+        }
+      }
+    },
+    "program.morning.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wake up the spine, hips, and breath with a crisp 7-day morning flow."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пробудите позвоночник, таз и дыхание в бодрой 7-дневной утренней программе."
+          }
+        }
+      }
+    },
+    "program.desk_spine.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desk & Spine Reset"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезагрузка спины и шеи"
+          }
+        }
+      }
+    },
+    "program.desk_spine.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten days of gentle mobility to release neck, shoulder, and lower-back stiffness."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Десять дней мягкой мобильности для снятия скованности в шее, плечах и пояснице."
+          }
+        }
+      }
+    },
+    "program.deep_sleep.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep Sleep Wind-Down"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глубокое расслабление перед сном"
+          }
+        }
+      }
+    },
+    "program.deep_sleep.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seven soothing floor-based evenings to quiet the body before sleep."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Семь спокойных вечерних практик на коврике для мягкого перехода ко сну."
+          }
+        }
+      }
+    },
+    "program.hip_unlock.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hip & Mobility Unlock"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свобода тазобедренных суставов"
+          }
+        }
+      }
+    },
+    "program.hip_unlock.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fourteen days of progressive hip openers and lower-body mobility."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Четырнадцать дней последовательного раскрытия таза и подвижности ног."
+          }
+        }
+      }
+    },
+    "program.core_balance.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core & Balance Power"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сила кора и баланс"
+          }
+        }
+      }
+    },
+    "program.core_balance.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build deep core stability and calm single-leg balance over 14 days."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Укрепите глубокие мышцы кора и уверенный баланс на одной ноге за 14 дней."
+          }
+        }
+      }
+    },
+    "program.stress_detox.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress Detox & Reset"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Антистресс и перезагрузка"
+          }
+        }
+      }
+    },
+    "program.stress_detox.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seven grounding restorative days to unwind tension and steady your breath."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Семь заземляющих восстановительных дней для снятия напряжения и ровного дыхания."
+          }
+        }
+      }
+    },
+    "pose.thread_the_needle.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thread the Needle"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ушко иголки"
+          }
+        }
+      }
+    },
+    "pose.thread_the_needle.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shoulders & upper back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плечи и верх спины"
+          }
+        }
+      }
+    },
+    "pose.thread_the_needle.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I soften and release"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я отпускаю напряжение"
+          }
+        }
+      }
+    },
+    "pose.thread_the_needle.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start on hands and knees in a neutral tabletop position."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встаньте на четвереньки с нейтральным положением спины."
+          }
+        }
+      }
+    },
+    "pose.thread_the_needle.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhale and reach your right arm out and up toward the ceiling."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На вдохе вытяните правую руку вверх, мягко раскрывая грудь."
+          }
+        }
+      }
+    },
+    "pose.thread_the_needle.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exhale and thread your right arm beneath your left arm, palm facing up."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На выдохе проведите правую руку под левой ладонью вверх."
+          }
+        }
+      }
+    },
+    "pose.thread_the_needle.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest your right shoulder and temple gently onto the mat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опустите правое плечо и висок на коврик, сохраняя таз над коленями."
+          }
+        }
+      }
+    },
+    "pose.thread_the_needle.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathe slowly into the space between your shoulder blades."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дышите глубоко и ровно, направляя вдох между лопаток."
+          }
+        }
+      }
+    },
+    "pose.puppy_pose.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puppy Pose"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поза Щенка"
+          }
+        }
+      }
+    },
+    "pose.puppy_pose.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shoulders & spine"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плечи и грудной отдел"
+          }
+        }
+      }
+    },
+    "pose.puppy_pose.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My heart opens with ease"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Моё сердце открывается легко"
+          }
+        }
+      }
+    },
+    "pose.puppy_pose.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begin on all fours with hips stacked directly above your knees."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встаньте на четвереньки, удерживая таз строго над коленями."
+          }
+        }
+      }
+    },
+    "pose.puppy_pose.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Walk your hands forward until your arms are fully extended."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пройдите ладонями вперёд, полностью вытягивая руки."
+          }
+        }
+      }
+    },
+    "pose.puppy_pose.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exhale and melt your chest and forehead gently toward the mat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На выдохе мягко опустите грудь и лоб к коврику."
+          }
+        }
+      }
+    },
+    "pose.puppy_pose.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep your hips lifted high and draw your lower ribs softly in."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удерживайте таз высоко и слегка подтяните нижние ребра."
+          }
+        }
+      }
+    },
+    "pose.puppy_pose.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold and lengthen through both sides of your waist with each breath."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удерживайте позу, вытягивая боковые линии корпуса с каждым вдохом."
+          }
+        }
+      }
+    },
+    "pose.lizard_lunge.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizard Lunge"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поза Ящерицы"
+          }
+        }
+      }
+    },
+    "pose.lizard_lunge.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep hips & hamstrings"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таз и заднее бедро"
+          }
+        }
+      }
+    },
+    "pose.lizard_lunge.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I welcome steady space"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я открываю пространство в теле"
+          }
+        }
+      }
+    },
+    "pose.lizard_lunge.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step your right foot forward outside your right hand from downward dog."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Из собаки мордой вниз шагните правой стопой с внешней стороны правой ладони."
+          }
+        }
+      }
+    },
+    "pose.lizard_lunge.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower your back knee gently to the mat and untuck your toes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опустите заднее колено на коврик и расслабьте подъём стопы."
+          }
+        }
+      }
+    },
+    "pose.lizard_lunge.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep your front knee stacked directly over your front ankle."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удерживайте переднее колено точно над лодыжкой."
+          }
+        }
+      }
+    },
+    "pose.lizard_lunge.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay on your palms or lower onto your forearms if comfortable."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Останьтесь на ладонях или опуститесь на предплечья, если комфортно."
+          }
+        }
+      }
+    },
+    "pose.lizard_lunge.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathe deeply as your hips soften toward the earth."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дышите глубоко, позволяя тазу мягко опускаться вниз."
+          }
+        }
+      }
+    },
+    "pose.malasana.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garland Squat"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поза Гирлянды"
+          }
+        }
+      }
+    },
+    "pose.malasana.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hips & lower back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таз и поясница"
+          }
+        }
+      }
+    },
+    "pose.malasana.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I am grounded and steady"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я чувствую прочную опору"
+          }
+        }
+      }
+    },
+    "pose.malasana.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand with feet slightly wider than hip-width, toes turned out 45 degrees."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поставьте стопы чуть шире таза, носки разверните наружу на 45 градусов."
+          }
+        }
+      }
+    },
+    "pose.malasana.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bend your knees and lower your hips smoothly into a deep squat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Согните колени и плавно опустите таз в глубокий присед."
+          }
+        }
+      }
+    },
+    "pose.malasana.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring your palms together at heart center in prayer."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Соедините ладони перед грудью в жесте намасте."
+          }
+        }
+      }
+    },
+    "pose.malasana.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gently press your elbows against your inner knees to open the hips."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мягко надавите локтями на внутреннюю часть коленей, раскрывая таз."
+          }
+        }
+      }
+    },
+    "pose.malasana.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift your chest tall and lengthen from tailbone to crown."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вытяните грудь вверх и удлините позвоночник от копчика до макушки."
+          }
+        }
+      }
+    },
+    "pose.happy_baby.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Happy Baby"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Счастливый ребёнок"
+          }
+        }
+      }
+    },
+    "pose.happy_baby.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hips & sacrum"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таз и крестец"
+          }
+        }
+      }
+    },
+    "pose.happy_baby.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I rest in playful ease"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я отдыхаю легко и спокойно"
+          }
+        }
+      }
+    },
+    "pose.happy_baby.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lie comfortably on your back and draw both knees toward your chest."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лягте на спину и подтяните оба колена к грудной клетке."
+          }
+        }
+      }
+    },
+    "pose.happy_baby.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open your knees wider than your torso and point your soles to the sky."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разведите колени шире корпуса, направляя стопы в потолок."
+          }
+        }
+      }
+    },
+    "pose.happy_baby.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reach for the outer edges of your feet, ankles, or shins."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Захватите внешние края стоп, лодыжки или голени."
+          }
+        }
+      }
+    },
+    "pose.happy_baby.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep your shoulder blades and tailbone heavy against the mat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удерживайте лопатки и крестец прижатыми к коврику."
+          }
+        }
+      }
+    },
+    "pose.happy_baby.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rock gently side to side if desired while breathing slowly."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При желании мягко покачайтесь из стороны в сторону, дыша спокойно."
+          }
+        }
+      }
+    },
+    "pose.supine_twist.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supine Twist"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрутка лёжа"
+          }
+        }
+      }
+    },
+    "pose.supine_twist.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spine & calm"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позвоночник и покой"
+          }
+        }
+      }
+    },
+    "pose.supine_twist.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With every exhale I unwind"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С каждым выдохом я расслабляюсь"
+          }
+        }
+      }
+    },
+    "pose.supine_twist.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lie on your back and hug your right knee gently into your chest."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лягте на спину и мягко прижмите правое колено к груди."
+          }
+        }
+      }
+    },
+    "pose.supine_twist.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend your right arm out to the side at shoulder height."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вытяните правую руку в сторону на уровне плеча."
+          }
+        }
+      }
+    },
+    "pose.supine_twist.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exhale and guide your right knee across your body to the left."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На выдохе переведите правое колено влево, мягко скручиваясь."
+          }
+        }
+      }
+    },
+    "pose.supine_twist.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep both shoulders heavy and relaxed on the mat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставьте оба плеча тяжёлыми и расслабленными на полу."
+          }
+        }
+      }
+    },
+    "pose.supine_twist.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn your gaze softly toward your extended hand and breathe evenly."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Направьте взгляд к вытянутой руке и дышите ровно."
+          }
+        }
+      }
+    },
+    "pose.legs_up_wall.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legs Up the Wall"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ноги на стену"
+          }
+        }
+      }
+    },
+    "pose.legs_up_wall.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circulation & calm"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отдых и лёгкость ног"
+          }
+        }
+      }
+    },
+    "pose.legs_up_wall.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I let gravity hold me"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я позволяю себе полный отдых"
+          }
+        }
+      }
+    },
+    "pose.legs_up_wall.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sit sideways with one hip touching the base of a clear wall."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сядьте боком так, чтобы бедро касалось стены."
+          }
+        }
+      }
+    },
+    "pose.legs_up_wall.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swing your legs smoothly up the wall as you recline onto your back."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плавно поднимите ноги вверх по стене, опуская спину на коврик."
+          }
+        }
+      }
+    },
+    "pose.legs_up_wall.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust your hips a few inches from the wall so your hamstrings stay soft."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отодвиньте таз на пару сантиметров от стены для комфорта под коленями."
+          }
+        }
+      }
+    },
+    "pose.legs_up_wall.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let your arms rest out to the sides with palms facing upward."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Положите руки свободно по сторонам ладонями вверх."
+          }
+        }
+      }
+    },
+    "pose.legs_up_wall.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close your eyes and lengthen your exhalations naturally."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закройте глаза и позвольте выдохам стать длиннее вдохов."
+          }
+        }
+      }
+    },
+    "pose.neck_release.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neck Release"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вытяжение шеи"
+          }
+        }
+      }
+    },
+    "pose.neck_release.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neck & shoulders"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шея и трапеции"
+          }
+        }
+      }
+    },
+    "pose.neck_release.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My shoulders drop in peace"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мои плечи опускаются в покое"
+          }
+        }
+      }
+    },
+    "pose.neck_release.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sit upright in a comfortable cross-legged or chair posture."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сядьте ровно со скрещенными ногами или на край стула."
+          }
+        }
+      }
+    },
+    "pose.neck_release.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw both shoulder blades softly down away from your ears."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опустите оба плеча вниз, освобождая пространство у ушей."
+          }
+        }
+      }
+    },
+    "pose.neck_release.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exhale and tilt your right ear gently toward your right shoulder."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На выдохе мягко наклоните правое ухо к правому плечу."
+          }
+        }
+      }
+    },
+    "pose.neck_release.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend your left fingertips slightly toward the floor to deepen the release."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Потянитесь кончиками пальцев левой руки вниз к полу для мягкого вытяжения."
+          }
+        }
+      }
+    },
+    "pose.neck_release.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathe smoothly for several cycles before switching sides."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделайте несколько спокойных вдохов и выдохов, затем смените сторону."
+          }
+        }
+      }
+    },
+    "pose.seated_side_stretch.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seated Side Stretch"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Боковой наклон сидя"
+          }
+        }
+      }
+    },
+    "pose.seated_side_stretch.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side ribs & back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Боковые рёбра и спина"
+          }
+        }
+      }
+    },
+    "pose.seated_side_stretch.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I breathe wide and free"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я дышу широко и свободно"
+          }
+        }
+      }
+    },
+    "pose.seated_side_stretch.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sit tall with legs crossed and both sit bones grounded evenly."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сядьте прямо со скрещенными ногами, равномерно опираясь на таз."
+          }
+        }
+      }
+    },
+    "pose.seated_side_stretch.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place your right palm on the mat beside your right hip."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поставьте правую ладонь на коврик рядом с правым бедром."
+          }
+        }
+      }
+    },
+    "pose.seated_side_stretch.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhale and sweep your left arm overhead, palm facing down."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На вдохе поднимите левую руку над головой ладонью вниз."
+          }
+        }
+      }
+    },
+    "pose.seated_side_stretch.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exhale and lean gently right, keeping your left hip anchored."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На выдохе мягко наклонитесь вправо, не отрывая левое бедро от пола."
+          }
+        }
+      }
+    },
+    "pose.seated_side_stretch.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand your upper ribs on every inhale before repeating on the other side."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На вдохе раскрывайте верхние рёбра, затем повторите в другую сторону."
+          }
+        }
+      }
+    },
+    "pose.low_lunge.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low Lunge"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Низкий выпад"
+          }
+        }
+      }
+    },
+    "pose.low_lunge.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hip flexors & strength"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сгибатели бедра и опора"
+          }
+        }
+      }
+    },
+    "pose.low_lunge.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I rise with steady grace"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я поднимаюсь с устойчивой силой"
+          }
+        }
+      }
+    },
+    "pose.low_lunge.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step your right foot forward between your hands from downward dog."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Из собаки мордой вниз шагните правой стопой вперёд между ладоней."
+          }
+        }
+      }
+    },
+    "pose.low_lunge.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower your left knee gently onto the mat behind you."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мягко опустите левое колено на коврик позади себя."
+          }
+        }
+      }
+    },
+    "pose.low_lunge.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Align your right knee directly above your right ankle."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выровняйте правое колено строго над правой лодыжкой."
+          }
+        }
+      }
+    },
+    "pose.low_lunge.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhale, brace your core, and lift your torso and arms overhead."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На вдохе подтяните кор и поднимите корпус и руки вверх."
+          }
+        }
+      }
+    },
+    "pose.low_lunge.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soften your shoulders down while pressing evenly through your front foot."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расслабьте плечи вниз, уверенно опираясь на переднюю стопу."
+          }
+        }
+      }
+    },
+    "pose.sphinx.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sphinx Pose"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поза Сфинкса"
+          }
+        }
+      }
+    },
+    "pose.sphinx.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spine & posture"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поясница и осанка"
+          }
+        }
+      }
+    },
+    "pose.sphinx.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My spine is supple and strong"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мой позвоночник гибкий и сильный"
+          }
+        }
+      }
+    },
+    "pose.sphinx.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lie flat on your belly with your legs extended hip-width apart."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лягте на живот, вытянув ноги на ширине бедер."
+          }
+        }
+      }
+    },
+    "pose.sphinx.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide your forearms forward so your elbows rest right under your shoulders."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выведите предплечья вперёд так, чтобы локти были строго под плечами."
+          }
+        }
+      }
+    },
+    "pose.sphinx.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press your palms and forearms down to lift your chest gently."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прижмите ладони и предплечья к коврику, мягко приподнимая грудь."
+          }
+        }
+      }
+    },
+    "pose.sphinx.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw your shoulder blades softly back and lengthen your neck."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отведите лопатки назад и вытяните шею вверх."
+          }
+        }
+      }
+    },
+    "pose.sphinx.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soften your glutes and breathe steadily into your chest."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расслабьте ягодицы и ровно дышите в грудную клетку."
+          }
+        }
+      }
+    },
+    "pose.standing_forward_fold.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standing Forward Fold"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наклон стоя вперёд"
+          }
+        }
+      }
+    },
+    "pose.standing_forward_fold.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hamstrings & spine"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заднее бедро и спина"
+          }
+        }
+      }
+    },
+    "pose.standing_forward_fold.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I surrender what weighs me down"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я отпускаю лишнее напряжение"
+          }
+        }
+      }
+    },
+    "pose.standing_forward_fold.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand with feet hip-width apart and soften your knees slightly."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встаньте со стопами на ширине таза и слегка присогните колени."
+          }
+        }
+      }
+    },
+    "pose.standing_forward_fold.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exhale and hinge smoothly forward from your hip creases."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На выдохе плавно наклонитесь вперёд от тазобедренных суставов."
+          }
+        }
+      }
+    },
+    "pose.standing_forward_fold.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let your torso drape toward your thighs and relax your shoulders."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позвольте корпусу опуститься к бедрам, расслабляя плечи."
+          }
+        }
+      }
+    },
+    "pose.standing_forward_fold.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold opposite elbows or rest your fingertips on your shins or mat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возьмитесь за противоположные локти или опустите пальцы на голени или коврик."
+          }
+        }
+      }
+    },
+    "pose.standing_forward_fold.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let your head hang heavy and sway gently if it feels soothing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позвольте голове свободно повиснуть и дышите глубоко и спокойно."
+          }
+        }
+      }
+    },
+    "med.deep_body_scan.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep Body Scan"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глубокое сканирование тела"
+          }
+        }
+      }
+    },
+    "med.deep_body_scan.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release every muscle group from head to toe for restful sleep."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последовательно расслабьте всё тело от макушки до стоп перед сном."
+          }
+        }
+      }
+    },
+    "med.deep_body_scan.s1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lie comfortably and let the mattress carry your full weight. Take three slow, unhurried breaths."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лягте удобно и позвольте поверхности полностью поддерживать вас. Сделайте три медленных, спокойных вдоха."
+          }
+        }
+      }
+    },
+    "med.deep_body_scan.s2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring gentle awareness to your forehead, jaw, and neck. Notice any tightness and let it melt on the exhale."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенесите мягкое внимание на лоб, челюсть и шею. Заметьте напряжение и отпустите его с выдохом."
+          }
+        }
+      }
+    },
+    "med.deep_body_scan.s3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feel your shoulders, arms, and hands growing warm and heavy against the bed or mat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почувствуйте, как плечи, руки и ладони становятся тёплыми и тяжёлыми."
+          }
+        }
+      }
+    },
+    "med.deep_body_scan.s4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soften your chest and belly, allowing your breath to move like a quiet evening tide."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расслабьте грудь и живот, позволяя дыханию течь, словно тихий вечерний прилив."
+          }
+        }
+      }
+    },
+    "med.deep_body_scan.s5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release your hips, thighs, knees, and calves until your lower body feels completely supported."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отпустите напряжение в тазу, бёдрах, коленях и икрах, ощущая полную опору."
+          }
+        }
+      }
+    },
+    "med.deep_body_scan.s6": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest in stillness across your whole body from crown to toes, drifting easily toward sleep."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставайтесь в тишине по всему телу от макушки до пальцев ног, мягко погружаясь в отдых."
+          }
+        }
+      }
+    },
+    "med.evening_unwind.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening Unwind"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вечернее замедление"
+          }
+        }
+      }
+    },
+    "med.evening_unwind.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transition out of a busy day and settle your nervous system."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плавно завершите насыщенный день и успокойте нервную систему."
+          }
+        }
+      }
+    },
+    "med.evening_unwind.s1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause for a moment and acknowledge that today's tasks are complete for now."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановитесь на мгновение и признайте: на сегодня все дела завершены."
+          }
+        }
+      }
+    },
+    "med.evening_unwind.s2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhale through your nose for four counts, then sigh softly through your mouth."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вдохните через нос на четыре счёта и мягко выдохните через рот со вздохом облегчения."
+          }
+        }
+      }
+    },
+    "med.evening_unwind.s3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let go of lingering conversations, screens, and unfinished plans one exhale at a time."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отпускайте отголоски разговоров, экранов и планов с каждым выдохом."
+          }
+        }
+      }
+    },
+    "med.evening_unwind.s4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feel the temperature of the room and the quiet steadiness beneath you."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почувствуйте прохладу или тепло воздуха и спокойную опору под собой."
+          }
+        }
+      }
+    },
+    "med.evening_unwind.s5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carry this unhurried calm with you into the rest of your evening."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните это неторопливое спокойствие на весь оставшийся вечер."
+          }
+        }
+      }
+    },
+    "med.focus_reset.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus Reset"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезагрузка внимания"
+          }
+        }
+      }
+    },
+    "med.focus_reset.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear mental clutter and return to a single sharp anchor in minutes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистите ум от шума и верните ясную концентрацию за несколько минут."
+          }
+        }
+      }
+    },
+    "med.focus_reset.s1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sit tall with both feet flat on the floor and soften your gaze."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сядьте ровно, плотно поставьте стопы на пол и смягчите взгляд."
+          }
+        }
+      }
+    },
+    "med.focus_reset.s2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notice the cool sensation of air entering your nostrils and the warmth as it leaves."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отметьте прохладу воздуха на вдохе и мягкое тепло на выдохе."
+          }
+        }
+      }
+    },
+    "med.focus_reset.s3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whenever a distracting thought appears, label it simply as 'thinking' and return to the breath."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда появляется отвлекающая мысль, просто отметьте её и вернитесь к дыханию."
+          }
+        }
+      }
+    },
+    "med.focus_reset.s4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one clear priority for the next block of your day."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите один ясный приоритет на ближайший отрезок дня."
+          }
+        }
+      }
+    },
+    "med.focus_reset.s5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take one crisp breath in, open your eyes, and step forward with clarity."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделайте один свежий вдох, откройте глаза и двигайтесь дальше с ясностью."
+          }
+        }
+      }
+    },
+    "med.compassion_heart.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compassion Heart"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тепло сострадания"
+          }
+        }
+      }
+    },
+    "med.compassion_heart.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cultivate warmth and kindness toward yourself and others."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Развивайте бережное тепло и доброту к себе и окружающим."
+          }
+        }
+      }
+    },
+    "med.compassion_heart.s1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place one hand gently over the center of your chest and feel its steady rhythm."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Положите одну ладонь на центр груди и почувствуйте её ровный ритм."
+          }
+        }
+      }
+    },
+    "med.compassion_heart.s2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silently offer yourself a simple wish: may I feel safe, calm, and patient today."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мысленно пожелайте себе: пусть сегодня я чувствую покой, безопасность и терпение."
+          }
+        }
+      }
+    },
+    "med.compassion_heart.s3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture someone you care about and extend that same quiet warmth toward them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Представьте близкого человека и направьте ему это же тихое тепло."
+          }
+        }
+      }
+    },
+    "med.compassion_heart.s4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widen the circle to include everyone navigating their own unseen challenges today."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расширьте этот круг на всех, кто сегодня проходит через свои трудности."
+          }
+        }
+      }
+    },
+    "med.compassion_heart.s5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest in the steadiness of a softer, more open heart."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Побудьте в устойчивом ощущении более мягкого и открытого сердца."
+          }
+        }
+      }
+    },
+    "med.morning_clarity.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning Clarity"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Утренняя ясность"
+          }
+        }
+      }
+    },
+    "med.morning_clarity.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Awaken gently with steady breath and grounded energy."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пробудитесь мягко с ровным дыханием и собранной энергией."
+          }
+        }
+      }
+    },
+    "med.morning_clarity.s1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sit upright and feel the quiet brightness of a fresh morning."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сядьте ровно и почувствуйте тихую свежесть нового утра."
+          }
+        }
+      }
+    },
+    "med.morning_clarity.s2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take five full breaths into your lower ribs, expanding gently in every direction."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделайте пять полных вдохов в нижние рёбра, мягко расширяясь во все стороны."
+          }
+        }
+      }
+    },
+    "med.morning_clarity.s3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notice how your mind feels right now without rushing to judge or fix it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметьте своё утреннее состояние без спешки его оценивать или менять."
+          }
+        }
+      }
+    },
+    "med.morning_clarity.s4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a calm pace for your first hour—present, unhurried, and clear."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задайте спокойный ритм на первый час дня — внимательный, без суеты и ясный."
+          }
+        }
+      }
+    },
+    "med.morning_clarity.s5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift the crown of your head, smile softly, and begin your day."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Потянитесь макушкой вверх, слегка улыбнитесь и начните свой день."
+          }
+        }
+      }
+    },
+    "med.breath_counting.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breath Counting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Счёт дыхания"
+          }
+        }
+      }
+    },
+    "med.breath_counting.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steady anxious thoughts by counting slow cycles from one to ten."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Успокойте тревожные мысли, считая медленные циклы дыхания от одного до десяти."
+          }
+        }
+      }
+    },
+    "med.breath_counting.s1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settle into a comfortable seat and let your shoulders drop."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройтесь удобно и позвольте плечам опуститься вниз."
+          }
+        }
+      }
+    },
+    "med.breath_counting.s2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhale naturally, and on the exhale silently count 'one'."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделайте естественный вдох, а на выдохе мысленно произнесите «один»."
+          }
+        }
+      }
+    },
+    "med.breath_counting.s3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue counting each exhale up to ten, letting the exhale stay unhurried."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжайте считать каждый выдох до десяти, не торопя ритм."
+          }
+        }
+      }
+    },
+    "med.breath_counting.s4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you lose track of the count, smile gently and begin again at one."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если сбились со счёта, мягко улыбнитесь и начните снова с единицы."
+          }
+        }
+      }
+    },
+    "med.breath_counting.s5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish your final cycle and notice the quieter space behind your thoughts."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершите последний цикл и отметьте тихое пространство за мыслями."
+          }
+        }
+      }
     }
   },
   "version": "1.1"

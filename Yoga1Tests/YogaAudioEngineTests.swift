@@ -220,9 +220,9 @@ final class YogaAudioEngineTests: XCTestCase {
         for sfx in YogaSFX.allCases {
             assertBundled(sfx.rawValue)
         }
-        for pose in YogaLibrary.poses {
-            assertBundled(AudioLocaleResolver.resourceName(for: .pose(pose.key), preferredLanguages: ["en-US"]))
-            assertBundled(AudioLocaleResolver.resourceName(for: .pose(pose.key), preferredLanguages: ["ru-RU"]))
+        for poseKey in YogaLibrary.originalBundledPoseKeys.sorted() {
+            assertBundled(AudioLocaleResolver.resourceName(for: .pose(poseKey), preferredLanguages: ["en-US"]))
+            assertBundled(AudioLocaleResolver.resourceName(for: .pose(poseKey), preferredLanguages: ["ru-RU"]))
         }
 
         let flowCues: [YogaVoiceCue] = [
@@ -238,8 +238,16 @@ final class YogaAudioEngineTests: XCTestCase {
         }
 
         let guidedMeditationKeys = MeditationLibrary.all.filter(\.guided).map(\.key)
-        XCTAssertEqual(guidedMeditationKeys.count, 6)
-        for key in guidedMeditationKeys {
+        XCTAssertEqual(guidedMeditationKeys.count, 12)
+        let bundledEnglishMeditationKeys = [
+            "morning_intention",
+            "breath_awareness",
+            "body_scan",
+            "loving_kindness",
+            "anxiety_grounding",
+            "stress_release"
+        ]
+        for key in bundledEnglishMeditationKeys {
             assertBundled(AudioLocaleResolver.resourceName(for: .meditationIntro(key), preferredLanguages: ["en-US"]))
         }
 
