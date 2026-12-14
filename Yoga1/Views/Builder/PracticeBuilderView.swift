@@ -1,9 +1,24 @@
 internal import SwiftUI
 import SwiftData
 
-private struct ActiveBuilderPractice: Identifiable {
-    let id = UUID()
-    let plan: DailyPlan
+private enum BuilderLaunch: Identifiable {
+    case guided(DailyPlan)
+    case aiCamera(DailyPlan)
+
+    var id: String {
+        let prefix: String
+        let plan: DailyPlan
+        switch self {
+        case .guided(let item):
+            prefix = "guided"
+            plan = item
+        case .aiCamera(let item):
+            prefix = "camera"
+            plan = item
+        }
+        let poseKeyPath = plan.poses.map(\.key).joined(separator: ",")
+        return "\(prefix)-\(plan.title)-\(poseKeyPath)"
+    }
 }
 
 /// Interactive custom flow builder supporting deterministic offline sequencing
@@ -29,8 +44,7 @@ struct PracticeBuilderView: View {
     @State private var useCloudAI = false
     @State private var isGenerating = false
     @State private var generatedPlan: GeneratedFlowPlan?
-    @State private var activePractice: ActiveBuilderPractice?
-    @State private var activeCameraFlow: ActiveBuilderPractice?
+    @State private var activeLaunch: BuilderLaunch?
     @State private var showAIConsent = false
     @State private var animateBackground = false
     @State private var hasInitialized = false
@@ -116,11 +130,13 @@ struct PracticeBuilderView: View {
         .onChange(of: aiProxy.hasCloudAIConsent) { _, granted in
             useCloudAI = granted
         }
-        .fullScreenCover(item: $activePractice) { session in
-            GuidedSessionView(plan: session.plan)
-        }
-        .fullScreenCover(item: $activeCameraFlow) { session in
-            AICameraSessionView(flowPoses: session.plan.poses, flowTitle: session.plan.title)
+        .fullScreenCover(item: $activeLaunch) { launch in
+            switch launch {
+            case .guided(let plan):
+                GuidedSessionView(plan: plan)
+            case .aiCamera(let plan):
+                AICameraSessionView(flowPoses: plan.poses, flowTitle: plan.title)
+            }
         }
         .onAppear {
             animateBackground = !reduceMotion
@@ -164,12 +180,12 @@ struct PracticeBuilderView: View {
 
     private func startPractice(_ plan: GeneratedFlowPlan) {
         HapticsManager.shared.playLightImpact()
-        activePractice = ActiveBuilderPractice(plan: plan.toDailyPlan())
+        activeLaunch = .guided(plan.toDailyPlan())
     }
 
     private func startCameraFlow(_ plan: GeneratedFlowPlan) {
         HapticsManager.shared.playLightImpact()
-        activeCameraFlow = ActiveBuilderPractice(plan: plan.toDailyPlan())
+        activeLaunch = .aiCamera(plan.toDailyPlan())
     }
 
     private func deleteFlow(_ flow: CustomFlowModel) {

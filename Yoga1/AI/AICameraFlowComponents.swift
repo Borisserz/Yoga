@@ -32,9 +32,9 @@ nonisolated enum CameraFlowSummaryMath {
     }
 
     static func xpEarned(minutes: Int, averageAccuracy: Double?) -> Int {
-        let awardedMinutes = max(1, minutes)
+        guard minutes > 0 else { return 0 }
         let accuracyBonus = Int((averageAccuracy ?? 0) * 20)
-        return awardedMinutes * 10 + accuracyBonus
+        return minutes * 10 + accuracyBonus
     }
 }
 

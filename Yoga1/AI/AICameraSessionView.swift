@@ -45,12 +45,10 @@ struct AICameraSessionView: View {
         }
         .onAppear {
             cameraManager.checkPermission()
-            bindHandsFreeGesture()
-            engine.start(
-                jointsProvider: { cameraManager.joints },
-                app: app,
-                reduceMotion: reduceMotion
-            )
+            startLiveSessionIfReady()
+        }
+        .onChange(of: cameraManager.isAuthorized) { _, _ in
+            startLiveSessionIfReady()
         }
         .onDisappear {
             cameraManager.onHandsFreeGesture = nil
@@ -145,10 +143,19 @@ struct AICameraSessionView: View {
         }
     }
 
+    private func startLiveSessionIfReady() {
+        guard cameraManager.isAuthorized && !cameraManager.isSimulator else { return }
+        bindHandsFreeGesture()
+        engine.start(
+            jointsProvider: { cameraManager.joints },
+            app: app,
+            reduceMotion: reduceMotion
+        )
+    }
+
     private func bindHandsFreeGesture() {
         cameraManager.onHandsFreeGesture = {
             guard !engine.finished else { return }
-            HapticsManager.shared.playLightImpact()
             if engine.isFlowMode {
                 YogaAudioEngine.shared.playSFX(.woodChime)
                 engine.skipCurrentPose(app: app)

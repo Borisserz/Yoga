@@ -82,8 +82,13 @@ final class AICameraSessionEngine {
         CameraFlowSummaryMath.averageAccuracy(from: flowScores)
     }
 
+    var hasCompletedAnyPose: Bool {
+        flowScores.contains(where: \.completed)
+    }
+
     var totalFlowMinutes: Int {
-        max(1, Int((elapsedPracticeSeconds / 60.0).rounded()))
+        guard hasCompletedAnyPose else { return 0 }
+        return max(1, Int((elapsedPracticeSeconds / 60.0).rounded()))
     }
 
     func start(
@@ -91,8 +96,8 @@ final class AICameraSessionEngine {
         app: AppState,
         reduceMotion: Bool
     ) {
+        guard timer == nil, !finished else { return }
         if isFlowMode { speakPoseCue(currentPose) }
-        timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -196,6 +201,12 @@ final class AICameraSessionEngine {
     }
 
     private func handleHoldCompleted(app: AppState) {
+        let isFinalFlowPose = isFlowMode && currentIndex >= poses.count - 1
+        if isFinalFlowPose {
+            HapticsManager.shared.playSuccess()
+            advanceFlow(poseCompleted: true, app: app)
+            return
+        }
         YogaAudioEngine.shared.playSFX(.holdComplete)
         HapticsManager.shared.playSuccess()
         VoiceCoach.shared.speak(cue: .holdComplete, fallbackText: L("camera.hold_complete"), force: true)
@@ -266,9 +277,11 @@ final class AICameraSessionEngine {
         stop()
         let minutes = totalFlowMinutes
         let average = averageFlowAccuracy
-        app.completeSession(minutes: minutes, poseKey: poses.first?.key, accuracy: average)
-        YogaAudioEngine.shared.playSFX(.sessionComplete)
-        VoiceCoach.shared.speak(cue: .sessionComplete, fallbackText: L("Session complete"), force: true)
+        if minutes > 0 {
+            app.completeSession(minutes: minutes, poseKey: poses.first?.key, accuracy: average)
+            YogaAudioEngine.shared.playSFX(.sessionComplete)
+            VoiceCoach.shared.speak(cue: .sessionComplete, fallbackText: L("Session complete"), force: true)
+        }
         withAnimation(.spring) { finished = true }
     }
 }

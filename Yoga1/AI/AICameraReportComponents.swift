@@ -174,7 +174,7 @@ struct ScoreRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(.white.opacity(0.15), lineWidth: 11)
+            Circle().stroke(Color.primary.opacity(0.14), lineWidth: 11)
             Circle()
                 .trim(from: 0, to: CGFloat(score) / 100.0)
                 .stroke(tint, style: StrokeStyle(lineWidth: 11, lineCap: .round))

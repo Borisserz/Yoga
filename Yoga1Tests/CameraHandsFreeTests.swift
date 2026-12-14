@@ -128,6 +128,46 @@ final class CameraHandsFreeTests: XCTestCase {
         XCTAssertEqual(CameraFlowSummaryMath.xpEarned(forSinglePoseScore: nil, supportsLiveCheck: false), 10)
         XCTAssertEqual(CameraFlowSummaryMath.xpEarned(forSinglePoseScore: 100, supportsLiveCheck: true), 30)
         XCTAssertEqual(CameraFlowSummaryMath.xpEarned(minutes: 3, averageAccuracy: 0.5), 40)
+        XCTAssertEqual(CameraFlowSummaryMath.xpEarned(minutes: 0, averageAccuracy: nil), 0)
+    }
+
+    func testPoseOverlayScaledPointMatchesAspectFillProjection() {
+        // Narrow portrait container (390x844) with 9:16 video crops horizontally.
+        let narrowSize = CGSize(width: 390, height: 844)
+        let centerNarrow = PoseOverlayView.scaledPoint(
+            CGPoint(x: 0.5, y: 0.5),
+            in: narrowSize,
+            videoAspectRatio: 9.0 / 16.0
+        )
+        XCTAssertEqual(centerNarrow.x, 195.0, accuracy: 0.01)
+        XCTAssertEqual(centerNarrow.y, 422.0, accuracy: 0.01)
+
+        let leftEdgeNarrow = PoseOverlayView.scaledPoint(
+            CGPoint(x: 0.0, y: 0.0),
+            in: narrowSize,
+            videoAspectRatio: 9.0 / 16.0
+        )
+        XCTAssertEqual(leftEdgeNarrow.x, -42.375, accuracy: 0.01)
+        XCTAssertEqual(leftEdgeNarrow.y, 0.0, accuracy: 0.01)
+
+        // Wide container (768x1024) with 9:16 video crops vertically.
+        let wideSize = CGSize(width: 768, height: 1024)
+        let topEdgeWide = PoseOverlayView.scaledPoint(
+            CGPoint(x: 0.5, y: 0.0),
+            in: wideSize,
+            videoAspectRatio: 9.0 / 16.0
+        )
+        XCTAssertEqual(topEdgeWide.x, 384.0, accuracy: 0.01)
+        XCTAssertEqual(topEdgeWide.y, (1024.0 - 768.0 / (9.0 / 16.0)) * 0.5, accuracy: 0.01)
+
+        // Nil aspect ratio maps directly to container bounds.
+        let direct = PoseOverlayView.scaledPoint(
+            CGPoint(x: 0.25, y: 0.5),
+            in: CGSize(width: 200, height: 400),
+            videoAspectRatio: nil
+        )
+        XCTAssertEqual(direct.x, 50.0, accuracy: 0.01)
+        XCTAssertEqual(direct.y, 200.0, accuracy: 0.01)
     }
 
     // MARK: - Stride-6 Counter & Persisted Hands-Free Flag

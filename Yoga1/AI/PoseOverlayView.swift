@@ -9,6 +9,7 @@ struct PoseOverlayView: View {
     var primaryAngle: AngleArcDiagnostic?
     var isCorrect: Bool = false
     var reduceMotion: Bool = false
+    var videoAspectRatio: CGFloat? = 9.0 / 16.0
 
     private static let jade = Color(hex: 0x3DD6B5)
     private static let warmGold = Color(hex: 0xE5B869)
@@ -200,10 +201,37 @@ struct PoseOverlayView: View {
             .shadow(color: tint.opacity(0.45), radius: 6)
     }
 
-    // MARK: - Color Mapping
+    // MARK: - Color & Projection Mapping
+
+    nonisolated static func scaledPoint(
+        _ point: CGPoint,
+        in size: CGSize,
+        videoAspectRatio: CGFloat? = 9.0 / 16.0
+    ) -> CGPoint {
+        guard let aspect = videoAspectRatio, aspect > 0, size.width > 0, size.height > 0 else {
+            return CGPoint(x: point.x * size.width, y: point.y * size.height)
+        }
+        let containerAspect = size.width / size.height
+        let drawWidth: CGFloat
+        let drawHeight: CGFloat
+        let xOffset: CGFloat
+        let yOffset: CGFloat
+        if containerAspect < aspect {
+            drawHeight = size.height
+            drawWidth = size.height * aspect
+            xOffset = (size.width - drawWidth) * 0.5
+            yOffset = 0
+        } else {
+            drawWidth = size.width
+            drawHeight = size.width / aspect
+            xOffset = 0
+            yOffset = (size.height - drawHeight) * 0.5
+        }
+        return CGPoint(x: xOffset + point.x * drawWidth, y: yOffset + point.y * drawHeight)
+    }
 
     private func scaled(_ point: CGPoint, in size: CGSize) -> CGPoint {
-        CGPoint(x: point.x * size.width, y: point.y * size.height)
+        Self.scaledPoint(point, in: size, videoAspectRatio: videoAspectRatio)
     }
 
     private func jointColor(for joint: VNHumanBodyPoseObservation.JointName) -> Color {
@@ -273,7 +301,8 @@ struct PoseOverlayView: View {
                 targetMax: 115,
                 status: .adjust
             ),
-            isCorrect: false
+            isCorrect: false,
+            videoAspectRatio: nil
         )
     }
 }
