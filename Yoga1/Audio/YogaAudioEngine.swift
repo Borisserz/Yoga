@@ -196,6 +196,7 @@ final class YogaAudioEngine {
         let primaryName = AudioLocaleResolver.resourceName(for: cue)
         if let buffer = loadBuffer(named: primaryName, cacheable: false), ensureEngineStarted() {
             VoiceCoach.shared.stopSynthesizer()
+            stopVoice()
             playBuffer(buffer, on: .voice, pitchCents: 0, ducksAmbience: true)
             return true
         }

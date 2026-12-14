@@ -7,6 +7,7 @@ final class HapticsManager {
 
     private var engine: CHHapticEngine?
     private var activePlayer: CHHapticPatternPlayer?
+    private var engineLifecycleToken: UInt64 = 0
     private(set) var isEngineStarted: Bool = false
 
     private init() {}
@@ -175,6 +176,8 @@ final class HapticsManager {
         let sustainEnvelope = CHHapticParameterCurve(
             parameterID: .hapticIntensityControl,
             controlPoints: [
+                .init(relativeTime: 0.0, value: 1.0),
+                .init(relativeTime: 0.249, value: 1.0),
                 .init(relativeTime: 0.25, value: 0.65),
                 .init(relativeTime: 0.70, value: 0.05)
             ],
@@ -213,11 +216,6 @@ private extension HapticsManager {
                         self?.handleEngineReset()
                     }
                 }
-                newEngine.stoppedHandler = { [weak self] _ in
-                    Task { @MainActor [weak self] in
-                        self?.handleEngineStopped()
-                    }
-                }
                 engine = newEngine
             } catch {
                 return nil
@@ -226,14 +224,25 @@ private extension HapticsManager {
         guard let engine else { return nil }
         if !isEngineStarted {
             do {
-                try engine.start()
-                isEngineStarted = true
+                try startEngine(engine)
             } catch {
                 isEngineStarted = false
                 return nil
             }
         }
         return engine
+    }
+
+    func startEngine(_ engine: CHHapticEngine) throws {
+        engineLifecycleToken &+= 1
+        let token = engineLifecycleToken
+        engine.stoppedHandler = { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.handleEngineStopped(token: token)
+            }
+        }
+        try engine.start()
+        isEngineStarted = true
     }
 
     func playPattern(
@@ -253,8 +262,7 @@ private extension HapticsManager {
             do {
                 try player.start(atTime: CHHapticTimeImmediate)
             } catch {
-                try engine.start()
-                isEngineStarted = true
+                try startEngine(engine)
                 try player.start(atTime: CHHapticTimeImmediate)
             }
         } catch {
@@ -269,14 +277,14 @@ private extension HapticsManager {
         activePlayer = nil
         guard let engine else { return }
         do {
-            try engine.start()
-            isEngineStarted = true
+            try startEngine(engine)
         } catch {
             isEngineStarted = false
         }
     }
 
-    func handleEngineStopped() {
+    func handleEngineStopped(token: UInt64) {
+        guard token == engineLifecycleToken else { return }
         isEngineStarted = false
         activePlayer = nil
     }
