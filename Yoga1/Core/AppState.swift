@@ -224,9 +224,17 @@ final class AppState {
                                              streak: streakDays,
                                              xp: totalXP,
                                              level: level)
-        Task {
-            let end = Date()
-            await HealthKitManager.shared.recordCompletedPractice(minutes: awarded, poseKey: poseKey, endDate: end)
+        if defaults === UserDefaults.standard {
+            let end = record.date
+            let sessionId = record.id
+            Task {
+                await HealthKitManager.shared.recordCompletedPractice(
+                    minutes: awarded,
+                    poseKey: poseKey,
+                    sessionId: sessionId,
+                    endDate: end
+                )
+            }
         }
         persist()
     }
@@ -322,6 +330,7 @@ final class AppState {
         defaults.removeObject(forKey: LegacyStateMigrator.migratedFlagKey)
         if defaults === UserDefaults.standard {
             WidgetDataStore.clear()
+            HealthKitManager.shared.resetSyncedState()
         }
     }
 

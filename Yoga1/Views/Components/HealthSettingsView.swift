@@ -37,23 +37,7 @@ struct HealthSettingsView: View {
                     }
                     .padding(.vertical, 10)
 
-                    HStack(spacing: 16) {
-                        Image(systemName: healthManager.isAuthorized ? "checkmark.shield.fill" : "lock.shield.fill")
-                            .font(.title)
-                            .foregroundStyle(healthManager.isAuthorized ? .green : .orange)
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(healthManager.isAuthorized ? "Synchronization Active" : "Access Required")
-                                .font(SanctuaryFont.roundedTitle(15))
-                                .foregroundStyle(palette.textPrimary)
-                            Text(healthManager.isAuthorized ? "Your sessions are syncing smoothly." : "Enable permissions to sync your progress.")
-                                .font(SanctuaryFont.roundedBody(12))
-                                .foregroundStyle(palette.textSecondary)
-                        }
-                        Spacer()
-                    }
-                    .padding(18)
-                    .sanctuaryGlass(cornerRadius: 20, tint: (healthManager.isAuthorized ? Color.green : Color.orange).opacity(0.08))
+                    statusCard(palette: palette)
 
                     if healthManager.isAuthorized {
                         autoSyncCard(palette: palette)
@@ -85,17 +69,18 @@ struct HealthSettingsView: View {
                                         .tint(ctaForeground)
                                         .padding(.trailing, 8)
                                 }
-                                Text(isSyncing ? "Requesting..." : "Connect Apple Health")
+                                Text(connectButtonTitle)
                                     .font(SanctuaryFont.roundedTitle(16))
                             }
                             .foregroundStyle(ctaForeground)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
                             .background(palette.primaryAccent, in: Capsule())
-                            .shadow(color: palette.primaryAccent.opacity(0.3), radius: 8, y: 4)
+                            .opacity(healthManager.isAvailable ? 1 : 0.45)
+                            .shadow(color: palette.primaryAccent.opacity(healthManager.isAvailable ? 0.3 : 0), radius: 8, y: 4)
                         }
                         .buttonStyle(.tactile)
-                        .disabled(isSyncing)
+                        .disabled(isSyncing || !healthManager.isAvailable)
                     } else {
                         Button {
                             triggerManualSync()
@@ -131,16 +116,62 @@ struct HealthSettingsView: View {
         }
     }
 
+    private var connectButtonTitle: LocalizedStringKey {
+        if !healthManager.isAvailable { return "Health Unavailable" }
+        return isSyncing ? "Requesting..." : "Connect Apple Health"
+    }
+
+    private func statusCard(palette: SanctuaryPalette) -> some View {
+        let icon: String
+        let iconColor: Color
+        let title: LocalizedStringKey
+        let subtitle: LocalizedStringKey
+
+        if !healthManager.isAvailable {
+            icon = "exclamationmark.triangle.fill"
+            iconColor = .orange
+            title = "Health Unavailable"
+            subtitle = "Apple Health is not available on this device."
+        } else if healthManager.isAuthorized {
+            icon = "checkmark.shield.fill"
+            iconColor = .green
+            title = "Synchronization Active"
+            subtitle = "Your sessions are syncing smoothly."
+        } else {
+            icon = "lock.shield.fill"
+            iconColor = .orange
+            title = "Access Required"
+            subtitle = "Enable permissions to sync your progress."
+        }
+
+        return HStack(spacing: 16) {
+            Image(systemName: icon)
+                .font(.title)
+                .foregroundStyle(iconColor)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(SanctuaryFont.roundedTitle(15))
+                    .foregroundStyle(palette.textPrimary)
+                Text(subtitle)
+                    .font(SanctuaryFont.roundedBody(12))
+                    .foregroundStyle(palette.textSecondary)
+            }
+            Spacer()
+        }
+        .padding(18)
+        .sanctuaryGlass(cornerRadius: 20, tint: iconColor.opacity(0.08))
+    }
+
     private func requestAccess() {
+        guard healthManager.isAvailable else { return }
         isSyncing = true
         HapticsManager.shared.playLightImpact()
         Task {
             await healthManager.requestAuthorization()
-            await MainActor.run {
-                isSyncing = false
-                if healthManager.isAuthorized {
-                    HapticsManager.shared.playSuccess()
-                }
+            isSyncing = false
+            if healthManager.isAuthorized {
+                HapticsManager.shared.playSuccess()
             }
         }
     }
@@ -151,16 +182,15 @@ struct HealthSettingsView: View {
         HapticsManager.shared.playLightImpact()
         let latest = app.sessions.last
         Task {
-            await healthManager.syncNow(
+            let synced = await healthManager.syncNow(
                 replayMinutes: latest?.durationMinutes,
                 poseKey: latest?.poseKey,
+                sessionId: latest?.id,
                 endDate: latest?.date
             )
-            await MainActor.run {
-                isSyncing = false
-                if healthManager.isAuthorized {
-                    HapticsManager.shared.playSuccess()
-                }
+            isSyncing = false
+            if synced && healthManager.isAuthorized {
+                HapticsManager.shared.playSuccess()
             }
         }
     }

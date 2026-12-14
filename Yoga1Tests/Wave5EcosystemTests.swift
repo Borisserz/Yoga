@@ -337,10 +337,15 @@ extension Wave5EcosystemTests {
         XCTAssertEqual(EcosystemAppsCatalog.developerProfileURL.scheme, "https")
         XCTAssertEqual(EcosystemAppsCatalog.developerProfileURL.host, "apps.apple.com")
 
+        let hexPattern = /^#[0-9A-Fa-f]{6}$/
         for item in apps {
             XCTAssertFalse(item.id.isEmpty)
             XCTAssertFalse(item.name.isEmpty)
             XCTAssertFalse(item.taglineKey.isEmpty)
+            let localizedTagline = L(item.taglineKey)
+            XCTAssertFalse(localizedTagline.isEmpty)
+            XCTAssertNotEqual(localizedTagline, item.taglineKey)
+            XCTAssertNotNil(item.accentHex.wholeMatch(of: hexPattern))
             XCTAssertFalse(item.iconSymbol.isEmpty)
             XCTAssertEqual(item.appStoreURL.scheme, "https")
             XCTAssertEqual(item.appStoreURL.host, "apps.apple.com")

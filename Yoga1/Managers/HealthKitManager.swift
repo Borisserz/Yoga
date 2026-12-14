@@ -16,6 +16,8 @@ nonisolated enum HealthKitPracticeKind: Equatable, Sendable {
 final class HealthKitManager {
     static let shared = HealthKitManager()
     nonisolated static let autoSyncDefaultsKey = "yoga_healthkit_auto_sync_v1"
+    nonisolated static let syncedSessionIdsDefaultsKey = "yoga_healthkit_synced_ids_v1"
+    private nonisolated static let maxTrackedSyncedIds = 500
 
     private let healthStore = HKHealthStore()
 
@@ -47,10 +49,6 @@ final class HealthKitManager {
 
     private var typesToWrite: Set<HKSampleType> {
         [mindfulType, workoutType, activeEnergyType]
-    }
-
-    private var typesToRead: Set<HKObjectType> {
-        [mindfulType, workoutType]
     }
 
     init() {
@@ -86,25 +84,47 @@ final class HealthKitManager {
         }
     }
 
+    nonisolated static func isSessionSynced(_ sessionId: UUID, defaults: UserDefaults = .standard) -> Bool {
+        let ids = defaults.stringArray(forKey: syncedSessionIdsDefaultsKey) ?? []
+        return ids.contains(sessionId.uuidString)
+    }
+
+    nonisolated static func recordSyncedSessionId(_ sessionId: UUID, defaults: UserDefaults = .standard) {
+        var ids = defaults.stringArray(forKey: syncedSessionIdsDefaultsKey) ?? []
+        let target = sessionId.uuidString
+        ids.removeAll { $0 == target }
+        ids.append(target)
+        if ids.count > maxTrackedSyncedIds {
+            ids = Array(ids.suffix(maxTrackedSyncedIds))
+        }
+        defaults.set(ids, forKey: syncedSessionIdsDefaultsKey)
+    }
+
+    func resetSyncedState() {
+        autoSyncEnabled = true
+        UserDefaults.standard.removeObject(forKey: Self.autoSyncDefaultsKey)
+        UserDefaults.standard.removeObject(forKey: Self.syncedSessionIdsDefaultsKey)
+    }
+
     /// Re-reads write authorization from HealthKit. Never invents a granted state.
     func refreshAuthorizationStatus() {
         guard isAvailable else {
-            applyAuthorized(false)
+            isAuthorized = false
             return
         }
-        applyAuthorized(computeIsAuthorized())
+        isAuthorized = computeIsAuthorized()
     }
 
     func requestAuthorization() async {
         guard isAvailable else {
-            applyAuthorized(false)
+            isAuthorized = false
             return
         }
 
         // FoodTracker pattern: don't over-request; respect prior denial.
         if writeStatuses().contains(.notDetermined) {
             do {
-                try await healthStore.requestAuthorization(toShare: typesToWrite, read: typesToRead)
+                try await healthStore.requestAuthorization(toShare: typesToWrite, read: [])
             } catch {
                 #if DEBUG
                 print("HealthKit authorization failed: \(error.localizedDescription)")
@@ -113,82 +133,121 @@ final class HealthKitManager {
         }
 
         // requestAuthorization "success" ≠ user granted — always re-check.
-        let authorized = computeIsAuthorized()
-        await MainActor.run {
-            self.isAuthorized = authorized
-        }
+        isAuthorized = computeIsAuthorized()
     }
 
     /// Routes a completed practice to either a `.yoga` workout with active calories or a `.mindfulSession`.
+    @discardableResult
     func recordCompletedPractice(
         minutes: Int,
         poseKey: String?,
+        sessionId: UUID? = nil,
         endDate: Date = Date(),
         respectAutoSync: Bool = true
-    ) async {
-        guard minutes > 0, isAvailable else { return }
+    ) async -> Bool {
+        guard minutes > 0, isAvailable else { return false }
         refreshAuthorizationStatus()
-        guard isAuthorized else { return }
-        if respectAutoSync && !autoSyncEnabled { return }
+        guard isAuthorized else { return false }
+        if respectAutoSync && !autoSyncEnabled { return false }
+        if let sessionId, Self.isSessionSynced(sessionId) { return true }
 
         let start = endDate.addingTimeInterval(TimeInterval(-minutes * 60))
         let kind = Self.classifyPractice(poseKey: poseKey)
+        let saved: Bool
         switch kind {
         case .yogaWorkout:
             let calories = Self.estimatedCalories(minutes: minutes, kind: .yogaWorkout)
-            await saveYogaWorkout(
+            saved = await saveYogaWorkout(
                 durationMinutes: minutes,
                 calories: calories,
+                sessionId: sessionId,
                 startDate: start,
                 endDate: endDate
             )
         case .mindfulSession:
-            await saveMindfulMinutes(minutes: minutes, startDate: start, endDate: endDate)
+            saved = await saveMindfulMinutes(
+                minutes: minutes,
+                sessionId: sessionId,
+                startDate: start,
+                endDate: endDate
+            )
         }
+
+        if saved, let sessionId {
+            Self.recordSyncedSessionId(sessionId)
+        }
+        return saved
     }
 
     /// Honest sync UX (WorkoutTracker `syncWeightFromHealthKit` style):
     /// refresh/re-prompt if needed, then optionally replay the latest session write.
-    func syncNow(replayMinutes: Int? = nil, poseKey: String? = nil, endDate: Date? = nil) async {
+    @discardableResult
+    func syncNow(
+        replayMinutes: Int? = nil,
+        poseKey: String? = nil,
+        sessionId: UUID? = nil,
+        endDate: Date? = nil
+    ) async -> Bool {
         await requestAuthorization()
 
-        guard isAuthorized,
-              let minutes = replayMinutes,
-              minutes > 0
-        else { return }
+        guard isAuthorized else { return false }
+        guard let minutes = replayMinutes, minutes > 0 else { return true }
 
-        await recordCompletedPractice(
+        return await recordCompletedPractice(
             minutes: minutes,
             poseKey: poseKey,
+            sessionId: sessionId,
             endDate: endDate ?? Date(),
             respectAutoSync: false
         )
     }
 
-    func saveMindfulMinutes(minutes: Int, startDate: Date, endDate: Date) async {
+    @discardableResult
+    func saveMindfulMinutes(
+        minutes: Int,
+        sessionId: UUID? = nil,
+        startDate: Date,
+        endDate: Date
+    ) async -> Bool {
         refreshAuthorizationStatus()
-        guard isAuthorized else { return }
-        guard healthStore.authorizationStatus(for: mindfulType) == .sharingAuthorized else { return }
+        guard isAuthorized else { return false }
+        guard healthStore.authorizationStatus(for: mindfulType) == .sharingAuthorized else { return false }
 
-        let sample = HKCategorySample(type: mindfulType, value: 0, start: startDate, end: endDate)
+        let metadata: [String: Any]? = sessionId.map { [HKMetadataKeyExternalUUID: $0.uuidString] }
+        let sample = HKCategorySample(
+            type: mindfulType,
+            value: HKCategoryValue.notApplicable.rawValue,
+            start: startDate,
+            end: endDate,
+            metadata: metadata
+        )
 
         do {
             try await healthStore.save(sample)
             #if DEBUG
             print("Successfully saved \(minutes) mindful minutes.")
             #endif
+            return true
         } catch {
             #if DEBUG
             print("Error saving mindful minutes: \(error.localizedDescription)")
             #endif
             refreshAuthorizationStatus()
+            return false
         }
     }
 
-    func saveYogaWorkout(durationMinutes: Int, calories: Double, startDate: Date, endDate: Date) async {
+    @discardableResult
+    func saveYogaWorkout(
+        durationMinutes: Int,
+        calories: Double,
+        sessionId: UUID? = nil,
+        startDate: Date,
+        endDate: Date
+    ) async -> Bool {
         refreshAuthorizationStatus()
-        guard isAuthorized else { return }
-        guard healthStore.authorizationStatus(for: workoutType) == .sharingAuthorized else { return }
+        guard isAuthorized else { return false }
+        guard healthStore.authorizationStatus(for: workoutType) == .sharingAuthorized else { return false }
 
         let config = HKWorkoutConfiguration()
         config.activityType = .yoga
@@ -197,6 +256,9 @@ final class HealthKitManager {
         let builder = HKWorkoutBuilder(healthStore: healthStore, configuration: config, device: .local())
         do {
             try await builder.beginCollection(at: startDate)
+            if let sessionId {
+                try await builder.addMetadata([HKMetadataKeyExternalUUID: sessionId.uuidString])
+            }
             if calories > 0, healthStore.authorizationStatus(for: activeEnergyType) == .sharingAuthorized {
                 let energy = HKQuantity(unit: .kilocalorie(), doubleValue: calories)
                 let sample = HKCumulativeQuantitySample(
@@ -212,11 +274,14 @@ final class HealthKitManager {
             #if DEBUG
             print("Successfully saved yoga workout (\(durationMinutes) min).")
             #endif
+            return true
         } catch {
+            builder.discardWorkout()
             #if DEBUG
             print("Error saving yoga workout: \(error.localizedDescription)")
             #endif
             refreshAuthorizationStatus()
+            return false
         }
     }
 
@@ -230,15 +295,5 @@ final class HealthKitManager {
 
     private func computeIsAuthorized() -> Bool {
         writeStatuses().contains(.sharingAuthorized)
-    }
-
-    private func applyAuthorized(_ value: Bool) {
-        if Thread.isMainThread {
-            isAuthorized = value
-        } else {
-            DispatchQueue.main.async { [weak self] in
-                self?.isAuthorized = value
-            }
-        }
     }
 }

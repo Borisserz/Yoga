@@ -24,6 +24,10 @@ struct ProfileEcosystemAppsCard: View {
                             .font(.system(size: 10, weight: .bold))
                     }
                     .foregroundStyle(palette.primaryAccent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -86,8 +90,9 @@ struct ProfileEcosystemAppsCard: View {
     }
 
     private func accentColor(for hex: String, fallback: Color) -> Color {
-        let cleaned = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
-        guard let value = UInt32(cleaned, radix: 16) else { return fallback }
+        let trimmed = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleaned = trimmed.hasPrefix("#") ? String(trimmed.dropFirst()) : trimmed
+        guard cleaned.count == 6, let value = UInt32(cleaned, radix: 16) else { return fallback }
         return Color(hex: value)
     }
 }
