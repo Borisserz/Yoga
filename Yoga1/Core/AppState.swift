@@ -436,6 +436,7 @@ final class AppState {
 
 extension AppState {
     func handleDeepLink(_ link: YogaDeepLink) {
+        guard link != .activePractice else { return }
         pendingDeepLink = link
         guard hasCompletedOnboarding else { return }
         routeTab(for: link)
@@ -447,6 +448,8 @@ extension AppState {
             selectedTab = 0
         case .breathing:
             selectedTab = 2
+        case .activePractice:
+            break
         }
     }
 

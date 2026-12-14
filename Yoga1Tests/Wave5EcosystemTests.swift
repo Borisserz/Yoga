@@ -31,16 +31,19 @@ final class Wave5EcosystemTests: XCTestCase {
         let sanctuaryURL = try XCTUnwrap(URL(string: "yoga1://sanctuary"))
         let builderURL = try XCTUnwrap(URL(string: "yoga1://builder"))
         let breathingURL = try XCTUnwrap(URL(string: "yoga1://breathing"))
+        let activePracticeURL = try XCTUnwrap(URL(string: "yoga1://active-practice"))
 
         XCTAssertEqual(YogaDeepLink.parse(startURL), .startToday)
         XCTAssertEqual(YogaDeepLink.parse(sanctuaryURL), .sanctuary)
         XCTAssertEqual(YogaDeepLink.parse(builderURL), .builder)
         XCTAssertEqual(YogaDeepLink.parse(breathingURL), .breathing)
+        XCTAssertEqual(YogaDeepLink.parse(activePracticeURL), .activePractice)
 
         XCTAssertEqual(YogaDeepLink.startToday.url, startURL)
         XCTAssertEqual(YogaDeepLink.sanctuary.url, sanctuaryURL)
         XCTAssertEqual(YogaDeepLink.builder.url, builderURL)
         XCTAssertEqual(YogaDeepLink.breathing.url, breathingURL)
+        XCTAssertEqual(YogaDeepLink.activePractice.url, activePracticeURL)
 
         let uppercase = try XCTUnwrap(URL(string: "YOGA1://SANCTUARY"))
         XCTAssertEqual(YogaDeepLink.parse(uppercase), .sanctuary)
@@ -103,6 +106,10 @@ final class Wave5EcosystemTests: XCTestCase {
         app.handleDeepLink(.sanctuary)
         XCTAssertEqual(app.selectedTab, 0)
         XCTAssertEqual(app.pendingDeepLink, .sanctuary)
+
+        app.handleDeepLink(.activePractice)
+        XCTAssertEqual(app.selectedTab, 0)
+        XCTAssertEqual(app.pendingDeepLink, .sanctuary, ".activePractice must not clobber active tab or pending route")
 
         app.reset()
         XCTAssertNil(app.pendingDeepLink)

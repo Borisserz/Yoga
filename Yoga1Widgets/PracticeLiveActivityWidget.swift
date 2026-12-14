@@ -5,12 +5,7 @@ import SwiftUI
 import WidgetKit
 
 private enum LiveActivityDeepLink {
-    static let startToday = URL(string: "yoga1://start-today")
-    static let breathing = URL(string: "yoga1://breathing")
-
-    static func url(for kind: PracticeActivityKind) -> URL? {
-        kind == .breathing ? breathing : startToday
-    }
+    static let activePractice = URL(string: "yoga1://active-practice")
 }
 
 private enum LiveActivityColors {
@@ -27,7 +22,7 @@ struct PracticeLiveActivityWidget: Widget {
             lockScreenBanner(context: context)
                 .activityBackgroundTint(LiveActivityColors.background.opacity(0.92))
                 .activitySystemActionForegroundColor(LiveActivityColors.sage)
-                .widgetURL(LiveActivityDeepLink.url(for: context.attributes.kind))
+                .widgetURL(LiveActivityDeepLink.activePractice)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -90,7 +85,7 @@ struct PracticeLiveActivityWidget: Widget {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(LiveActivityColors.sage)
             }
-            .widgetURL(LiveActivityDeepLink.url(for: context.attributes.kind))
+            .widgetURL(LiveActivityDeepLink.activePractice)
         }
     }
 

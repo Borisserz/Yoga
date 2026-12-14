@@ -640,7 +640,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Yoga Coach & relax";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Yoga uses the camera to capture your body silhouette and provide on-device pose alignment guidance during practice. Video is processed on device and is not saved.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Yoga reads your mindful sessions and yoga workouts from Apple Health so you can see synced mindfulness and practice history in the app.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Yoga checks Apple Health authorization status so it can respect your Health privacy preferences.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Yoga saves your completed yoga workouts, mindful minutes, and active energy to Apple Health so your practice appears in the Health app.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -683,7 +683,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Yoga Coach & relax";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Yoga uses the camera to capture your body silhouette and provide on-device pose alignment guidance during practice. Video is processed on device and is not saved.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Yoga reads your mindful sessions and yoga workouts from Apple Health so you can see synced mindfulness and practice history in the app.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Yoga checks Apple Health authorization status so it can respect your Health privacy preferences.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Yoga saves your completed yoga workouts, mindful minutes, and active energy to Apple Health so your practice appears in the Health app.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

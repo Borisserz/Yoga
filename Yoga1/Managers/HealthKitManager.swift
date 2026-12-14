@@ -24,9 +24,12 @@ final class HealthKitManager {
     /// True only when at least one write type is `.sharingAuthorized`.
     var isAuthorized: Bool = false
 
+    private var isResettingState = false
+
     /// Controls automatic HealthKit writes when completing sessions.
     var autoSyncEnabled: Bool {
         didSet {
+            guard !isResettingState else { return }
             UserDefaults.standard.set(autoSyncEnabled, forKey: Self.autoSyncDefaultsKey)
         }
     }
@@ -101,7 +104,9 @@ final class HealthKitManager {
     }
 
     func resetSyncedState() {
+        isResettingState = true
         autoSyncEnabled = true
+        isResettingState = false
         UserDefaults.standard.removeObject(forKey: Self.autoSyncDefaultsKey)
         UserDefaults.standard.removeObject(forKey: Self.syncedSessionIdsDefaultsKey)
     }

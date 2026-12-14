@@ -113,7 +113,14 @@ struct TodayView: View {
         switch link {
         case .startToday, .builder, .sanctuary:
             break
-        case .breathing:
+        case .breathing, .activePractice:
+            return
+        }
+
+        if (link == .startToday && showSession)
+            || (link == .builder && showingPracticeBuilder)
+            || (link == .sanctuary && navigationPath == [.sanctuary]) {
+            app.pendingDeepLink = nil
             return
         }
 
@@ -149,7 +156,7 @@ struct TodayView: View {
             showingPracticeBuilder = true
         case .sanctuary:
             navigationPath = [.sanctuary]
-        case .breathing:
+        case .breathing, .activePractice:
             break
         }
     }

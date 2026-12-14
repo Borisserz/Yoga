@@ -5,6 +5,7 @@ nonisolated enum YogaDeepLink: Equatable, Sendable {
     case sanctuary
     case builder
     case breathing
+    case activePractice
 
     private var host: String {
         switch self {
@@ -12,6 +13,7 @@ nonisolated enum YogaDeepLink: Equatable, Sendable {
         case .sanctuary: return "sanctuary"
         case .builder: return "builder"
         case .breathing: return "breathing"
+        case .activePractice: return "active-practice"
         }
     }
 
@@ -33,6 +35,7 @@ nonisolated enum YogaDeepLink: Equatable, Sendable {
         case "sanctuary": return .sanctuary
         case "builder": return .builder
         case "breathing": return .breathing
+        case "active-practice": return .activePractice
         default: return nil
         }
     }
