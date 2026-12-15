@@ -174,8 +174,8 @@ private struct ProfileSanctuaryVaultCard: View {
         VStack(spacing: 0) {
             NavigationLink { SanctuaryView() } label: {
                 HStack(spacing: 14) {
-                    if let uiImage = UIImage(named: stage.assetName) {
-                        Image(uiImage: uiImage).resizable().scaledToFit().frame(width: 48, height: 48)
+                    if UIImage(named: stage.assetName) != nil {
+                        SanctuaryArtworkPortal(assetName: stage.assetName, size: 48, shape: .rounded(14), borderWidth: 1.0, shadowRadius: 4)
                     } else {
                         ZStack {
                             Circle().fill(palette.primaryAccent.opacity(0.15)).frame(width: 48, height: 48)

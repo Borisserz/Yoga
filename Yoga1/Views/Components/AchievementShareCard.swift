@@ -109,8 +109,9 @@ struct AchievementCard: View {
             if UIImage(named: imageName) != nil {
                 Image(imageName)
                     .resizable()
-                    .scaledToFit()
+                    .scaledToFill()
                     .frame(width: 120, height: 120)
+                    .clipShape(Circle())
                     .shadow(color: .black.opacity(0.35), radius: 8)
                     .padding(.top, 4)
             } else {

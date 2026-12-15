@@ -1,48 +1,49 @@
 internal import SwiftUI
 
 struct AnimatedPoseView: View {
+    @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let pose: YogaPose
     let size: CGFloat
-    
-    @State private var currentFrame = 1
+
+    @State private var frameIndex = 0
     @State private var animationTask: Task<Void, Never>?
-    
-    // Check if the animated transition frames exist in Assets
-    private var hasAnimationFrames: Bool {
-        UIImage(named: "\(pose.key)_1") != nil && UIImage(named: "\(pose.key)_2") != nil
+
+    nonisolated static func preferredAssetNames(for poseKey: String, exists: (String) -> Bool) -> [String] {
+        let f1 = "\(poseKey)_1"
+        let f2 = "\(poseKey)_2"
+        if exists(f1) && exists(f2) {
+            return exists(poseKey) ? [f1, f2, poseKey] : [f1, f2]
+        } else if exists(f1) {
+            return [f1]
+        } else if exists(poseKey) {
+            return [poseKey]
+        } else {
+            return []
+        }
     }
-    
+
     var body: some View {
+        let frames = Self.preferredAssetNames(for: pose.key) { UIImage(named: $0) != nil }
+
         ZStack {
-            if hasAnimationFrames {
-                // If animation frames exist, cycle through them with opacity transitions
-                Group {
-                    if currentFrame == 1 {
-                        poseImage(named: "\(pose.key)_1")
-                            .transition(.opacity)
-                    } else if currentFrame == 2 {
-                        poseImage(named: "\(pose.key)_2")
-                            .transition(.opacity)
-                    } else {
-                        poseImage(named: pose.key)
-                            .transition(.opacity)
-                    }
-                }
-                // Use a unique ID based on pose and frame so SwiftUI tracks and transitions them correctly
-                .id("\(pose.key)_frame_\(currentFrame)")
-            } else if UIImage(named: pose.key) != nil {
-                // Fallback: static custom pose image
-                poseImage(named: pose.key)
+            if frames.count > 1 {
+                let activeName = reduceMotion ? frames[0] : frames[min(frameIndex, frames.count - 1)]
+                poseImage(named: activeName)
+                    .transition(.opacity)
+                    .id("\(pose.key)_frame_\(activeName)")
+            } else if frames.count == 1 {
+                poseImage(named: frames[0])
             } else {
                 fallbackMedallion
             }
         }
         .frame(width: size, height: size)
-        .task(id: pose.key) {
+        .task(id: "\(pose.key)_\(reduceMotion)") {
             stopAnimation()
-            startAnimation()
+            startAnimation(frameCount: frames.count)
         }
         .onDisappear {
             stopAnimation()
@@ -51,7 +52,7 @@ struct AnimatedPoseView: View {
 
     @ViewBuilder
     private var fallbackMedallion: some View {
-        let palette = ThemeManager.shared.palette(for: colorScheme)
+        let palette = themeManager.palette(for: colorScheme)
         let primary = pose.gradient.first ?? palette.primaryAccent
         let secondary = pose.gradient.last ?? palette.secondaryAccent
         let gradient = LinearGradient(
@@ -100,7 +101,7 @@ struct AnimatedPoseView: View {
         .clipShape(Circle())
         .shadow(color: primary.opacity(0.24), radius: 4, y: 2)
     }
-    
+
     @ViewBuilder
     private func poseImage(named name: String) -> some View {
         Image(name)
@@ -110,25 +111,21 @@ struct AnimatedPoseView: View {
             .clipShape(Circle())
             .shadow(color: pose.gradient.first?.opacity(0.25) ?? .clear, radius: 4)
     }
-    
-    private func startAnimation() {
+
+    private func startAnimation(frameCount: Int) {
         stopAnimation()
-        currentFrame = 1
-        guard hasAnimationFrames else { return }
+        frameIndex = 0
+        guard frameCount > 1, !reduceMotion else { return }
         animationTask = Task { @MainActor in
             var tickIndex = 0
+            let cycleLength = frameCount + 2
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(600))
                 guard !Task.isCancelled else { break }
-                tickIndex = (tickIndex + 1) % 5
+                tickIndex = (tickIndex + 1) % cycleLength
+                let nextIndex = min(tickIndex, frameCount - 1)
                 withAnimation(.easeInOut(duration: 0.35)) {
-                    if tickIndex == 0 {
-                        currentFrame = 1 // Prep (0.6s)
-                    } else if tickIndex == 1 {
-                        currentFrame = 2 // Transition (0.6s)
-                    } else {
-                        currentFrame = 3 // Hold pose (1.8s total across ticks 2, 3, and 4)
-                    }
+                    frameIndex = nextIndex
                 }
             }
         }

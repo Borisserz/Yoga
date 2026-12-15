@@ -9,14 +9,15 @@ using namespace metal;
     float2 size,
     float time,
     half4 tintPrimary,
-    half4 tintSecondary
+    half4 tintSecondary,
+    float intensity
 ) {
     float2 uv = position / max(size, float2(1.0));
     float waveA = sin(uv.x * 3.1 + time * 0.45 + cos(uv.y * 2.4 - time * 0.25));
     float waveB = cos(uv.y * 2.8 - time * 0.35 + sin(uv.x * 2.0 + time * 0.3));
     float blend = clamp(0.5 + 0.28 * (waveA + waveB), 0.0, 1.0);
     half4 aurora = mix(tintPrimary, tintSecondary, half(blend));
-    return mix(currentColor, aurora, half(0.16) * currentColor.a);
+    return mix(currentColor, aurora, half(clamp(intensity, 0.0, 0.45)) * currentColor.a);
 }
 
 /// Diagonal metallic/iridescent foil sweep for 3D cards and unlocked trophy medals.

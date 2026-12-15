@@ -145,8 +145,8 @@ struct TrophyMedallion3DView: View {
             if UIImage(named: assetName) != nil {
                 Image(assetName)
                     .resizable()
-                    .scaledToFit()
-                    .padding(size * 0.14)
+                    .scaledToFill()
+                    .frame(width: size, height: size)
                     .saturation(isUnlocked ? 1 : 0)
                     .opacity(isUnlocked ? 1 : 0.38)
             } else {

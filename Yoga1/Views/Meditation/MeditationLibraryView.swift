@@ -158,10 +158,8 @@ private struct FeaturedMeditationCard: View {
 
     @ViewBuilder
     private func categoryArtwork(assetName: String) -> some View {
-        if let uiImage = UIImage(named: assetName) {
-            Image(uiImage: uiImage).resizable().scaledToFill().frame(width: 94, height: 94)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+        if UIImage(named: assetName) != nil {
+            SanctuaryArtworkPortal(assetName: assetName, size: 94, shape: .rounded(20), borderWidth: 1.2, shadowRadius: 8)
         } else {
             ZStack {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -183,10 +181,8 @@ private struct MeditationRowCard: View {
         let assetName = "med_cat_\(meditation.category.rawValue)"
 
         HStack(spacing: 14) {
-            if let uiImage = UIImage(named: assetName) {
-                Image(uiImage: uiImage).resizable().scaledToFill().frame(width: 52, height: 52)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+            if UIImage(named: assetName) != nil {
+                SanctuaryArtworkPortal(assetName: assetName, size: 52, shape: .rounded(14), borderWidth: 1.0, shadowRadius: 4)
             } else {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(LinearGradient(colors: meditation.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -278,9 +274,9 @@ struct MeditationDetailView: View {
                     lineWidth: 1.5
                 )
                 .frame(width: 170, height: 170).scaleEffect(pulseOrb && !reduceMotion ? 1.07 : 0.98)
-            if let uiImage = UIImage(named: assetName) {
-                Image(uiImage: uiImage).resizable().scaledToFill().frame(width: 142, height: 142).clipShape(Circle())
-                    .overlay(Circle().strokeBorder(palette.border, lineWidth: 1.5)).scaleEffect(pulseOrb && !reduceMotion ? 1.03 : 0.98)
+            if UIImage(named: assetName) != nil {
+                SanctuaryArtworkPortal(assetName: assetName, size: 142, shape: .circle, borderWidth: 1.5, shadowRadius: 12)
+                    .scaleEffect(pulseOrb && !reduceMotion ? 1.03 : 0.98)
             } else {
                 Image(systemName: meditation.category.icon).font(.system(size: 66))
                     .foregroundStyle(LinearGradient(colors: meditation.gradient, startPoint: .top, endPoint: .bottom))

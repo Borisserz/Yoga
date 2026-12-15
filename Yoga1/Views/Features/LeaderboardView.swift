@@ -217,8 +217,9 @@ struct LeaderboardView: View {
                         if UIImage(named: imageName) != nil {
                             Image(imageName)
                                 .resizable()
-                                .scaledToFit()
+                                .scaledToFill()
                                 .frame(width: 36, height: 36)
+                                .clipShape(Circle())
                                 .saturation(isUnlocked ? 1.0 : 0.0)
                                 .opacity(isUnlocked ? 1.0 : 0.4)
                         } else {
@@ -465,8 +466,9 @@ private struct AchievementDetailSheet: View {
                 if UIImage(named: imageName) != nil {
                     Image(imageName)
                         .resizable()
-                        .scaledToFit()
+                        .scaledToFill()
                         .frame(width: 120, height: 120)
+                        .clipShape(Circle())
                         .saturation(isUnlocked ? 1.0 : 0.0)
                         .opacity(isUnlocked ? 1.0 : 0.4)
                         .shadow(color: isUnlocked ? achievement.gradient.first?.opacity(0.4) ?? .clear : .clear, radius: 20)

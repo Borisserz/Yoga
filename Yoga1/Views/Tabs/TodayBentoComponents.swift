@@ -52,9 +52,8 @@ struct SanctuaryPreviewCard: View {
 
     @ViewBuilder
     private func dioramaImage(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
-        if let uiImage = UIImage(named: stage.assetName) {
-            Image(uiImage: uiImage).resizable().scaledToFit()
-                .shadow(color: Color.black.opacity(palette.isDark ? 0.34 : 0.14), radius: 8, y: 4)
+        if UIImage(named: stage.assetName) != nil {
+            SanctuaryArtworkPortal(assetName: stage.assetName, size: 84, shape: .rounded(22), shadowRadius: 8)
         } else {
             let grad = LinearGradient(colors: stage.fallbackColors, startPoint: .topLeading, endPoint: .bottomTrailing)
             ZStack {
@@ -177,8 +176,8 @@ private struct BentoQuickActionCard: View {
 
     @ViewBuilder
     private var iconBadge: some View {
-        if let uiImage = UIImage(named: assetName) {
-            Image(uiImage: uiImage).resizable().scaledToFit().frame(width: 40, height: 40)
+        if UIImage(named: assetName) != nil {
+            SanctuaryArtworkPortal(assetName: assetName, size: 40, shape: .rounded(14), borderWidth: 1.0, shadowRadius: 4)
         } else {
             ZStack {
                 Circle().fill(

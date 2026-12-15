@@ -44,8 +44,8 @@ struct OnboardingStepViews: View {
         }
     }
     private func welcome(palette: SanctuaryPalette) -> some View {
-        VStack(spacing: 22) {
-            OnboardingHeroArtwork(assetName: "onb_welcome", fallbackSymbol: "figure.yoga", palette: palette).padding(.bottom, 6)
+        VStack(spacing: 24) {
+            OnboardingHeroArtwork(assetName: "onb_welcome", fallbackSymbol: "figure.yoga", palette: palette, size: 156).padding(.bottom, 4)
             Text("Welcome to Yoga Coach & relax").font(SanctuaryFont.serifDisplay(30)).foregroundStyle(palette.textPrimary)
                 .multilineTextAlignment(.center).minimumScaleFactor(0.85)
             Text("Let's tailor a practice that fits you.")
@@ -133,9 +133,8 @@ private struct OnboardingHeroArtwork: View {
     var size: CGFloat = 136
 
     var body: some View {
-        if let uiImage = UIImage(named: assetName) {
-            Image(uiImage: uiImage).resizable().scaledToFit().frame(width: size, height: size)
-                .shadow(color: palette.primaryAccent.opacity(0.28), radius: 14, y: 6)
+        if UIImage(named: assetName) != nil {
+            SanctuaryArtworkPortal(assetName: assetName, size: size, shape: .rounded(size * 0.24), shadowRadius: 14)
         } else {
             ZStack {
                 Circle()

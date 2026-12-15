@@ -184,11 +184,8 @@ private struct QuestRow: View {
 
     @ViewBuilder
     private func questEmblem(assetName: String) -> some View {
-        if let uiImage = UIImage(named: assetName) {
-            Image(uiImage: uiImage)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 54, height: 54)
+        if UIImage(named: assetName) != nil {
+            SanctuaryArtworkPortal(assetName: assetName, size: 54, shape: .rounded(16), borderWidth: 1.0, shadowRadius: 6)
         } else {
             ZStack {
                 Circle()
@@ -247,11 +244,8 @@ private struct QuestDetailSheet: View {
                 .padding(.top)
 
                 VStack(spacing: 14) {
-                    if let uiImage = UIImage(named: questAsset) {
-                        Image(uiImage: uiImage)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 104, height: 104)
+                    if UIImage(named: questAsset) != nil {
+                        SanctuaryArtworkPortal(assetName: questAsset, size: 104, shape: .rounded(26), borderWidth: 1.2, shadowRadius: 10)
                     } else {
                         ZStack {
                             Circle()

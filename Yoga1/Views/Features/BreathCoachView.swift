@@ -339,8 +339,8 @@ private struct BreathPatternCard: View {
         ].joined(separator: "-")
         Button(action: action) {
             VStack(spacing: 8) {
-                if let uiImage = UIImage(named: breathAsset) {
-                    Image(uiImage: uiImage).resizable().scaledToFit().frame(width: 44, height: 44)
+                if UIImage(named: breathAsset) != nil {
+                    SanctuaryArtworkPortal(assetName: breathAsset, size: 44, shape: .rounded(12))
                 } else {
                     ZStack {
                         Circle()
@@ -397,8 +397,13 @@ private struct BreathSphereView: View {
                 )
                 .frame(width: 196 * scale, height: 196 * scale)
                 .overlay {
-                    if let uiImage = UIImage(named: selectedAsset) {
-                        Image(uiImage: uiImage).resizable().scaledToFit().frame(width: 112 * scale, height: 112 * scale).opacity(0.26)
+                    if UIImage(named: selectedAsset) != nil {
+                        Image(selectedAsset)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 112 * scale, height: 112 * scale)
+                            .clipShape(Circle())
+                            .opacity(0.26)
                     }
                 }
                 .overlay {

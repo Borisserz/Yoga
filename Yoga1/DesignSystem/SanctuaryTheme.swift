@@ -45,7 +45,7 @@ struct SanctuaryPalette: Sendable, Equatable {
         textPrimary: Color(hex: 0x1E2421),
         textSecondary: Color(hex: 0x5E665F),
         border: Color(hex: 0x1E2421).opacity(0.09),
-        glassTint: Color(hex: 0x4F7A65).opacity(0.10),
+        glassTint: Color(hex: 0xFFFDF9).opacity(0.46),
         glowA: Color(hex: 0x4F7A65).opacity(0.22),
         glowB: Color(hex: 0xC96F4B).opacity(0.18),
         glowC: Color(hex: 0xD8C3A5).opacity(0.32)

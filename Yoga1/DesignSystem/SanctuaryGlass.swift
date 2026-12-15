@@ -69,39 +69,51 @@ struct SanctuaryBackdropView: View {
 
         TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !moving)) { timeline in
             let elapsed = moving ? Float(timeline.date.timeIntervalSince(startDate)) : 0
-            ZStack {
-                palette.background.ignoresSafeArea()
-
-                Circle()
-                    .fill(palette.glowA)
-                    .frame(width: 340, height: 340)
-                    .blur(radius: 105)
-                    .offset(x: moving ? 90 : -90, y: moving ? -180 : -60)
-
-                Circle()
-                    .fill(palette.glowB)
-                    .frame(width: 300, height: 300)
-                    .blur(radius: 100)
-                    .offset(x: moving ? -100 : 100, y: moving ? 190 : 40)
-
-                Circle()
-                    .fill(palette.glowC)
-                    .frame(width: 260, height: 260)
-                    .blur(radius: 90)
-                    .offset(x: moving ? 40 : -40, y: moving ? 30 : 180)
-            }
-            .drawingGroup()
+            MeshGradient(
+                width: 3,
+                height: 3,
+                points: Self.meshPoints(elapsed: elapsed),
+                colors: Self.meshColors(isDark: palette.isDark),
+                smoothsColors: true
+            )
+            .ignoresSafeArea()
             .visualEffect { content, proxy in
                 content.colorEffect(
                     ShaderLibrary.sanctuaryAurora(
                         .float2(proxy.size),
                         .float(elapsed),
                         .color(palette.primaryAccent),
-                        .color(palette.secondaryAccent)
+                        .color(palette.secondaryAccent),
+                        .float(palette.isDark ? 0.14 : 0.05)
                     )
                 )
             }
         }
         .ignoresSafeArea()
+    }
+
+    private static func meshPoints(elapsed: Float) -> [SIMD2<Float>] {
+        let dx = Float(sin(Double(elapsed) * 0.35)) * 0.09
+        let dy = Float(cos(Double(elapsed) * 0.28)) * 0.08
+        return [
+            SIMD2(0.0, 0.0), SIMD2(0.5 + dx * 0.6, 0.0), SIMD2(1.0, 0.0),
+            SIMD2(0.0, 0.5 + dy * 0.6), SIMD2(0.5 + dx, 0.5 + dy), SIMD2(1.0, 0.5 - dy * 0.6),
+            SIMD2(0.0, 1.0), SIMD2(0.5 - dx * 0.6, 1.0), SIMD2(1.0, 1.0)
+        ]
+    }
+
+    private static func meshColors(isDark: Bool) -> [Color] {
+        if isDark {
+            return [
+                Color(hex: 0x0B0E0D), Color(hex: 0x0F1C19), Color(hex: 0x102320),
+                Color(hex: 0x111A18), Color(hex: 0x1A2D28), Color(hex: 0x162425),
+                Color(hex: 0x0E1211), Color(hex: 0x1D1A18), Color(hex: 0x241D1B)
+            ]
+        }
+        return [
+            Color(hex: 0xF8F4EC), Color(hex: 0xEFE3D2), Color(hex: 0xF6EFE5),
+            Color(hex: 0xF2EAE0), Color(hex: 0xE5ECE6), Color(hex: 0xF5EDE2),
+            Color(hex: 0xF7F1E8), Color(hex: 0xECE5DA), Color(hex: 0xE5ECE6)
+        ]
     }
 }
