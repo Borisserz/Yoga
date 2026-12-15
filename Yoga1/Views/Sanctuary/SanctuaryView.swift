@@ -50,8 +50,10 @@ struct SanctuaryView: View {
             toastTask = nil
         }
     }
+}
 
-    private func showLockedToast(for stage: SanctuaryStage) {
+private extension SanctuaryView {
+    func showLockedToast(for stage: SanctuaryStage) {
         let needed = max(1, stage.minimumXP - app.totalXP)
         let message = L("%lld XP needed", needed)
         toastTask?.cancel()
@@ -69,7 +71,7 @@ struct SanctuaryView: View {
         }
     }
 
-    private func dioramaHero(palette: SanctuaryPalette) -> some View {
+    func dioramaHero(palette: SanctuaryPalette) -> some View {
         let stage = displayedStage
         let tint = (stage.fallbackColors.first ?? palette.primaryAccent).opacity(0.14)
         return VStack(spacing: 12) {
@@ -89,7 +91,7 @@ struct SanctuaryView: View {
         .card3DTilt(maxTilt: 10, cornerRadius: 28, specularGlare: true)
     }
 
-    private func dioramaHeader(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
+    func dioramaHeader(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
         HStack(spacing: 8) {
             Text(L("Stage %lld of %lld", stage.rawValue, SanctuaryStage.allCases.count))
                 .font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.primaryAccent)
@@ -127,7 +129,7 @@ struct SanctuaryView: View {
         }
     }
 
-    private func dioramaArtworkCanvas(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
+    func dioramaArtworkCanvas(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
             let elapsed = reduceMotion ? 0.0 : timeline.date.timeIntervalSince(floatStart)
             let rippleAmplitude: Float = reduceMotion ? 0.0 : 2.2
@@ -161,7 +163,7 @@ struct SanctuaryView: View {
     }
 
     @ViewBuilder
-    private func dioramaImage(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
+    func dioramaImage(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
         if UIImage(named: stage.assetName) != nil {
             SanctuaryArtworkPortal(
                 assetName: stage.assetName,
@@ -184,14 +186,18 @@ struct SanctuaryView: View {
         }
     }
 
-    private func evolutionCard(palette: SanctuaryPalette) -> some View {
+    func evolutionCard(palette: SanctuaryPalette) -> some View {
         let ratio = currentStage.progress(forXP: app.totalXP)
         let barGrad = LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .leading, endPoint: .trailing)
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(String(localized: "Sanctuary Evolution")).font(SanctuaryFont.roundedTitle(16)).foregroundStyle(palette.textPrimary)
                 Spacer()
-                Text(L("%lld XP", app.totalXP)).font(SanctuaryFont.roundedMetric(17)).foregroundStyle(palette.primaryAccent)
+                Text(L("%lld XP", app.totalXP))
+                    .font(SanctuaryFont.roundedMetric(17))
+                    .foregroundStyle(palette.primaryAccent)
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .animation(reduceMotion ? nil : .snappy, value: app.totalXP)
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
@@ -209,7 +215,7 @@ struct SanctuaryView: View {
         .padding(18).sanctuaryGlass(cornerRadius: 24, paletteOverride: paletteOverride)
     }
 
-    private func stageStrip(palette: SanctuaryPalette) -> some View {
+    func stageStrip(palette: SanctuaryPalette) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(String(localized: "Stages")).font(SanctuaryFont.roundedTitle(16)).foregroundStyle(palette.textPrimary).padding(.horizontal, 4)
             ScrollView(.horizontal, showsIndicators: false) {
@@ -220,7 +226,7 @@ struct SanctuaryView: View {
         }
     }
 
-    private func stageCard(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
+    func stageCard(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
         let isUnlocked = app.totalXP >= stage.minimumXP
         let isSelected = displayedStage == stage
         let circleColors = isUnlocked ? stage.fallbackColors.map { $0.opacity(0.24) } : [palette.surface, palette.secondaryBackground]
@@ -254,7 +260,7 @@ struct SanctuaryView: View {
         .buttonStyle(.plain)
     }
 
-    private func trophyVaultEntryCard(palette: SanctuaryPalette) -> some View {
+    func trophyVaultEntryCard(palette: SanctuaryPalette) -> some View {
         let iconColors = [palette.secondaryAccent.opacity(0.32), palette.primaryAccent.opacity(0.24)]
         return NavigationLink {
             TrophyVaultView()
@@ -262,14 +268,20 @@ struct SanctuaryView: View {
             HStack(spacing: 14) {
                 ZStack {
                     Circle().fill(LinearGradient(colors: iconColors, startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 54, height: 54)
-                    Image(systemName: "trophy.fill").font(.system(size: 22, weight: .bold)).foregroundStyle(palette.secondaryAccent)
+                    Image(systemName: "trophy.fill")
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundStyle(palette.secondaryAccent)
+                        .sanctuarySymbolBounce(value: app.earnedAchievements.count)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(String(localized: "Trophy Vault")).font(SanctuaryFont.roundedTitle(17)).foregroundStyle(palette.textPrimary)
                     Text(String(localized: "Spin 3D medals and inspect your milestones"))
                         .font(SanctuaryFont.roundedBody(13)).foregroundStyle(palette.textSecondary).lineLimit(2)
                     Text(L("%lld of %lld unlocked", app.earnedAchievements.count, AchievementDefinition.allAchievements.count))
-                        .font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.primaryAccent)
+                        .font(SanctuaryFont.roundedCaption(12))
+                        .foregroundStyle(palette.primaryAccent)
+                        .contentTransition(reduceMotion ? .identity : .numericText())
+                        .animation(reduceMotion ? nil : .snappy, value: app.earnedAchievements.count)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(palette.textSecondary)

@@ -135,8 +135,10 @@ struct MeditationPlayerView: View {
             Text("Are you sure you want to discard this session?")
         }
     }
+}
 
-    private func playerContent(palette: SanctuaryPalette) -> some View {
+private extension MeditationPlayerView {
+    func playerContent(palette: SanctuaryPalette) -> some View {
         VStack(spacing: 24) {
             topBar(palette: palette)
             Spacer()
@@ -174,7 +176,7 @@ struct MeditationPlayerView: View {
         .padding()
     }
 
-    private func topBar(palette: SanctuaryPalette) -> some View {
+    func topBar(palette: SanctuaryPalette) -> some View {
         HStack {
             Button {
                 if !finished && elapsed > 1 { showLeaveConfirm = true } else { dismiss() }
@@ -210,6 +212,7 @@ struct MeditationPlayerView: View {
                 } label: {
                     Image(systemName: isAudibleSound ? "speaker.wave.3.fill" : "speaker.slash.fill")
                         .font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.textPrimary)
+                        .symbolEffect(.variableColor.iterative, isActive: isAudibleSound && !reduceMotion)
                         .frame(width: 40, height: 40).sanctuaryGlass(cornerRadius: 20)
                 }
                 .accessibilityLabel(isAudibleSound ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
@@ -217,7 +220,7 @@ struct MeditationPlayerView: View {
         }
     }
 
-    private func startTimer() {
+    func startTimer() {
         timerTask?.cancel()
         timerTask = Task { @MainActor in
             while !Task.isCancelled {
@@ -250,7 +253,7 @@ struct MeditationPlayerView: View {
         }
     }
 
-    private func finish() {
+    func finish() {
         timerTask?.cancel()
         timerTask = nil
         LiveActivityManager.shared.end(token: liveActivityToken)
@@ -267,13 +270,11 @@ struct MeditationPlayerView: View {
         withAnimation(reduceMotion ? nil : .spring) { finished = true }
     }
 
-    private func timeString(_ seconds: Double) -> String {
+    func timeString(_ seconds: Double) -> String {
         let totalSeconds = Int(seconds.rounded())
         return String(format: "%d:%02d", totalSeconds / 60, totalSeconds % 60)
     }
-}
 
-private extension MeditationPlayerView {
     var currentStepIndex: Int {
         meditation.guided && !meditation.segments.isEmpty ? segmentIndex(at: elapsed) + 1 : 1
     }
@@ -337,7 +338,12 @@ private struct MeditationBreathingOrbView: View {
                         style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(-90)).frame(width: 256, height: 256)
 
-            Text(timeLabel).font(SanctuaryFont.roundedMetric(38)).foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 4)
+            Text(timeLabel)
+                .font(SanctuaryFont.roundedMetric(38))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.35), radius: 4)
+                .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
+                .animation(reduceMotion ? nil : .linear(duration: 0.1), value: timeLabel)
         }
     }
 }

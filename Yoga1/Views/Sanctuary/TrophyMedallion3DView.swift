@@ -200,6 +200,7 @@ struct TrophyMedallion3DView: View {
                             endPoint: .bottomTrailing
                         )
                 )
+                .sanctuarySymbolBounce(value: isUnlocked)
         }
     }
 

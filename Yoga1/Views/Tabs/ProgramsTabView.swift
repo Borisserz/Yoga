@@ -36,6 +36,7 @@ struct ProgramsTabView: View {
                             CustomBuilderHeroBanner(savedCount: savedFlows.count, palette: palette)
                         }
                         .buttonStyle(.tactile)
+                        .sanctuaryScrollCard()
 
                         if !savedFlows.isEmpty {
                             SavedFlowsQuickStrip(flows: savedFlows, palette: palette) { flow in
@@ -44,6 +45,7 @@ struct ProgramsTabView: View {
                                     plan: GeneratedFlowPlan.fromSwiftDataModel(flow).toDailyPlan()
                                 )
                             }
+                            .sanctuaryScrollCard()
                         }
 
                         VStack(spacing: 18) {
@@ -52,6 +54,7 @@ struct ProgramsTabView: View {
                                     ProgramCourseCard(course: course, palette: palette)
                                 }
                                 .buttonStyle(.tactile)
+                                .sanctuaryScrollCard()
                             }
                         }
                     }

@@ -47,6 +47,39 @@ extension View {
     ) -> some View {
         modifier(SanctuaryGlassModifier(cornerRadius: cornerRadius, tint: tint, paletteOverride: paletteOverride))
     }
+
+    func sanctuaryScrollCard() -> some View {
+        modifier(SanctuaryScrollCardModifier())
+    }
+
+    func sanctuarySymbolBounce<V: Equatable>(value: V) -> some View {
+        modifier(SanctuarySymbolBounceModifier(value: value))
+    }
+}
+
+private struct SanctuaryScrollCardModifier: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.scrollTransition(.interactive, axis: .vertical) { view, phase in
+            view
+                .scaleEffect(reduceMotion ? 1.0 : (phase.isIdentity ? 1.0 : 0.97))
+                .opacity(phase.isIdentity ? 1.0 : 0.88)
+        }
+    }
+}
+
+private struct SanctuarySymbolBounceModifier<V: Equatable>: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let value: V
+
+    func body(content: Content) -> some View {
+        if reduceMotion {
+            content
+        } else {
+            content.symbolEffect(.bounce, value: value)
+        }
+    }
 }
 
 struct SanctuaryBackdropView: View {

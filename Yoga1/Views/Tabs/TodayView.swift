@@ -41,16 +41,21 @@ struct TodayView: View {
                     VStack(spacing: 20) {
                         greeting(palette: palette)
                         TodayPlanCardView(plan: plan, onStart: { showSession = true }, expandedWhy: $showWhy)
+                            .sanctuaryScrollCard()
                         BuildPracticeBentoCard(palette: palette) {
                             HapticsManager.shared.playLightImpact()
                             showingPracticeBuilder = true
                         }
+                        .sanctuaryScrollCard()
                         SanctuaryPreviewCard(totalXP: app.totalXP)
+                            .sanctuaryScrollCard()
                         BentoQuickActionsRow(
                             earnedAchievementsCount: app.earnedAchievements.count,
                             totalAchievementsCount: AchievementDefinition.allAchievements.count
                         )
+                        .sanctuaryScrollCard()
                         IntensitySelector3D(selection: $intensityOverride)
+                            .sanctuaryScrollCard()
                         ProgressHub3D(
                             weeklyDone: app.sessionsThisWeek,
                             weeklyTarget: app.weeklyTargetDays,
@@ -60,6 +65,7 @@ struct TodayView: View {
                             xpInto: app.xpIntoLevel,
                             xpNext: app.xpForNextLevel
                         )
+                        .sanctuaryScrollCard()
                         BentoStatsCard(
                             minutes: app.completedMinutes,
                             streak: app.streakDays,
@@ -68,6 +74,7 @@ struct TodayView: View {
                             onTapStreak: { showingStreakDetail = true },
                             onTapMood: { showingMoodCheckIn = true }
                         )
+                        .sanctuaryScrollCard()
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)

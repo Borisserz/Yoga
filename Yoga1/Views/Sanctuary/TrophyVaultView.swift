@@ -8,6 +8,7 @@ struct TrophyVaultView: View {
     @Environment(AppState.self) private var app
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var selectedCategory: AchievementCategory?
     @State private var inspectedAchievement: AchievementDefinition?
@@ -25,6 +26,7 @@ struct TrophyVaultView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
                     headerBanner(palette: palette)
+                        .sanctuaryScrollCard()
                     categoryFilterRow(palette: palette)
                     LazyVGrid(columns: columns, spacing: 14) {
                         ForEach(filteredAchievements) { achievement in
@@ -37,6 +39,7 @@ struct TrophyVaultView: View {
                                 TrophyGridCell(achievement: achievement, isUnlocked: isUnlocked, progress: progress, palette: palette)
                             }
                             .buttonStyle(.plain)
+                            .sanctuaryScrollCard()
                         }
                     }
                 }
@@ -65,6 +68,8 @@ struct TrophyVaultView: View {
             Spacer()
             Text("\(app.earnedAchievements.count)/\(AchievementDefinition.allAchievements.count)")
                 .font(SanctuaryFont.roundedMetric(20)).foregroundStyle(palette.primaryAccent)
+                .contentTransition(reduceMotion ? .identity : .numericText())
+                .animation(reduceMotion ? nil : .snappy, value: app.earnedAchievements.count)
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .background(palette.primaryAccent.opacity(0.14), in: Capsule())
         }
@@ -116,9 +121,17 @@ private struct TrophyGridCell: View {
                     .foregroundStyle(isUnlocked ? palette.textPrimary : palette.textSecondary)
                     .multilineTextAlignment(.center).lineLimit(2).frame(minHeight: 36)
                 if isUnlocked {
-                    Text(String(localized: "Unlocked")).font(SanctuaryFont.roundedCaption(11))
-                        .foregroundStyle(palette.primaryAccent).padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+                    HStack(spacing: 4) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 11, weight: .bold))
+                            .sanctuarySymbolBounce(value: isUnlocked)
+                        Text(String(localized: "Unlocked"))
+                    }
+                    .font(SanctuaryFont.roundedCaption(11))
+                    .foregroundStyle(palette.primaryAccent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(palette.primaryAccent.opacity(0.14), in: Capsule())
                 } else {
                     progressCapsule
                 }

@@ -30,6 +30,7 @@ struct MeditationLibraryView: View {
                         FeaturedMeditationCard(meditation: MeditationLibrary.featured, palette: palette)
                     }
                     .buttonStyle(.tactile)
+                    .sanctuaryScrollCard()
 
                     MeditationCategoryRow(selection: $category, palette: palette)
 
@@ -41,6 +42,7 @@ struct MeditationLibraryView: View {
                                 MeditationRowCard(meditation: meditation, palette: palette)
                             }
                             .buttonStyle(.tactile)
+                            .sanctuaryScrollCard()
                         }
                     }
                 }

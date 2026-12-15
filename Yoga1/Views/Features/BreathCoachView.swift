@@ -136,7 +136,9 @@ struct BreathCoachView: View {
                 ZStack {
                     Circle().fill(palette.elevatedSurface).frame(width: 52, height: 52)
                     Image(systemName: isAudibleSound ? "speaker.wave.3.fill" : "speaker.slash.fill")
-                        .font(.system(size: 16, weight: .bold)).foregroundStyle(palette.textPrimary)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(palette.textPrimary)
+                        .symbolEffect(.variableColor.iterative, isActive: isAudibleSound && !reduceMotion)
                 }
                 .sanctuaryGlass(cornerRadius: 26)
             }
@@ -172,7 +174,7 @@ private extension BreathCoachView {
                     duration: pattern.inhale,
                     sfx: .breathInhale,
                     voiceCue: .breathInhale,
-                    targetScale: shouldReduceMotion ? 0.85 : 1.0,
+                    targetScale: shouldReduceMotion ? 0.85 : 1.08,
                     onStartHaptics: { HapticsManager.shared.playBreathInhale(duration: pattern.inhale) }
                 ),
                 0
@@ -321,128 +323,5 @@ private extension BreathCoachView {
             phase = L("phase.ready")
             scale = 0.65
         }
-    }
-}
-
-private struct BreathPatternCard: View {
-    let pattern: BreathPattern
-    let isActive: Bool
-    let palette: SanctuaryPalette
-    let action: () -> Void
-
-    var body: some View {
-        let breathAsset = pattern.titleKey.replacingOccurrences(of: ".", with: "_")
-        let cadence = [
-            BreathPattern.formattedSeconds(pattern.inhale),
-            BreathPattern.formattedSeconds(pattern.hold),
-            BreathPattern.formattedSeconds(pattern.exhale)
-        ].joined(separator: "-")
-        Button(action: action) {
-            VStack(spacing: 8) {
-                if UIImage(named: breathAsset) != nil {
-                    SanctuaryArtworkPortal(assetName: breathAsset, size: 44, shape: .rounded(12))
-                } else {
-                    ZStack {
-                        Circle()
-                            .fill(
-                                RadialGradient(
-                                    colors: [pattern.color.opacity(isActive ? 0.36 : 0.18), palette.elevatedSurface],
-                                    center: .center,
-                                    startRadius: 2,
-                                    endRadius: 24
-                                )
-                            )
-                            .frame(width: 42, height: 42).overlay(Circle().strokeBorder(pattern.color.opacity(0.4), lineWidth: 1))
-                        Image(systemName: "wind").font(.system(size: 16, weight: .bold)).foregroundStyle(pattern.color)
-                    }
-                }
-                Text(pattern.title).font(SanctuaryFont.roundedTitle(13)).foregroundStyle(palette.textPrimary).lineLimit(1).minimumScaleFactor(0.65)
-                Text(cadence)
-                    .font(SanctuaryFont.roundedCaption(10).monospacedDigit()).foregroundStyle(isActive ? pattern.color : palette.textSecondary)
-            }
-            .frame(maxWidth: .infinity).padding(.vertical, 14).padding(.horizontal, 6)
-            .sanctuaryGlass(cornerRadius: 20, tint: isActive ? pattern.color.opacity(palette.isDark ? 0.24 : 0.16) : nil)
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(isActive ? pattern.color : Color.clear, lineWidth: 1.6))
-            .shadow(color: isActive ? pattern.color.opacity(0.24) : .clear, radius: 10, y: 4)
-        }
-        .buttonStyle(.tactile)
-    }
-}
-
-private struct BreathSphereView: View {
-    let selected: BreathPattern
-    let phase: String
-    let phaseRemaining: Double?
-    let scale: CGFloat
-    let palette: SanctuaryPalette
-
-    var body: some View {
-        let selectedAsset = selected.titleKey.replacingOccurrences(of: ".", with: "_")
-        ZStack {
-            Circle().fill(selected.color.opacity(palette.isDark ? 0.14 : 0.12)).frame(width: 248 * scale, height: 248 * scale).blur(radius: 10)
-            Circle()
-                .stroke(
-                    LinearGradient(colors: [selected.color, selected.color.opacity(0.25)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 2
-                )
-                .frame(width: 210 * scale, height: 210 * scale)
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [selected.color.opacity(palette.isDark ? 0.34 : 0.24), palette.elevatedSurface.opacity(0.65)],
-                        center: .center,
-                        startRadius: 4,
-                        endRadius: 100
-                    )
-                )
-                .frame(width: 196 * scale, height: 196 * scale)
-                .overlay {
-                    if UIImage(named: selectedAsset) != nil {
-                        Image(decorative: selectedAsset)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 112 * scale, height: 112 * scale)
-                            .clipShape(Circle())
-                            .opacity(0.26)
-                    }
-                }
-                .overlay {
-                    VStack(spacing: 4) {
-                        Text(phase).font(SanctuaryFont.serifTitle(22)).foregroundStyle(palette.textPrimary)
-                        if let remaining = phaseRemaining {
-                            Text(String(format: "%.1fs", max(0.1, remaining)))
-                                .font(SanctuaryFont.roundedCaption(13).monospacedDigit())
-                                .foregroundStyle(selected.color)
-                        }
-                    }
-                }
-                .shadow(color: selected.color.opacity(0.28), radius: 18)
-        }
-        .frame(height: 276)
-    }
-}
-
-private struct BreathSummaryCard: View {
-    let selected: BreathPattern
-    let palette: SanctuaryPalette
-
-    var body: some View {
-        let summary = "\(BreathPattern.formattedSeconds(selected.inhale))s / " +
-            "\(BreathPattern.formattedSeconds(selected.hold))s / " +
-            "\(BreathPattern.formattedSeconds(selected.exhale))s"
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("INHALE / HOLD / EXHALE").font(SanctuaryFont.roundedCaption(10)).foregroundStyle(palette.textSecondary)
-                Text(summary)
-                    .font(SanctuaryFont.roundedTitle(15).monospacedDigit())
-                    .foregroundStyle(palette.textPrimary)
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 4) {
-                Text("TOTAL CYCLES").font(SanctuaryFont.roundedCaption(10)).foregroundStyle(palette.textSecondary)
-                Text("\(selected.rounds) Rounds").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(selected.color)
-            }
-        }
-        .padding(18).sanctuaryGlass(cornerRadius: 22)
     }
 }

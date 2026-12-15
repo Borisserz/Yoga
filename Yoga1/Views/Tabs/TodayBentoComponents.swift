@@ -85,7 +85,11 @@ struct SanctuaryPreviewCard: View {
                 }
             }.frame(height: 7)
             HStack {
-                Text(L("%lld XP", totalXP)).font(SanctuaryFont.roundedCaption(11).monospacedDigit()).foregroundStyle(palette.primaryAccent)
+                Text(L("%lld XP", totalXP))
+                    .font(SanctuaryFont.roundedCaption(11).monospacedDigit())
+                    .foregroundStyle(palette.primaryAccent)
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .animation(reduceMotion ? nil : .snappy, value: totalXP)
                 Spacer()
                 if let next = stage.nextStage {
                     Text(L("%lld XP to %@", max(0, next.minimumXP - totalXP), next.title))
@@ -264,14 +268,11 @@ struct IntensitySelector3D: View {
 struct ProgressHub3D: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    let weeklyDone: Int
-    let weeklyTarget: Int
+    let weeklyDone: Int, weeklyTarget: Int
     let weeklyProgress: Double
-    let level: Int
-    let xpProgress: Double
-    let xpInto: Int
-    let xpNext: Int
+    let level: Int, xpProgress: Double, xpInto: Int, xpNext: Int
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
@@ -317,13 +318,19 @@ struct ProgressHub3D: View {
                 Text("Weekly Goal").font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textSecondary)
                 HStack(alignment: .lastTextBaseline, spacing: 4) {
                     Text("\(weeklyDone)").font(SanctuaryFont.roundedMetric(20)).foregroundStyle(palette.primaryAccent)
+                        .contentTransition(reduceMotion ? .identity : .numericText())
+                        .animation(reduceMotion ? nil : .snappy, value: weeklyDone)
                     Text(L("/ %lld days", weeklyTarget)).font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textSecondary)
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(L("Yoga Level %lld", level)).font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textSecondary)
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .animation(reduceMotion ? nil : .snappy, value: level)
                 HStack(alignment: .lastTextBaseline, spacing: 4) {
                     Text("\(xpInto)").font(SanctuaryFont.roundedMetric(16)).foregroundStyle(palette.secondaryAccent)
+                        .contentTransition(reduceMotion ? .identity : .numericText())
+                        .animation(reduceMotion ? nil : .snappy, value: xpInto)
                     Text("/ \(L("%lld XP", xpNext))").font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textSecondary)
                 }
             }
@@ -338,25 +345,25 @@ struct BentoStatsCard: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
 
-    let minutes: Int
-    let streak: Int
+    let minutes: Int, streak: Int
     let mood: String
-    let onTapMinutes: () -> Void
-    let onTapStreak: () -> Void
-    let onTapMood: () -> Void
+    let onTapMinutes: () -> Void, onTapStreak: () -> Void, onTapMood: () -> Void
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
 
         HStack(spacing: 12) {
             Button(action: onTapMinutes) {
-                BentoStatPill(title: "Minutes", value: "\(minutes)", icon: "clock.fill", color: palette.primaryAccent, palette: palette)
+                BentoStatPill(title: "Minutes", value: "\(minutes)", icon: "clock.fill", color: palette.primaryAccent, palette: palette, isNumeric: true)
             }
             Button(action: onTapStreak) {
-                BentoStatPill(title: "Streak", value: "\(streak)", icon: "flame.fill", color: palette.secondaryAccent, palette: palette)
+                BentoStatPill(
+                    title: "Streak", value: "\(streak)", icon: "flame.fill",
+                    color: palette.secondaryAccent, palette: palette, isNumeric: true, bounceTrigger: streak
+                )
             }
             Button(action: onTapMood) {
-                BentoStatPill(title: "Mood", value: mood, icon: "heart.fill", color: .pink, palette: palette)
+                BentoStatPill(title: "Mood", value: mood, icon: "heart.fill", color: .pink, palette: palette, isNumeric: false)
             }
         }
         .buttonStyle(.tactile).frame(maxWidth: .infinity)
@@ -364,22 +371,27 @@ struct BentoStatsCard: View {
 }
 
 private struct BentoStatPill: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let title: LocalizedStringKey
     let value: String
     let icon: String
     let color: Color
     let palette: SanctuaryPalette
+    let isNumeric: Bool
+    var bounceTrigger: Int?
 
     var body: some View {
         VStack(spacing: 8) {
             ZStack {
                 Circle().fill(color.opacity(0.16)).frame(width: 36, height: 36)
-                Image(systemName: icon).font(.system(size: 16, weight: .bold)).foregroundStyle(color)
+                Image(systemName: icon).font(.system(size: 16, weight: .bold)).foregroundStyle(color).sanctuarySymbolBounce(value: bounceTrigger)
             }
             Text(value).font(SanctuaryFont.roundedMetric(18)).foregroundStyle(palette.textPrimary).lineLimit(1).minimumScaleFactor(0.75)
+                .contentTransition(reduceMotion ? .identity : (isNumeric ? .numericText() : .opacity))
+                .animation(reduceMotion ? nil : .snappy, value: value)
             Text(title).font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.textSecondary)
         }
-        .frame(maxWidth: .infinity).padding(.vertical, 14).padding(.horizontal, 6)
-        .sanctuaryGlass(cornerRadius: 20)
+        .frame(maxWidth: .infinity).padding(.vertical, 14).padding(.horizontal, 6).sanctuaryGlass(cornerRadius: 20)
     }
 }
