@@ -116,7 +116,6 @@ final class NotificationManager {
         }
     }
 
-    @MainActor
     func refreshPermissionStatus() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         authorizationStatus = settings.authorizationStatus
@@ -202,7 +201,7 @@ final class NotificationManager {
         Self.habitualHour(from: sessions, preferredTimeKey: preferredTimeKey)
     }
 
-    func scheduleDailyReminder(hour: Int = 8, minute: Int = 0, persistTime: Bool = true) {
+    private func scheduleDailyReminder(hour: Int = 8, minute: Int = 0, persistTime: Bool = true) {
         if persistTime {
             reminderHour = hour
             reminderMinute = minute

@@ -1,3 +1,4 @@
+import UserNotifications
 import XCTest
 @testable import Yoga1
 
@@ -51,6 +52,16 @@ final class NotificationManagerTests: XCTestCase {
         XCTAssertEqual(reloaded.reminderHour, 8)
         XCTAssertEqual(reloaded.reminderMinute, 0)
         XCTAssertFalse(reloaded.hasSavedReminderTime)
+    }
+
+    // MARK: - Authorization Status
+
+    func testIsAuthorizedStatus() {
+        XCTAssertTrue(NotificationManager.isAuthorizedStatus(.authorized))
+        XCTAssertTrue(NotificationManager.isAuthorizedStatus(.provisional))
+        XCTAssertTrue(NotificationManager.isAuthorizedStatus(.ephemeral))
+        XCTAssertFalse(NotificationManager.isAuthorizedStatus(.denied))
+        XCTAssertFalse(NotificationManager.isAuthorizedStatus(.notDetermined))
     }
 
     // MARK: - Preferred Default & Habitual Hour
@@ -111,6 +122,36 @@ final class NotificationManagerTests: XCTestCase {
         )
     }
 
+    @MainActor
+    func testHabitualHourWindowUsesLast60SessionsOnly() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+
+        func makeDate(day: Int, hour: Int) throws -> Date {
+            let comps = DateComponents(year: 2026, month: 1, day: 1, hour: hour, minute: 0)
+            let base = try XCTUnwrap(calendar.date(from: comps))
+            return try XCTUnwrap(calendar.date(byAdding: .day, value: day, to: base))
+        }
+
+        // 40 older sessions at 06:00, followed by 60 newer sessions (25 at 06:00, 35 at 21:00).
+        // Across all 100, hour 6 would win (65 vs 35); across suffix(60), hour 21 must win (35 vs 25).
+        var sessions: [SessionRecord] = []
+        for i in 0..<40 {
+            try sessions.append(SessionRecord(date: makeDate(day: i, hour: 6), durationMinutes: 10))
+        }
+        for i in 40..<65 {
+            try sessions.append(SessionRecord(date: makeDate(day: i, hour: 6), durationMinutes: 10))
+        }
+        for i in 65..<100 {
+            try sessions.append(SessionRecord(date: makeDate(day: i, hour: 21), durationMinutes: 10))
+        }
+
+        XCTAssertEqual(
+            NotificationManager.habitualHour(from: sessions, calendar: calendar),
+            21
+        )
+    }
+
     // MARK: - Streak Fire Date
 
     func testStreakFireDateHonorsLeadWindowAndCutoff() throws {
@@ -139,6 +180,27 @@ final class NotificationManagerTests: XCTestCase {
         XCTAssertNil(NotificationManager.streakFireDate(now: at2355, calendar: calendar))
     }
 
+    func testStreakFireDateExactCutoffBoundary() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+
+        let exactCutoff = try XCTUnwrap(
+            calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 20, minute: 15, second: 0))
+        )
+        let oneSecondPast = try XCTUnwrap(
+            calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 20, minute: 15, second: 1))
+        )
+        let expected2030 = try XCTUnwrap(
+            calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 20, minute: 30, second: 0))
+        )
+
+        XCTAssertEqual(
+            NotificationManager.streakFireDate(now: exactCutoff, calendar: calendar),
+            expected2030
+        )
+        XCTAssertNil(NotificationManager.streakFireDate(now: oneSecondPast, calendar: calendar))
+    }
+
     // MARK: - Deep Link Parsing
 
     func testDeepLinkParsingFromNotificationUserInfo() {
@@ -151,5 +213,23 @@ final class NotificationManagerTests: XCTestCase {
         XCTAssertNil(NotificationManager.deepLink(from: [NotificationManager.deepLinkUserInfoKey: 42]))
         XCTAssertNil(NotificationManager.deepLink(from: [NotificationManager.deepLinkUserInfoKey: "https://example.com"]))
         XCTAssertNil(NotificationManager.deepLink(from: [NotificationManager.deepLinkUserInfoKey: "yoga1://unknown"]))
+    }
+
+    @MainActor
+    func testAppDelegateDeepLinkBufferingAndConsumption() {
+        let delegate = AppDelegate()
+        XCTAssertNil(delegate.consumePendingNotificationDeepLink())
+
+        delegate.deliverDeepLink(.startToday)
+        XCTAssertEqual(delegate.pendingNotificationDeepLink, .startToday)
+        XCTAssertEqual(delegate.consumePendingNotificationDeepLink(), .startToday)
+        XCTAssertNil(delegate.pendingNotificationDeepLink)
+        XCTAssertNil(delegate.consumePendingNotificationDeepLink())
+
+        var delivered: [YogaDeepLink] = []
+        delegate.onDeepLink = { delivered.append($0) }
+        delegate.deliverDeepLink(.breathing)
+        XCTAssertEqual(delivered, [.breathing])
+        XCTAssertNil(delegate.pendingNotificationDeepLink)
     }
 }

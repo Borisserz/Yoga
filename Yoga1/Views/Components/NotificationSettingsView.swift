@@ -13,13 +13,21 @@ struct NotificationSettingsView: View {
     @AppStorage(NotificationManager.PrefKey.dailyEnabled) private var dailyRemindersEnabled = true
     @AppStorage(NotificationManager.PrefKey.streakEnabled) private var streakProtectionEnabled = true
 
+    private struct HourMinute: Equatable {
+        let hour: Int
+        let minute: Int
+    }
+
     @State private var reminderTime = Date()
     @State private var animateBackground = false
     @State private var permissionStatus: UNAuthorizationStatus = .notDetermined
     @State private var isSaving = false
-    @State private var isHydrating = true
+    @State private var hydratedHourMinute: HourMinute?
     @State private var savedBannerVisible = false
     @State private var savedBannerTask: Task<Void, Never>?
+    @State private var permissionTask: Task<Void, Never>?
+    @State private var saveTask: Task<Void, Never>?
+    @State private var isDisappeared = false
 
     private var notifications: NotificationManager { NotificationManager.shared }
 
@@ -53,18 +61,25 @@ struct NotificationSettingsView: View {
         .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
+            isDisappeared = false
             animateBackground = !reduceMotion
             loadCurrentSettings()
         }
         .onDisappear {
+            isDisappeared = true
+            permissionTask?.cancel()
+            saveTask?.cancel()
             savedBannerTask?.cancel()
         }
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
-            Task {
+            let appState = app
+            permissionTask?.cancel()
+            permissionTask = Task {
                 await notifications.refreshPermissionStatus()
+                guard !Task.isCancelled, !isDisappeared else { return }
                 permissionStatus = notifications.authorizationStatus
-                applySchedulesFromPrefs()
+                appState.refreshReminders()
             }
         }
     }
@@ -78,6 +93,7 @@ private extension NotificationSettingsView {
             Image(systemName: "bell.badge.fill")
                 .font(.system(size: 40))
                 .foregroundStyle(palette.primaryAccent)
+                .accessibilityHidden(true)
             Text("Stay Mindful")
                 .font(SanctuaryFont.serifTitle(22))
                 .foregroundStyle(palette.textPrimary)
@@ -94,13 +110,20 @@ private extension NotificationSettingsView {
             from: app.sessions,
             preferredTimeKey: app.preferredTimeKey
         )
-        let timeText = String(format: "%02d:00", habitualHour)
+        let sweetSpotDate = Calendar.current.date(
+            bySettingHour: habitualHour,
+            minute: 0,
+            second: 0,
+            of: Date()
+        ) ?? Date()
+        let timeText = sweetSpotDate.formatted(date: .omitted, time: .shortened)
 
         return VStack(alignment: .leading, spacing: 16) {
             Toggle(isOn: $dailyRemindersEnabled) {
                 HStack(spacing: 12) {
                     Image(systemName: "clock.fill")
                         .foregroundStyle(palette.primaryAccent)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Daily Practice Reminder")
                             .font(SanctuaryFont.roundedTitle(15))
@@ -124,10 +147,14 @@ private extension NotificationSettingsView {
                     .tint(palette.primaryAccent)
                     .foregroundStyle(palette.textPrimary)
                     .onChange(of: reminderTime) { _, newValue in
-                        guard !isHydrating else { return }
                         let comps = Calendar.current.dateComponents([.hour, .minute], from: newValue)
-                        notifications.reminderHour = comps.hour ?? 8
-                        notifications.reminderMinute = comps.minute ?? 0
+                        let hour = comps.hour ?? 8
+                        let minute = comps.minute ?? 0
+                        let selected = HourMinute(hour: hour, minute: minute)
+                        if hydratedHourMinute == selected { return }
+                        hydratedHourMinute = selected
+                        notifications.reminderHour = hour
+                        notifications.reminderMinute = minute
                         applySchedulesFromPrefs()
                     }
 
@@ -147,6 +174,7 @@ private extension NotificationSettingsView {
                 HStack(spacing: 12) {
                     Image(systemName: "flame.fill")
                         .foregroundStyle(palette.secondaryAccent)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Streak Shield")
                             .font(SanctuaryFont.roundedTitle(15))
@@ -170,6 +198,7 @@ private extension NotificationSettingsView {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)
+                .accessibilityHidden(true)
             Text("Preferences saved")
                 .font(SanctuaryFont.roundedCaption(13))
                 .foregroundStyle(palette.textPrimary)
@@ -211,6 +240,7 @@ private extension NotificationSettingsView {
             Image(systemName: permissionIcon)
                 .font(.title2)
                 .foregroundStyle(permissionColor(palette: palette))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(permissionTitle)
                     .font(SanctuaryFont.roundedTitle(14))
@@ -229,9 +259,10 @@ private extension NotificationSettingsView {
                     Text("Open Settings")
                         .font(SanctuaryFont.roundedCaption(12))
                         .foregroundStyle(palette.isDark ? .black : .white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
                         .background(palette.primaryAccent, in: Capsule())
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.tactile)
             }
@@ -276,39 +307,28 @@ private extension NotificationSettingsView {
     }
 
     func loadCurrentSettings() {
-        isHydrating = true
-        var comps = DateComponents()
-        if notifications.hasSavedReminderTime {
-            comps.hour = notifications.reminderHour
-            comps.minute = notifications.reminderMinute
-        } else {
-            comps.hour = notifications.habitualHour(
-                from: app.sessions,
-                preferredTimeKey: app.preferredTimeKey
-            )
-            comps.minute = 0
-        }
-        reminderTime = Calendar.current.date(from: comps) ?? Date()
-        Task { @MainActor in
-            isHydrating = false
-        }
+        let hour = notifications.hasSavedReminderTime
+            ? notifications.reminderHour
+            : notifications.habitualHour(from: app.sessions, preferredTimeKey: app.preferredTimeKey)
+        let minute = notifications.hasSavedReminderTime ? notifications.reminderMinute : 0
+        hydratedHourMinute = HourMinute(hour: hour, minute: minute)
+        reminderTime = Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) ?? Date()
 
-        Task {
+        permissionTask?.cancel()
+        permissionTask = Task {
             await notifications.refreshPermissionStatus()
+            guard !Task.isCancelled, !isDisappeared else { return }
             permissionStatus = notifications.authorizationStatus
         }
     }
 
     func applySchedulesFromPrefs() {
-        notifications.refreshSchedules(
-            sessions: app.sessions,
-            streakDays: app.streakDays,
-            practicedToday: app.practicedToday,
-            preferredTimeKey: app.preferredTimeKey
-        )
+        app.refreshReminders()
     }
 
     func saveSettings() {
+        guard !isSaving else { return }
+        let appState = app
         isSaving = true
         HapticsManager.shared.playLightImpact()
 
@@ -320,13 +340,22 @@ private extension NotificationSettingsView {
             minute: comps.minute ?? 0
         )
 
-        Task {
-            let granted = await notifications.requestAuthorization()
+        let needsPermission = dailyRemindersEnabled || streakProtectionEnabled
+        saveTask?.cancel()
+        saveTask = Task {
+            let granted: Bool
+            if needsPermission {
+                granted = await notifications.requestAuthorization()
+            } else {
+                await notifications.refreshPermissionStatus()
+                granted = true
+            }
+            guard !Task.isCancelled, !isDisappeared else { return }
             permissionStatus = notifications.authorizationStatus
-            applySchedulesFromPrefs()
+            appState.refreshReminders()
             isSaving = false
 
-            if granted || (!dailyRemindersEnabled && !streakProtectionEnabled) {
+            if granted {
                 HapticsManager.shared.playSuccess()
                 showSavedBanner()
             } else {
@@ -340,9 +369,10 @@ private extension NotificationSettingsView {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
             savedBannerVisible = true
         }
+        AccessibilityNotification.Announcement(L("Preferences saved")).post()
         savedBannerTask = Task {
             try? await Task.sleep(for: .seconds(2.2))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, !isDisappeared else { return }
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                 savedBannerVisible = false
             }
