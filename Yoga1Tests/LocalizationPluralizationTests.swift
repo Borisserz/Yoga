@@ -19,50 +19,58 @@ final class LocalizationPluralizationTests: XCTestCase {
         return String(format: format, locale: locale, arguments: [count])
     }
 
-    func testRussianPluralizationResolvesOneFewMany() throws {
+    func testRussianPluralizationResolvesZeroOneFewMany() throws {
         let ruBundle = try russianBundle()
         let ruLocale = Locale(identifier: "ru")
 
-        XCTAssertEqual(formatLocalized("%lld poses", 1, bundle: ruBundle, locale: ruLocale), "1 поза")
-        XCTAssertEqual(formatLocalized("%lld poses", 2, bundle: ruBundle, locale: ruLocale), "2 позы")
-        XCTAssertEqual(formatLocalized("%lld poses", 5, bundle: ruBundle, locale: ruLocale), "5 поз")
-        XCTAssertEqual(formatLocalized("%lld poses", 21, bundle: ruBundle, locale: ruLocale), "21 поза")
+        let expected: [(String, [(Int, String)])] = [
+            ("%lld poses", [(0, "0 поз"), (1, "1 поза"), (2, "2 позы"), (5, "5 поз"), (21, "21 поза")]),
+            ("%lld minutes", [(0, "0 минут"), (1, "1 минута"), (3, "3 минуты"), (11, "11 минут")]),
+            ("%lld Minutes", [(0, "0 минут"), (1, "1 минута"), (3, "3 минуты"), (11, "11 минут")]),
+            ("%lld days", [(0, "0 дней"), (1, "1 день"), (4, "4 дня"), (7, "7 дней")]),
+            ("%lld-Day Streak", [(0, "Серия: 0 дней"), (1, "Серия: 1 день"), (2, "Серия: 2 дня"), (5, "Серия: 5 дней")]),
+            ("%lld Day Streak", [(0, "Серия: 0 дней"), (1, "Серия: 1 день"), (2, "Серия: 2 дня"), (5, "Серия: 5 дней")]),
+            ("%lld steps", [(0, "0 шагов"), (1, "1 шаг"), (3, "3 шага"), (8, "8 шагов")]),
+            ("%lld Steps", [(0, "0 этапов"), (1, "1 этап"), (3, "3 этапа"), (8, "8 этапов")]),
+            ("%lld Rounds", [(0, "0 раундов"), (1, "1 раунд"), (2, "2 раунда"), (6, "6 раундов")])
+        ]
 
-        XCTAssertEqual(formatLocalized("%lld minutes", 1, bundle: ruBundle, locale: ruLocale), "1 минута")
-        XCTAssertEqual(formatLocalized("%lld minutes", 3, bundle: ruBundle, locale: ruLocale), "3 минуты")
-        XCTAssertEqual(formatLocalized("%lld minutes", 11, bundle: ruBundle, locale: ruLocale), "11 минут")
-
-        XCTAssertEqual(formatLocalized("%lld days", 1, bundle: ruBundle, locale: ruLocale), "1 день")
-        XCTAssertEqual(formatLocalized("%lld days", 4, bundle: ruBundle, locale: ruLocale), "4 дня")
-        XCTAssertEqual(formatLocalized("%lld days", 7, bundle: ruBundle, locale: ruLocale), "7 дней")
-
-        XCTAssertEqual(formatLocalized("%lld-Day Streak", 1, bundle: ruBundle, locale: ruLocale), "Серия: 1 день")
-        XCTAssertEqual(formatLocalized("%lld-Day Streak", 2, bundle: ruBundle, locale: ruLocale), "Серия: 2 дня")
-        XCTAssertEqual(formatLocalized("%lld-Day Streak", 5, bundle: ruBundle, locale: ruLocale), "Серия: 5 дней")
-
-        XCTAssertEqual(formatLocalized("%lld Day Streak", 1, bundle: ruBundle, locale: ruLocale), "Серия: 1 день")
-        XCTAssertEqual(formatLocalized("%lld Day Streak", 2, bundle: ruBundle, locale: ruLocale), "Серия: 2 дня")
-        XCTAssertEqual(formatLocalized("%lld Day Streak", 5, bundle: ruBundle, locale: ruLocale), "Серия: 5 дней")
-
-        XCTAssertEqual(formatLocalized("%lld steps", 1, bundle: ruBundle, locale: ruLocale), "1 шаг")
-        XCTAssertEqual(formatLocalized("%lld steps", 3, bundle: ruBundle, locale: ruLocale), "3 шага")
-        XCTAssertEqual(formatLocalized("%lld steps", 8, bundle: ruBundle, locale: ruLocale), "8 шагов")
-
-        XCTAssertEqual(formatLocalized("%lld Rounds", 1, bundle: ruBundle, locale: ruLocale), "1 раунд")
-        XCTAssertEqual(formatLocalized("%lld Rounds", 2, bundle: ruBundle, locale: ruLocale), "2 раунда")
-        XCTAssertEqual(formatLocalized("%lld Rounds", 6, bundle: ruBundle, locale: ruLocale), "6 раундов")
+        for (key, cases) in expected {
+            for (count, want) in cases {
+                XCTAssertEqual(
+                    formatLocalized(key, count, bundle: ruBundle, locale: ruLocale),
+                    want,
+                    "RU plural mismatch for \(key) count=\(count)"
+                )
+            }
+        }
     }
 
-    func testEnglishPluralizationResolvesOneOther() throws {
+    func testEnglishPluralizationResolvesZeroOneOther() throws {
         let enBundle = try englishBundle()
         let enLocale = Locale(identifier: "en")
 
-        XCTAssertEqual(formatLocalized("%lld poses", 1, bundle: enBundle, locale: enLocale), "1 pose")
-        XCTAssertEqual(formatLocalized("%lld poses", 5, bundle: enBundle, locale: enLocale), "5 poses")
-        XCTAssertEqual(formatLocalized("%lld minutes", 1, bundle: enBundle, locale: enLocale), "1 minute")
-        XCTAssertEqual(formatLocalized("%lld minutes", 10, bundle: enBundle, locale: enLocale), "10 minutes")
-        XCTAssertEqual(formatLocalized("%lld Rounds", 1, bundle: enBundle, locale: enLocale), "1 Round")
-        XCTAssertEqual(formatLocalized("%lld Rounds", 4, bundle: enBundle, locale: enLocale), "4 Rounds")
+        let expected: [(String, [(Int, String)])] = [
+            ("%lld poses", [(0, "0 poses"), (1, "1 pose"), (5, "5 poses")]),
+            ("%lld minutes", [(0, "0 minutes"), (1, "1 minute"), (10, "10 minutes")]),
+            ("%lld Minutes", [(0, "0 Minutes"), (1, "1 Minute"), (10, "10 Minutes")]),
+            ("%lld days", [(0, "0 days"), (1, "1 day"), (7, "7 days")]),
+            ("%lld-Day Streak", [(0, "0-Day Streak"), (1, "1-Day Streak"), (5, "5-Day Streak")]),
+            ("%lld Day Streak", [(0, "0 Day Streak"), (1, "1 Day Streak"), (5, "5 Day Streak")]),
+            ("%lld steps", [(0, "0 steps"), (1, "1 step"), (4, "4 steps")]),
+            ("%lld Steps", [(0, "0 Steps"), (1, "1 Step"), (4, "4 Steps")]),
+            ("%lld Rounds", [(0, "0 Rounds"), (1, "1 Round"), (4, "4 Rounds")])
+        ]
+
+        for (key, cases) in expected {
+            for (count, want) in cases {
+                XCTAssertEqual(
+                    formatLocalized(key, count, bundle: enBundle, locale: enLocale),
+                    want,
+                    "EN plural mismatch for \(key) count=\(count)"
+                )
+            }
+        }
     }
 
     func testHelperLResolvesPluralKeyWithoutRawFormatTokens() {
@@ -74,11 +82,24 @@ final class LocalizationPluralizationTests: XCTestCase {
         XCTAssertFalse(multiple.contains("%#@"))
     }
 
-    func testWave6StringsExistInBothEnglishAndRussianBundles() throws {
+    func testWave6AndMilestoneStringsExistInBothEnglishAndRussianBundles() throws {
         let enBundle = try englishBundle()
         let ruBundle = try russianBundle()
 
-        let keys = ["Your Saved Flows", "+%lld XP", "Pose Complete", "Stage Evolved!"]
+        let keys = [
+            "Your Saved Flows",
+            "+%lld XP",
+            "Pose Complete",
+            "Stage Evolved!",
+            "First Step",
+            "Start your first yoga session",
+            "7-Day Streak",
+            "Practice 7 days in a row",
+            "30-Day Streak",
+            "Practice 30 days in a row",
+            "No poses in this flow",
+            "This practice has no poses available right now."
+        ]
         for key in keys {
             let en = NSLocalizedString(key, tableName: nil, bundle: enBundle, value: "__MISSING__", comment: "")
             let ru = NSLocalizedString(key, tableName: nil, bundle: ruBundle, value: "__MISSING__", comment: "")

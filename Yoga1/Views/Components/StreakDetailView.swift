@@ -252,8 +252,8 @@ struct StreakDetailView: View {
 }
 
 private struct MilestoneCard: View {
-    let title: String
-    let description: String
+    let title: LocalizedStringKey
+    let description: LocalizedStringKey
     let unlocked: Bool
     let icon: String
     let color: Color

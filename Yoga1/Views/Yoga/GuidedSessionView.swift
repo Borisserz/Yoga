@@ -76,13 +76,16 @@ struct GuidedSessionView: View {
                 .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
             } else if let pose = current {
                 practiceContent(for: pose)
+            } else {
+                GuidedSessionEmptyStateView { dismiss() }
             }
         }
         .onAppear {
+            guard let pose = current else { return }
             startTimer()
             startLiveActivity()
             audioEngine.playSFX(.bowlStart)
-            if let pose = current { speakPoseCue(pose) }
+            speakPoseCue(pose)
             if !reduceMotion {
                 withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) { pulseOrb = true }
             }

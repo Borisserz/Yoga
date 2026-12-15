@@ -52,8 +52,10 @@ struct TodayView: View {
                         .sanctuaryScrollCard()
                         if !savedFlows.isEmpty {
                             SavedFlowsQuickResumeRow(flows: savedFlows) { flow in
+                                let customPlan = GeneratedFlowPlan.fromSwiftDataModel(flow).toDailyPlan()
+                                guard !customPlan.poses.isEmpty else { return }
                                 HapticsManager.shared.playLightImpact()
-                                launchedCustomPlan = GeneratedFlowPlan.fromSwiftDataModel(flow).toDailyPlan()
+                                launchedCustomPlan = customPlan
                             }
                             .sanctuaryScrollCard()
                         }
@@ -137,19 +139,19 @@ struct TodayView: View {
             return
         }
 
-        if (link == .startToday && showSession)
-            || (link == .builder && showingPracticeBuilder)
-            || (link == .sanctuary && navigationPath == [.sanctuary]) {
-            app.pendingDeepLink = nil
-            return
-        }
-
         let hasActiveModal = showSession
             || launchedCustomPlan != nil
             || showingPracticeBuilder
             || showingMinutesDetail
             || showingStreakDetail
             || showingMoodCheckIn
+
+        if !hasActiveModal && ((link == .startToday && showSession)
+            || (link == .builder && showingPracticeBuilder)
+            || (link == .sanctuary && navigationPath == [.sanctuary])) {
+            app.pendingDeepLink = nil
+            return
+        }
 
         app.pendingDeepLink = nil
         pendingModalTask?.cancel()

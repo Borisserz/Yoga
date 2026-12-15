@@ -319,3 +319,48 @@ struct GuidedSessionControlsView: View {
         }
     }
 }
+
+struct GuidedSessionEmptyStateView: View {
+    let onClose: () -> Void
+    private let palette = SanctuaryPalette.night
+
+    var body: some View {
+        VStack(spacing: 18) {
+            ZStack {
+                Circle()
+                    .fill(palette.primaryAccent.opacity(0.16))
+                    .frame(width: 72, height: 72)
+                Image(systemName: "figure.yoga")
+                    .font(.system(size: 30, weight: .bold))
+                    .foregroundStyle(palette.primaryAccent)
+            }
+
+            VStack(spacing: 6) {
+                Text("No poses in this flow")
+                    .font(SanctuaryFont.serifTitle(22))
+                    .foregroundStyle(palette.textPrimary)
+                    .multilineTextAlignment(.center)
+                Text("This practice has no poses available right now.")
+                    .font(SanctuaryFont.roundedBody(14))
+                    .foregroundStyle(palette.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+
+            Button {
+                HapticsManager.shared.playLightImpact()
+                onClose()
+            } label: {
+                Text("Close")
+                    .font(SanctuaryFont.roundedTitle(15))
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(palette.primaryAccent, in: Capsule())
+            }
+            .buttonStyle(.tactile)
+        }
+        .padding(28)
+        .sanctuaryGlass(cornerRadius: 28, paletteOverride: .night)
+        .padding(.horizontal, 24)
+    }
+}

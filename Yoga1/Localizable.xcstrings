@@ -139,15 +139,51 @@
     "%lld Minutes": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Minutes"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Minutes"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld мин"
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld минуты"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld минут"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld минута"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld минут"
+                }
+              }
+            }
           }
         }
       }
@@ -207,15 +243,51 @@
     "%lld Steps": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Steps"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Step"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Steps"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld этапов"
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld этапа"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld этапов"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld этап"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld этапов"
+                }
+              }
+            }
           }
         }
       }
@@ -868,6 +940,23 @@
         }
       }
     },
+    "30-Day Streak": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30-Day Streak"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Серия 30 дней"
+          }
+        }
+      }
+    },
     "3D Trophy Vault": {
       "extractionState": "manual",
       "localizations": {
@@ -881,6 +970,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "3D-зал трофеев"
+          }
+        }
+      }
+    },
+    "7-Day Streak": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7-Day Streak"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Серия 7 дней"
           }
         }
       }
@@ -3420,6 +3526,23 @@
         }
       }
     },
+    "First Step": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Step"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Первый шаг"
+          }
+        }
+      }
+    },
     "Fitting your weekly schedule...": {
       "localizations": {
         "en": {
@@ -5924,6 +6047,23 @@
         }
       }
     },
+    "No poses in this flow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No poses in this flow"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом комплексе нет поз"
+          }
+        }
+      }
+    },
     "No programs": {
       "extractionState": "manual",
       "localizations": {
@@ -6679,6 +6819,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Практика"
+          }
+        }
+      }
+    },
+    "Practice 30 days in a row": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practice 30 days in a row"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Практикуйте 30 дней подряд"
+          }
+        }
+      }
+    },
+    "Practice 7 days in a row": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practice 7 days in a row"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Практикуйте 7 дней подряд"
           }
         }
       }
@@ -8686,6 +8860,23 @@
         }
       }
     },
+    "Start your first yoga session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start your first yoga session"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начните свою первую йога-сессию"
+          }
+        }
+      }
+    },
     "Starting camera…": {
       "extractionState": "manual",
       "localizations": {
@@ -9573,6 +9764,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Это имя будет отображаться в Лиге"
+          }
+        }
+      }
+    },
+    "This practice has no poses available right now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This practice has no poses available right now."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас в этой практике нет доступных поз."
           }
         }
       }
