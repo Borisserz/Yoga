@@ -247,7 +247,6 @@ struct GuidedSessionControlsView: View {
     let isPlaying: Bool
     let isLastPose: Bool
     let hasMultiplePoses: Bool
-    let gradient: [Color]
     let onTogglePlay: () -> Void
     let onOpenCamera: () -> Void
     let onOpenCameraFlow: () -> Void

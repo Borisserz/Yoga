@@ -160,9 +160,9 @@ struct GuidedSessionView: View {
                 VStack(spacing: 22) {
                     Spacer(minLength: 0)
                     GuidedPoseDialView(pose: pose, progress: progress, pulseOrb: pulseOrb)
-                        .id(pose.key)
+                        .id("\(index)-\(pose.key)")
                         .transition(dialTransition)
-                        .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85), value: pose.key)
+                        .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85), value: index)
 
                     if let first = pose.instructions.first { GuidedPoseInstructionCard(text: first) }
                     Spacer(minLength: 0)
@@ -170,6 +170,7 @@ struct GuidedSessionView: View {
                 .opacity(isPrepping ? 0.15 : 1.0)
                 .blur(radius: isPrepping ? 6 : 0)
                 .allowsHitTesting(!isPrepping)
+                .accessibilityHidden(isPrepping)
 
                 if isPrepping {
                     GuidedPosePrepCard(pose: pose, secondsRemaining: prepSecondsRemaining, onSkipPrep: skipPrep)
@@ -182,7 +183,6 @@ struct GuidedSessionView: View {
                 isPlaying: isPlaying,
                 isLastPose: index == plan.poses.count - 1,
                 hasMultiplePoses: plan.poses.count > 1,
-                gradient: current?.gradient ?? plan.gradient,
                 onTogglePlay: { isPlaying.toggle(); HapticsManager.shared.playLightImpact() },
                 onOpenCamera: {
                     if let pose = current { cameraLaunch = .singlePose(pose) }
@@ -214,7 +214,12 @@ private extension GuidedSessionView {
                     tickPrepCountdown()
                 } else {
                     practiceElapsedSeconds += 0.1
-                    withAnimation(.linear(duration: 0.1)) { progress += 0.1 / Double(max(1, pose.holdSeconds)) }
+                    let step = 0.1 / Double(max(1, pose.holdSeconds))
+                    if reduceMotion {
+                        progress += step
+                    } else {
+                        withAnimation(.linear(duration: 0.1)) { progress += step }
+                    }
                     if progress >= 1 { advance(poseFullyHeld: true) } else { syncLiveActivity() }
                 }
             }

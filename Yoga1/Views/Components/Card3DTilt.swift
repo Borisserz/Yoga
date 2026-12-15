@@ -2,7 +2,7 @@ internal import SwiftUI
 
 internal struct Card3DTiltModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dragOffset: CGSize = .zero
+    @GestureState private var dragOffset: CGSize = .zero
     @State private var motion = MotionParallaxManager.shared
     @State private var isObservingGyro = false
 
@@ -83,22 +83,21 @@ internal struct Card3DTiltModifier: ViewModifier {
             // Higher minimumDistance + vertical bias gate so ScrollView wins vertical pans.
             .simultaneousGesture(
                 DragGesture(minimumDistance: 28)
-                    .onChanged { value in
+                    .updating($dragOffset) { value, state, _ in
                         let width = value.translation.width
                         let height = value.translation.height
                         // Let predominantly-vertical drags pass through to scroll.
-                        guard abs(width) >= abs(height) * 0.55 else { return }
-                        dragOffset = CGSize(
+                        guard abs(width) >= abs(height) * 0.55 else {
+                            state = .zero
+                            return
+                        }
+                        state = CGSize(
                             width: min(max(width, -60), 60),
                             height: min(max(height * 0.35, -24), 24)
                         )
                     }
-                    .onEnded { _ in
-                        withAnimation(.spring(response: 0.45, dampingFraction: 0.65)) {
-                            dragOffset = .zero
-                        }
-                    }
             )
+            .animation(.spring(response: 0.45, dampingFraction: 0.65), value: dragOffset)
     }
 
     private func syncGyroObservation() {
