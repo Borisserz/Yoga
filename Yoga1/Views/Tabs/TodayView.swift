@@ -13,9 +13,12 @@ struct TodayView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @Query(sort: \CustomFlowModel.createdAt, order: .reverse) private var savedFlows: [CustomFlowModel]
+
     @State private var animateBackground = false
     @State private var intensityOverride: PracticeIntensity?
     @State private var showSession = false
+    @State private var launchedCustomPlan: DailyPlan?
     @State private var showWhy = false
     @State private var showingMinutesDetail = false
     @State private var showingStreakDetail = false
@@ -47,6 +50,13 @@ struct TodayView: View {
                             showingPracticeBuilder = true
                         }
                         .sanctuaryScrollCard()
+                        if !savedFlows.isEmpty {
+                            SavedFlowsQuickResumeRow(flows: savedFlows) { flow in
+                                HapticsManager.shared.playLightImpact()
+                                launchedCustomPlan = GeneratedFlowPlan.fromSwiftDataModel(flow).toDailyPlan()
+                            }
+                            .sanctuaryScrollCard()
+                        }
                         SanctuaryPreviewCard(totalXP: app.totalXP)
                             .sanctuaryScrollCard()
                         BentoQuickActionsRow(
@@ -99,6 +109,9 @@ struct TodayView: View {
         .fullScreenCover(isPresented: $showSession) {
             GuidedSessionView(plan: self.plan)
         }
+        .fullScreenCover(item: $launchedCustomPlan) { customPlan in
+            GuidedSessionView(plan: customPlan)
+        }
         .sheet(isPresented: $showingPracticeBuilder) {
             NavigationStack {
                 PracticeBuilderView(showsCloseButton: true)
@@ -132,6 +145,7 @@ struct TodayView: View {
         }
 
         let hasActiveModal = showSession
+            || launchedCustomPlan != nil
             || showingPracticeBuilder
             || showingMinutesDetail
             || showingStreakDetail
@@ -141,6 +155,7 @@ struct TodayView: View {
         pendingModalTask?.cancel()
         if hasActiveModal {
             showSession = false
+            launchedCustomPlan = nil
             showingPracticeBuilder = false
             showingMinutesDetail = false
             showingStreakDetail = false

@@ -114,7 +114,7 @@ struct StreakDetailView: View {
             }
             .frame(width: 150, height: 150)
 
-            Text("\(app.streakDays) Day Streak")
+            Text(L("%lld Day Streak", app.streakDays))
                 .font(SanctuaryFont.serifDisplay(28))
                 .foregroundStyle(palette.textPrimary)
 

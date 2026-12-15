@@ -210,7 +210,7 @@ struct BreathSummaryCard: View {
                 Text("TOTAL CYCLES")
                     .font(SanctuaryFont.roundedCaption(10))
                     .foregroundStyle(palette.textSecondary)
-                Text("\(selected.rounds) Rounds")
+                Text(L("%lld Rounds", selected.rounds))
                     .font(SanctuaryFont.roundedTitle(15))
                     .foregroundStyle(selected.color)
             }

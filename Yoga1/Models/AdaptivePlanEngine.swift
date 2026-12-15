@@ -25,7 +25,8 @@ enum PracticeIntensity: String, CaseIterable, Identifiable, Hashable {
 // MARK: - Daily plan
 
 /// A ready-to-practice session tailored to the user for a given day.
-struct DailyPlan {
+struct DailyPlan: Identifiable {
+    let id = UUID()
     let title: String
     let focusLabel: String
     let poses: [YogaPose]
