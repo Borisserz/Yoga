@@ -107,7 +107,7 @@ struct AchievementCard: View {
 
             let imageName = achievementKey.replacingOccurrences(of: ".", with: "_")
             if UIImage(named: imageName) != nil {
-                Image(imageName)
+                Image(decorative: imageName)
                     .resizable()
                     .scaledToFill()
                     .frame(width: 120, height: 120)

@@ -398,7 +398,7 @@ private struct BreathSphereView: View {
                 .frame(width: 196 * scale, height: 196 * scale)
                 .overlay {
                     if UIImage(named: selectedAsset) != nil {
-                        Image(selectedAsset)
+                        Image(decorative: selectedAsset)
                             .resizable()
                             .scaledToFill()
                             .frame(width: 112 * scale, height: 112 * scale)

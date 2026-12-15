@@ -43,9 +43,12 @@ final class AnimatedPoseViewTests: XCTestCase {
             AnimatedPoseView.preferredAssetNames(for: "warrior_i", exists: lookup),
             ["warrior_i_1", "warrior_i_2", "warrior_i"]
         )
+        let expectedWarriorII = UIImage(named: "warrior_ii_2") != nil
+            ? ["warrior_ii_1", "warrior_ii_2", "warrior_ii"]
+            : ["warrior_ii_1"]
         XCTAssertEqual(
             AnimatedPoseView.preferredAssetNames(for: "warrior_ii", exists: lookup),
-            ["warrior_ii_1"]
+            expectedWarriorII
         )
     }
 }

@@ -215,13 +215,15 @@ struct LeaderboardView: View {
                     HStack(alignment: .top) {
                         let imageName = def.id.replacingOccurrences(of: ".", with: "_")
                         if UIImage(named: imageName) != nil {
-                            Image(imageName)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 36, height: 36)
-                                .clipShape(Circle())
-                                .saturation(isUnlocked ? 1.0 : 0.0)
-                                .opacity(isUnlocked ? 1.0 : 0.4)
+                            SanctuaryArtworkPortal(
+                                assetName: imageName,
+                                size: 36,
+                                shape: .circle,
+                                saturation: isUnlocked ? 1 : 0,
+                                opacity: isUnlocked ? 1 : 0.45,
+                                borderWidth: 1.0,
+                                shadowRadius: isUnlocked ? 6 : 2
+                            )
                         } else {
                             ZStack {
                                 Circle()
@@ -464,14 +466,15 @@ private struct AchievementDetailSheet: View {
 
                 let imageName = achievement.id.replacingOccurrences(of: ".", with: "_")
                 if UIImage(named: imageName) != nil {
-                    Image(imageName)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 120, height: 120)
-                        .clipShape(Circle())
-                        .saturation(isUnlocked ? 1.0 : 0.0)
-                        .opacity(isUnlocked ? 1.0 : 0.4)
-                        .shadow(color: isUnlocked ? achievement.gradient.first?.opacity(0.4) ?? .clear : .clear, radius: 20)
+                    SanctuaryArtworkPortal(
+                        assetName: imageName,
+                        size: 120,
+                        shape: .circle,
+                        saturation: isUnlocked ? 1 : 0,
+                        opacity: isUnlocked ? 1 : 0.45,
+                        borderWidth: 1.0,
+                        shadowRadius: isUnlocked ? 6 : 2
+                    )
                 } else {
                     ZStack {
                         Circle()

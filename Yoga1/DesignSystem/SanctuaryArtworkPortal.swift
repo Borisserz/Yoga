@@ -18,6 +18,7 @@ struct SanctuaryArtworkPortal: View {
     let opacity: Double
     let borderWidth: CGFloat
     let shadowRadius: CGFloat
+    let paletteOverride: SanctuaryPalette?
 
     init(
         assetName: String,
@@ -26,7 +27,8 @@ struct SanctuaryArtworkPortal: View {
         saturation: Double = 1.0,
         opacity: Double = 1.0,
         borderWidth: CGFloat = 1.2,
-        shadowRadius: CGFloat = 10
+        shadowRadius: CGFloat = 10,
+        paletteOverride: SanctuaryPalette? = nil
     ) {
         self.assetName = assetName
         self.size = size
@@ -35,17 +37,23 @@ struct SanctuaryArtworkPortal: View {
         self.opacity = opacity
         self.borderWidth = borderWidth
         self.shadowRadius = shadowRadius
+        self.paletteOverride = paletteOverride
     }
 
     var body: some View {
-        let palette = themeManager.palette(for: colorScheme)
+        let palette = paletteOverride ?? themeManager.palette(for: colorScheme)
 
-        Image(assetName)
+        Image(decorative: assetName)
             .resizable()
             .scaledToFill()
             .frame(width: size, height: size)
             .saturation(saturation)
             .opacity(opacity)
+            .background {
+                if opacity < 1 {
+                    palette.elevatedSurface
+                }
+            }
             .clipShape(portalShape)
             .overlay {
                 if borderWidth > 0 {

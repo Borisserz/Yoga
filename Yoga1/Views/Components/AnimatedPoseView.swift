@@ -9,7 +9,6 @@ struct AnimatedPoseView: View {
     let size: CGFloat
 
     @State private var frameIndex = 0
-    @State private var animationTask: Task<Void, Never>?
 
     nonisolated static func preferredAssetNames(for poseKey: String, exists: (String) -> Bool) -> [String] {
         let f1 = "\(poseKey)_1"
@@ -42,11 +41,19 @@ struct AnimatedPoseView: View {
         }
         .frame(width: size, height: size)
         .task(id: "\(pose.key)_\(reduceMotion)") {
-            stopAnimation()
-            startAnimation(frameCount: frames.count)
-        }
-        .onDisappear {
-            stopAnimation()
+            frameIndex = 0
+            guard frames.count > 1, !reduceMotion else { return }
+            var tickIndex = 0
+            let cycleLength = frames.count + 2
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled else { break }
+                tickIndex = (tickIndex + 1) % cycleLength
+                let nextIndex = min(tickIndex, frames.count - 1)
+                withAnimation(.easeInOut(duration: 0.35)) {
+                    frameIndex = nextIndex
+                }
+            }
         }
     }
 
@@ -104,35 +111,11 @@ struct AnimatedPoseView: View {
 
     @ViewBuilder
     private func poseImage(named name: String) -> some View {
-        Image(name)
+        Image(decorative: name)
             .resizable()
             .scaledToFill()
             .frame(width: size, height: size)
             .clipShape(Circle())
             .shadow(color: pose.gradient.first?.opacity(0.25) ?? .clear, radius: 4)
-    }
-
-    private func startAnimation(frameCount: Int) {
-        stopAnimation()
-        frameIndex = 0
-        guard frameCount > 1, !reduceMotion else { return }
-        animationTask = Task { @MainActor in
-            var tickIndex = 0
-            let cycleLength = frameCount + 2
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(600))
-                guard !Task.isCancelled else { break }
-                tickIndex = (tickIndex + 1) % cycleLength
-                let nextIndex = min(tickIndex, frameCount - 1)
-                withAnimation(.easeInOut(duration: 0.35)) {
-                    frameIndex = nextIndex
-                }
-            }
-        }
-    }
-
-    private func stopAnimation() {
-        animationTask?.cancel()
-        animationTask = nil
     }
 }

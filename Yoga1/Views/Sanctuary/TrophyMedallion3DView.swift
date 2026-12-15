@@ -143,7 +143,7 @@ struct TrophyMedallion3DView: View {
                     )
                 )
             if UIImage(named: assetName) != nil {
-                Image(assetName)
+                Image(decorative: assetName)
                     .resizable()
                     .scaledToFill()
                     .frame(width: size, height: size)

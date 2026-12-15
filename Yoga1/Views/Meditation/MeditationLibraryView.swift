@@ -101,8 +101,8 @@ private struct MeditationCategoryChip: View {
         let activeText: Color = forcesLightText ? .white : (palette.isDark ? .black : .white)
         Button(action: action) {
             HStack(spacing: 6) {
-                if let assetName, let uiImage = UIImage(named: assetName) {
-                    Image(uiImage: uiImage).resizable().scaledToFill().frame(width: 18, height: 18).clipShape(Circle())
+                if let assetName, UIImage(named: assetName) != nil {
+                    Image(decorative: assetName).resizable().scaledToFill().frame(width: 18, height: 18).clipShape(Circle())
                 } else {
                     Image(systemName: icon).font(.system(size: 13, weight: .bold))
                 }

@@ -163,7 +163,14 @@ struct SanctuaryView: View {
     @ViewBuilder
     private func dioramaImage(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
         if UIImage(named: stage.assetName) != nil {
-            SanctuaryArtworkPortal(assetName: stage.assetName, size: 204, shape: .rounded(34), borderWidth: 1.5, shadowRadius: 16)
+            SanctuaryArtworkPortal(
+                assetName: stage.assetName,
+                size: 204,
+                shape: .rounded(34),
+                borderWidth: 1.5,
+                shadowRadius: 16,
+                paletteOverride: paletteOverride
+            )
         } else {
             let grad = LinearGradient(colors: stage.fallbackColors, startPoint: .topLeading, endPoint: .bottomTrailing)
             ZStack {
