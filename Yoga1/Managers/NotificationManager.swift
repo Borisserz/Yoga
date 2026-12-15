@@ -4,8 +4,10 @@ import UserNotifications
 /// Local notification scheduling. Preference persistence follows WorkoutTracker:
 /// UserDefaults keys are the source of truth; `refreshSchedules` always honors them
 /// (so app-active refresh cannot resurrect a disabled daily reminder / streak shield).
+@MainActor
 final class NotificationManager {
     static let shared = NotificationManager()
+    nonisolated static let deepLinkUserInfoKey = "yogaDeepLink"
 
     /// Shared with `NotificationSettingsView` `@AppStorage` (WorkoutTracker Settings pattern).
     enum PrefKey {
@@ -15,7 +17,14 @@ final class NotificationManager {
         static let reminderMinute = "notif.reminderMinute"
     }
 
-    private init() {}
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    // Opt out of Swift 6.2 synthesized isolated deinit, which aborts in swift_task_deinitOnExecutorImpl on iOS 26.3 Simulator.
+    nonisolated deinit {}
 
     private let dailyReminderID = "daily_yoga_reminder"
     private let streakProtectionID = "streak_protection"
@@ -23,44 +32,45 @@ final class NotificationManager {
     /// Evening hour at which the "don't lose your streak" nudge fires.
     private let streakNudgeHour = 20
     private let streakNudgeMinute = 30
+    private var refreshTask: Task<Void, Never>?
 
     // MARK: - Persisted preferences
 
     var isDailyReminderEnabled: Bool {
         get {
-            if UserDefaults.standard.object(forKey: PrefKey.dailyEnabled) == nil { return true }
-            return UserDefaults.standard.bool(forKey: PrefKey.dailyEnabled)
+            if defaults.object(forKey: PrefKey.dailyEnabled) == nil { return true }
+            return defaults.bool(forKey: PrefKey.dailyEnabled)
         }
-        set { UserDefaults.standard.set(newValue, forKey: PrefKey.dailyEnabled) }
+        set { defaults.set(newValue, forKey: PrefKey.dailyEnabled) }
     }
 
     var isStreakProtectionEnabled: Bool {
         get {
-            if UserDefaults.standard.object(forKey: PrefKey.streakEnabled) == nil { return true }
-            return UserDefaults.standard.bool(forKey: PrefKey.streakEnabled)
+            if defaults.object(forKey: PrefKey.streakEnabled) == nil { return true }
+            return defaults.bool(forKey: PrefKey.streakEnabled)
         }
-        set { UserDefaults.standard.set(newValue, forKey: PrefKey.streakEnabled) }
+        set { defaults.set(newValue, forKey: PrefKey.streakEnabled) }
     }
 
     var reminderHour: Int {
         get {
-            if UserDefaults.standard.object(forKey: PrefKey.reminderHour) == nil { return 8 }
-            return UserDefaults.standard.integer(forKey: PrefKey.reminderHour)
+            if defaults.object(forKey: PrefKey.reminderHour) == nil { return 8 }
+            return defaults.integer(forKey: PrefKey.reminderHour)
         }
-        set { UserDefaults.standard.set(newValue, forKey: PrefKey.reminderHour) }
+        set { defaults.set(newValue, forKey: PrefKey.reminderHour) }
     }
 
     var reminderMinute: Int {
         get {
-            if UserDefaults.standard.object(forKey: PrefKey.reminderMinute) == nil { return 0 }
-            return UserDefaults.standard.integer(forKey: PrefKey.reminderMinute)
+            if defaults.object(forKey: PrefKey.reminderMinute) == nil { return 0 }
+            return defaults.integer(forKey: PrefKey.reminderMinute)
         }
-        set { UserDefaults.standard.set(newValue, forKey: PrefKey.reminderMinute) }
+        set { defaults.set(newValue, forKey: PrefKey.reminderMinute) }
     }
 
     /// Whether the user (or a prior schedule) has persisted a reminder clock time.
     var hasSavedReminderTime: Bool {
-        UserDefaults.standard.object(forKey: PrefKey.reminderHour) != nil
+        defaults.object(forKey: PrefKey.reminderHour) != nil
     }
 
     /// Latest known system notification permission (updated via `refreshPermissionStatus`).
@@ -126,7 +136,8 @@ final class NotificationManager {
 
     /// Removes Yoga reminder preferences and all Yoga notification requests.
     func clearYogaNotifications() {
-        let defaults = UserDefaults.standard
+        refreshTask?.cancel()
+        refreshTask = nil
         [
             PrefKey.dailyEnabled,
             PrefKey.streakEnabled,
@@ -148,32 +159,47 @@ final class NotificationManager {
     // MARK: - Smart scheduling
 
     /// Reschedules from persisted prefs + streak state. Safe to call on every scene `.active`.
-    func refreshSchedules(sessions: [SessionRecord], streakDays: Int, practicedToday: Bool) {
-        if isDailyReminderEnabled {
-            let hour = hasSavedReminderTime ? reminderHour : habitualHour(from: sessions)
-            let minute = hasSavedReminderTime ? reminderMinute : 0
-            scheduleDailyReminder(hour: hour, minute: minute, persistTime: !hasSavedReminderTime)
-        } else {
+    func refreshSchedules(
+        sessions: [SessionRecord],
+        streakDays: Int,
+        practicedToday: Bool,
+        preferredTimeKey: String? = nil
+    ) {
+        if !isDailyReminderEnabled {
             cancelDailyReminder()
         }
-
-        if isStreakProtectionEnabled, streakDays >= 1, !practicedToday {
-            scheduleStreakProtection(streakDays: streakDays)
-        } else {
+        if !isStreakProtectionEnabled || streakDays < 1 || practicedToday {
             cancelStreakProtection()
+        }
+
+        refreshTask?.cancel()
+        refreshTask = Task { [weak self] in
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            guard !Task.isCancelled, let self else { return }
+            let status = settings.authorizationStatus
+            self.authorizationStatus = status
+
+            guard Self.isAuthorizedStatus(status) else {
+                return
+            }
+
+            if self.isDailyReminderEnabled {
+                let hour = self.hasSavedReminderTime
+                    ? self.reminderHour
+                    : self.habitualHour(from: sessions, preferredTimeKey: preferredTimeKey)
+                let minute = self.hasSavedReminderTime ? self.reminderMinute : 0
+                self.scheduleDailyReminder(hour: hour, minute: minute, persistTime: false)
+            }
+
+            if self.isStreakProtectionEnabled, streakDays >= 1, !practicedToday {
+                self.scheduleStreakProtection(streakDays: streakDays)
+            }
         }
     }
 
-    /// The hour of day the user practices most often (defaults to 8am).
-    func habitualHour(from sessions: [SessionRecord]) -> Int {
-        guard !sessions.isEmpty else { return 8 }
-        let cal = Calendar.current
-        var counts: [Int: Int] = [:]
-        for session in sessions.suffix(60) {
-            let h = cal.component(.hour, from: session.date)
-            counts[h, default: 0] += 1
-        }
-        return counts.max { $0.value < $1.value }?.key ?? 8
+    /// The hour of day the user practices most often (defaults to onboarding preference or 8am).
+    func habitualHour(from sessions: [SessionRecord], preferredTimeKey: String? = nil) -> Int {
+        Self.habitualHour(from: sessions, preferredTimeKey: preferredTimeKey)
     }
 
     func scheduleDailyReminder(hour: Int = 8, minute: Int = 0, persistTime: Bool = true) {
@@ -186,6 +212,7 @@ final class NotificationManager {
         content.title = L("notif.title")
         content.body = L("notif.body")
         content.sound = .default
+        content.userInfo = [Self.deepLinkUserInfoKey: YogaDeepLink.startToday.url.absoluteString]
 
         var dateComponents = DateComponents()
         dateComponents.hour = hour
@@ -212,29 +239,22 @@ final class NotificationManager {
 
     /// Schedules a one-off evening reminder so the user doesn't break a streak.
     private func scheduleStreakProtection(streakDays: Int) {
-        let content = UNMutableNotificationContent()
-        // Loc agent owns catalog entries for these keys.
-        content.title = String(localized: "streak.notif.title")
-        content.body = String(
-            format: String(localized: String.LocalizationValue("streak.notif.body")),
-            locale: .current,
-            streakDays
-        )
-        content.sound = .default
-
-        let cal = Calendar.current
-        let now = Date()
-        var comps = cal.dateComponents([.year, .month, .day], from: now)
-        comps.hour = streakNudgeHour
-        comps.minute = streakNudgeMinute
-
-        var fireDate = cal.date(from: comps) ?? now
-        if fireDate <= now {
-            let soon = now.addingTimeInterval(30 * 60)
-            fireDate = cal.isDate(soon, inSameDayAs: now) ? soon : now.addingTimeInterval(60)
+        guard let fireDate = Self.streakFireDate(
+            now: Date(),
+            nudgeHour: streakNudgeHour,
+            nudgeMinute: streakNudgeMinute
+        ) else {
+            cancelStreakProtection()
+            return
         }
 
-        let triggerComps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
+        let content = UNMutableNotificationContent()
+        content.title = L("streak.notif.title")
+        content.body = L("streak.notif.body", streakDays)
+        content.sound = .default
+        content.userInfo = [Self.deepLinkUserInfoKey: YogaDeepLink.startToday.url.absoluteString]
+
+        let triggerComps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: triggerComps, repeats: false)
         let request = UNNotificationRequest(identifier: streakProtectionID, content: content, trigger: trigger)
 
@@ -252,5 +272,73 @@ final class NotificationManager {
     private func cancelStreakProtection() {
         UNUserNotificationCenter.current()
             .removePendingNotificationRequests(withIdentifiers: [streakProtectionID])
+    }
+}
+
+// MARK: - Pure Helpers
+
+extension NotificationManager {
+    nonisolated static func isAuthorizedStatus(_ status: UNAuthorizationStatus) -> Bool {
+        switch status {
+        case .authorized, .provisional, .ephemeral:
+            return true
+        default:
+            return false
+        }
+    }
+
+    nonisolated static func preferredDefaultHour(for preferredTimeKey: String?) -> Int {
+        switch preferredTimeKey {
+        case "onb.time.afternoon":
+            return 13
+        case "onb.time.evening":
+            return 19
+        default:
+            return 8
+        }
+    }
+
+    nonisolated static func habitualHour(
+        from sessions: [SessionRecord],
+        preferredTimeKey: String? = nil,
+        calendar: Calendar = .current
+    ) -> Int {
+        guard !sessions.isEmpty else {
+            return preferredDefaultHour(for: preferredTimeKey)
+        }
+        var counts: [Int: Int] = [:]
+        for session in sessions.suffix(60) {
+            let hour = calendar.component(.hour, from: session.date)
+            counts[hour, default: 0] += 1
+        }
+        let best = counts.max { lhs, rhs in
+            if lhs.value != rhs.value { return lhs.value < rhs.value }
+            return lhs.key > rhs.key
+        }
+        return best?.key ?? preferredDefaultHour(for: preferredTimeKey)
+    }
+
+    nonisolated static func streakFireDate(
+        now: Date,
+        nudgeHour: Int = 20,
+        nudgeMinute: Int = 30,
+        minimumLeadMinutes: Int = 15,
+        calendar: Calendar = .current
+    ) -> Date? {
+        var comps = calendar.dateComponents([.year, .month, .day], from: now)
+        comps.hour = nudgeHour
+        comps.minute = nudgeMinute
+        comps.second = 0
+        guard let fireDate = calendar.date(from: comps) else { return nil }
+        guard fireDate.timeIntervalSince(now) >= Double(minimumLeadMinutes * 60) else { return nil }
+        return fireDate
+    }
+
+    nonisolated static func deepLink(from userInfo: [AnyHashable: Any]) -> YogaDeepLink? {
+        guard let rawURL = userInfo[deepLinkUserInfoKey] as? String,
+              let url = URL(string: rawURL) else {
+            return nil
+        }
+        return YogaDeepLink.parse(url)
     }
 }

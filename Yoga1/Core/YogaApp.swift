@@ -1,16 +1,53 @@
 internal import SwiftUI
 import SwiftData
+import UserNotifications
 
 #if canImport(FirebaseCore)
 import FirebaseCore
 #endif
 
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    var pendingNotificationDeepLink: YogaDeepLink?
+    var onDeepLink: ((YogaDeepLink) -> Void)?
+
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        true
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func deliverDeepLink(_ link: YogaDeepLink) {
+        if let onDeepLink {
+            onDeepLink(link)
+        } else {
+            pendingNotificationDeepLink = link
+        }
+    }
+
+    func consumePendingNotificationDeepLink() -> YogaDeepLink? {
+        defer { pendingNotificationDeepLink = nil }
+        return pendingNotificationDeepLink
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse
+    ) async {
+        guard let link = NotificationManager.deepLink(from: response.notification.request.content.userInfo) else {
+            return
+        }
+        await MainActor.run {
+            self.deliverDeepLink(link)
+        }
     }
 }
 
@@ -56,6 +93,7 @@ struct YogaApp: App {
                         app: app,
                         authManager: authManager,
                         versionManager: versionManager,
+                        delegate: delegate,
                         scenePhase: scenePhase
                     )
                 }
@@ -80,6 +118,7 @@ private struct RootContainerView: View {
     let app: AppState
     let authManager: AuthManager
     let versionManager: VersionManager
+    let delegate: AppDelegate
     let scenePhase: ScenePhase
 
     var body: some View {
@@ -109,6 +148,12 @@ private struct RootContainerView: View {
             .onAppear {
                 app.attachModelContext(modelContext)
                 authManager.ensureSignedInAnonymously()
+                delegate.onDeepLink = { link in
+                    app.handleDeepLink(link)
+                }
+                if let pending = delegate.consumePendingNotificationDeepLink() {
+                    app.handleDeepLink(pending)
+                }
                 app.refreshReminders()
             }
             .onChange(of: authManager.currentUserId) { _, newValue in

@@ -162,6 +162,7 @@ final class AppState {
         }
         // first_step unlocks on the first real practice session, not onboarding alone.
         persist()
+        refreshReminders()
     }
 
     func unlockAchievement(_ key: String, persistAndNotify: Bool = true) {
@@ -239,6 +240,7 @@ final class AppState {
             }
         }
         persist()
+        refreshReminders()
     }
 
     private func updateStreak() {
@@ -295,7 +297,13 @@ final class AppState {
     }
 
     func refreshReminders() {
-        NotificationManager.shared.refreshSchedules(sessions: sessions, streakDays: streakDays, practicedToday: practicedToday)
+        guard defaults === UserDefaults.standard else { return }
+        NotificationManager.shared.refreshSchedules(
+            sessions: sessions,
+            streakDays: streakDays,
+            practicedToday: practicedToday,
+            preferredTimeKey: preferredTimeKey
+        )
     }
 
     func reset() {
