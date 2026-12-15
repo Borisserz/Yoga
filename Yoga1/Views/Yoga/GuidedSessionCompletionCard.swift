@@ -1,24 +1,54 @@
 internal import SwiftUI
 
 struct GuidedSessionCompletionCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let plan: DailyPlan
     let completedPoseCount: Int
     let awardedMinutes: Int
     let streakDays: Int
+    let earnedXP: Int
+    let totalXP: Int
+    let previousStage: SanctuaryStage
     let onDone: () -> Void
 
     @State private var flareRotation: Double = 0
     @State private var pulseStreak = false
 
+    private let palette = SanctuaryPalette.night
+
+    init(
+        plan: DailyPlan,
+        completedPoseCount: Int,
+        awardedMinutes: Int,
+        streakDays: Int,
+        earnedXP: Int = 0,
+        totalXP: Int = 0,
+        previousStage: SanctuaryStage = .seedling,
+        onDone: @escaping () -> Void
+    ) {
+        self.plan = plan
+        self.completedPoseCount = completedPoseCount
+        self.awardedMinutes = awardedMinutes
+        self.streakDays = streakDays
+        self.earnedXP = earnedXP
+        self.totalXP = totalXP
+        self.previousStage = previousStage
+        self.onDone = onDone
+    }
+
     var body: some View {
         ZStack {
-            // Rotating ambient sunburst flare
+            SanctuaryParticleCanvas(isDarkOverride: true)
+                .ignoresSafeArea()
+
             Image(systemName: "sun.max.fill")
                 .font(.system(size: 140))
-                .foregroundStyle(plan.gradient.first?.opacity(0.08) ?? Color.mint.opacity(0.08))
-                .rotationEffect(.degrees(flareRotation))
+                .foregroundStyle((plan.gradient.first ?? palette.primaryAccent).opacity(0.08))
+                .rotationEffect(.degrees(reduceMotion ? 0 : flareRotation))
                 .blur(radius: 4)
                 .onAppear {
+                    guard !reduceMotion else { return }
                     withAnimation(.linear(duration: 15.0).repeatForever(autoreverses: false)) {
                         flareRotation = 360
                     }
@@ -27,97 +57,211 @@ struct GuidedSessionCompletionCard: View {
                     }
                 }
 
-            VStack(spacing: 28) {
-                // Header badge
-                ZStack {
-                    Circle()
-                        .fill(plan.gradient.first?.opacity(0.15) ?? Color.mint.opacity(0.15))
-                        .frame(width: 100, height: 100)
+            VStack(spacing: 22) {
+                headerBadge
+                titleSection
 
-                    Image(systemName: "checkmark.seal.fill")
-                        .font(.system(size: 50, weight: .bold))
-                        .foregroundStyle(LinearGradient(colors: plan.gradient, startPoint: .top, endPoint: .bottom))
-                        .shadow(color: plan.gradient.first?.opacity(0.4) ?? .clear, radius: 10)
-                }
-
-                VStack(spacing: 6) {
-                    Text("Practice Complete")
-                        .font(.system(.title, design: .rounded).bold())
-                        .foregroundStyle(.white)
-
-                    Text("You've completed your flow. Well done!")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-
-                // Statistics horizontal row — actual credited practice
                 HStack(spacing: 12) {
                     StatBox(
                         title: "Poses Completed",
                         value: "\(completedPoseCount)",
                         icon: "figure.yoga",
-                        tint: plan.gradient.first ?? .mint
+                        tint: palette.primaryAccent
                     )
                     StatBox(
                         title: "Time Spent",
-                        value: "\(awardedMinutes) min",
+                        value: L("%lld min", awardedMinutes),
                         icon: "clock.fill",
-                        tint: plan.gradient.last ?? .teal
+                        tint: palette.secondaryAccent
                     )
                 }
 
-                // Streak milestone badge
-                if streakDays > 0 {
-                    HStack(spacing: 8) {
-                        Image(systemName: "flame.fill")
-                            .foregroundStyle(.orange)
-                        Text(L("%lld-Day Streak", streakDays))
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(Color.orange.opacity(0.15), in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.orange.opacity(0.35), lineWidth: 1.2))
-                    .scaleEffect(pulseStreak ? 1.04 : 0.98)
+                if earnedXP > 0 {
+                    xpPill
                 }
 
-                // Done Button
+                SanctuaryCompletionEvolutionBar(
+                    totalXP: totalXP,
+                    previousStage: previousStage,
+                    palette: palette
+                )
+
+                if streakDays > 0 {
+                    streakBadge
+                }
+
                 Button {
                     HapticsManager.shared.playLightImpact()
                     onDone()
                 } label: {
                     Text("Complete Flow")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(SanctuaryFont.roundedTitle(16))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                         .background(
-                            LinearGradient(colors: plan.gradient, startPoint: .topLeading, endPoint: .bottomTrailing),
+                            LinearGradient(
+                                colors: [palette.primaryAccent, palette.secondaryAccent],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
                             in: Capsule()
                         )
-                        .shadow(color: plan.gradient.first?.opacity(0.3) ?? .clear, radius: 10, y: 4)
+                        .shadow(color: palette.primaryAccent.opacity(0.32), radius: 10, y: 4)
                 }
                 .buttonStyle(.tactile)
             }
-            .padding(32)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 32))
-            .overlay(
-                RoundedRectangle(cornerRadius: 32)
-                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1.2)
-            )
+            .padding(28)
+            .sanctuaryGlass(cornerRadius: 32, paletteOverride: .night)
             .padding(.horizontal, 24)
         }
     }
+
+    private var headerBadge: some View {
+        ZStack {
+            Circle()
+                .fill(palette.primaryAccent.opacity(0.16))
+                .frame(width: 92, height: 92)
+
+            Image(systemName: "checkmark.seal.fill")
+                .font(.system(size: 46, weight: .bold))
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [palette.primaryAccent, palette.secondaryAccent],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .shadow(color: palette.primaryAccent.opacity(0.4), radius: 10)
+        }
+    }
+
+    private var titleSection: some View {
+        VStack(spacing: 6) {
+            Text("Practice Complete")
+                .font(SanctuaryFont.serifDisplay(28))
+                .foregroundStyle(palette.textPrimary)
+                .multilineTextAlignment(.center)
+
+            Text("You've completed your flow. Well done!")
+                .font(SanctuaryFont.roundedBody(14))
+                .foregroundStyle(palette.textSecondary)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    private var xpPill: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 12, weight: .bold))
+            Text(L("+%lld XP", earnedXP))
+                .font(SanctuaryFont.roundedMetric(14))
+                .contentTransition(reduceMotion ? .identity : .numericText())
+        }
+        .foregroundStyle(palette.secondaryAccent)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .background(palette.secondaryAccent.opacity(0.14), in: Capsule())
+        .overlay(Capsule().strokeBorder(palette.secondaryAccent.opacity(0.35), lineWidth: 1))
+    }
+
+    private var streakBadge: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "flame.fill")
+                .foregroundStyle(palette.secondaryAccent)
+            Text(L("%lld-Day Streak", streakDays))
+                .font(SanctuaryFont.roundedTitle(15))
+                .foregroundStyle(palette.textPrimary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(palette.secondaryAccent.opacity(0.15), in: Capsule())
+        .overlay(Capsule().strokeBorder(palette.secondaryAccent.opacity(0.35), lineWidth: 1.2))
+        .scaleEffect(pulseStreak && !reduceMotion ? 1.04 : 0.98)
+    }
 }
 
-// MARK: - Helper Stat Badge Box
+// MARK: - Helper Subviews
+
+private struct SanctuaryCompletionEvolutionBar: View {
+    let totalXP: Int
+    let previousStage: SanctuaryStage
+    let palette: SanctuaryPalette
+
+    var body: some View {
+        let currentStage = SanctuaryStage.stage(forXP: totalXP)
+        let stageEvolved = currentStage.rawValue > previousStage.rawValue
+        let ratio = currentStage.progress(forXP: totalXP)
+        let barGradient = LinearGradient(
+            colors: [palette.primaryAccent, palette.secondaryAccent],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: currentStage.symbolName)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(palette.primaryAccent)
+
+                Text(currentStage.title)
+                    .font(SanctuaryFont.roundedTitle(14))
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+
+                Spacer()
+
+                if stageEvolved {
+                    Text("Stage Evolved!")
+                        .font(SanctuaryFont.roundedCaption(11))
+                        .foregroundStyle(palette.secondaryAccent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(palette.secondaryAccent.opacity(0.18), in: Capsule())
+                        .overlay(Capsule().strokeBorder(palette.secondaryAccent.opacity(0.45), lineWidth: 1))
+                        .shadow(color: palette.secondaryAccent.opacity(0.35), radius: 6)
+                }
+            }
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(palette.border)
+                    Capsule()
+                        .fill(barGradient)
+                        .frame(width: max(8, geo.size.width * ratio))
+                }
+            }
+            .frame(height: 7)
+
+            HStack {
+                Text(L("%lld XP", totalXP))
+                    .font(SanctuaryFont.roundedCaption(11).monospacedDigit())
+                    .foregroundStyle(palette.primaryAccent)
+                Spacer()
+                if let next = currentStage.nextStage {
+                    Text(L("%lld XP to %@", max(0, next.minimumXP - totalXP), next.title))
+                        .font(SanctuaryFont.roundedCaption(11))
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                } else {
+                    Text("Max stage reached")
+                        .font(SanctuaryFont.roundedCaption(11))
+                        .foregroundStyle(palette.secondaryAccent)
+                }
+            }
+        }
+        .padding(14)
+        .sanctuaryGlass(cornerRadius: 20, tint: palette.surface.opacity(0.45), paletteOverride: .night)
+    }
+}
 
 private struct StatBox: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
     let icon: String
     let tint: Color
+
+    private let palette = SanctuaryPalette.night
 
     var body: some View {
         VStack(spacing: 8) {
@@ -131,148 +275,15 @@ private struct StatBox: View {
             }
 
             Text(value)
-                .font(.system(size: 18, weight: .bold, design: .rounded).monospacedDigit())
-                .foregroundStyle(.white)
+                .font(SanctuaryFont.roundedMetric(18))
+                .foregroundStyle(palette.textPrimary)
 
             Text(title)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(.white.opacity(0.45))
+                .font(SanctuaryFont.roundedCaption(10))
+                .foregroundStyle(palette.textSecondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 16)
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 20))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .strokeBorder(Color.white.opacity(0.06), lineWidth: 1.0)
-        )
-    }
-}
-
-// MARK: - Guided Session HUD Subviews
-
-struct GuidedPoseHeaderBar: View {
-    let poseNumber: Int
-    let totalPoses: Int
-    let onClose: () -> Void
-    let onOpenMixer: () -> Void
-
-    var body: some View {
-        HStack {
-            Button(action: onClose) {
-                Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.white.opacity(0.5))
-            }
-            Spacer()
-            Text(L("Pose %lld of %lld", poseNumber, totalPoses))
-                .font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.85))
-            Spacer()
-            Button(action: onOpenMixer) {
-                Image(systemName: "slider.horizontal.3").font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.85)).frame(width: 34, height: 34)
-                    .background(Color.white.opacity(0.10), in: Circle())
-            }
-            .accessibilityLabel("Sound & Audio Mixer")
-        }
-    }
-}
-
-struct GuidedPoseInstructionCard: View {
-    let text: String
-
-    var body: some View {
-        Text(text).font(.system(size: 14, weight: .medium)).multilineTextAlignment(.center)
-            .foregroundStyle(.white.opacity(0.85)).lineSpacing(3).padding(18).frame(maxWidth: .infinity)
-            .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.white.opacity(0.06), lineWidth: 1.0))
-    }
-}
-
-struct GuidedPoseDialView: View {
-    let pose: YogaPose
-    let progress: Double
-    let pulseOrb: Bool
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(Color.white.opacity(0.04), lineWidth: 12).frame(width: 230, height: 230)
-            Circle()
-                .fill(LinearGradient(colors: pose.gradient, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.08))
-                .frame(width: 220, height: 220).scaleEffect(pulseOrb ? 1.05 : 0.96).blur(radius: 5)
-            Circle()
-                .trim(from: 0, to: CGFloat(progress))
-                .stroke(LinearGradient(colors: pose.gradient, startPoint: .top, endPoint: .bottom),
-                        style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                .frame(width: 230, height: 230).rotationEffect(.degrees(-90))
-                .shadow(color: pose.gradient.first?.opacity(0.4) ?? .clear, radius: 8)
-            Circle()
-                .trim(from: 0, to: CGFloat(progress))
-                .stroke(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                .frame(width: 233, height: 233).rotationEffect(.degrees(-90)).blur(radius: 0.5)
-            VStack(spacing: 10) {
-                AnimatedPoseView(pose: pose, size: 76).clipShape(Circle())
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.2), lineWidth: 1.5))
-                    .shadow(color: pose.gradient.first?.opacity(0.35) ?? .clear, radius: 8).padding(.bottom, 2)
-                Text(pose.name).font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(.white)
-                    .multilineTextAlignment(.center).padding(.horizontal, 20)
-                Text(L("%lld / %lld sec", Int(progress * Double(pose.holdSeconds)), pose.holdSeconds))
-                    .font(.system(size: 16, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.75))
-            }
-        }
-        .frame(width: 250, height: 250)
-    }
-}
-
-struct GuidedSessionControlsView: View {
-    let isPlaying: Bool
-    let isLastPose: Bool
-    let hasMultiplePoses: Bool
-    let gradient: [Color]
-    let onTogglePlay: () -> Void
-    let onOpenCamera: () -> Void
-    let onOpenCameraFlow: () -> Void
-    let onAdvance: () -> Void
-
-    var body: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                Button(action: onTogglePlay) {
-                    Label(isPlaying ? "Pause" : "Resume", systemImage: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 15, weight: .bold, design: .rounded)).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity).padding(.vertical, 13)
-                        .background(Color.white.opacity(0.08), in: Capsule())
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1.0))
-                }
-                .buttonStyle(.tactile)
-
-                Button(action: onOpenCamera) {
-                    Label("AI Camera", systemImage: "camera.viewfinder")
-                        .font(.system(size: 15, weight: .bold, design: .rounded)).foregroundStyle(.indigo)
-                        .frame(maxWidth: .infinity).padding(.vertical, 13)
-                        .background(Color.indigo.opacity(0.15), in: Capsule())
-                        .overlay(Capsule().strokeBorder(Color.indigo.opacity(0.35), lineWidth: 1.0))
-                }
-                .buttonStyle(.tactile)
-            }
-
-            if hasMultiplePoses {
-                Button(action: onOpenCameraFlow) {
-                    Label("AI Camera Flow", systemImage: "sparkles.rectangle.stack")
-                        .font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(.mint)
-                        .frame(maxWidth: .infinity).padding(.vertical, 11)
-                        .background(Color.mint.opacity(0.14), in: Capsule())
-                        .overlay(Capsule().strokeBorder(Color.mint.opacity(0.32), lineWidth: 1.0))
-                }
-                .buttonStyle(.tactile)
-            }
-
-            Button(action: onAdvance) {
-                Text(isLastPose ? "Finish Session" : "Next Pose")
-                    .font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(.black)
-                    .frame(maxWidth: .infinity).padding(.vertical, 15)
-                    .background(LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
-                    .shadow(color: gradient.first?.opacity(0.4) ?? .clear, radius: 10, y: 4)
-            }
-            .buttonStyle(.tactile)
-        }
+        .padding(.vertical, 14)
+        .sanctuaryGlass(cornerRadius: 20, tint: palette.surface.opacity(0.45), paletteOverride: .night)
     }
 }

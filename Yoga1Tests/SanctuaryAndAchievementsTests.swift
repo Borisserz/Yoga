@@ -165,4 +165,14 @@ final class SanctuaryAndAchievementsTests: XCTestCase {
         app.unlockAchievement("achievement.zen")
         XCTAssertEqual(zen.progress(for: app), 1.0, accuracy: 0.001)
     }
+
+    func testGuidedPrepLogicTransitionsBetweenPoses() {
+        XCTAssertEqual(GuidedPrepLogic.defaultPrepSeconds, 5)
+        XCTAssertFalse(GuidedPrepLogic.shouldEnterPrep(nextIndex: 0, totalPoses: 3))
+        XCTAssertTrue(GuidedPrepLogic.shouldEnterPrep(nextIndex: 1, totalPoses: 3))
+        XCTAssertTrue(GuidedPrepLogic.shouldEnterPrep(nextIndex: 2, totalPoses: 3))
+        XCTAssertFalse(GuidedPrepLogic.shouldEnterPrep(nextIndex: 3, totalPoses: 3))
+        XCTAssertFalse(GuidedPrepLogic.shouldEnterPrep(nextIndex: 1, totalPoses: 1))
+        XCTAssertFalse(GuidedPrepLogic.shouldEnterPrep(nextIndex: -1, totalPoses: 3))
+    }
 }

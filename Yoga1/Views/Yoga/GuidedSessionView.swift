@@ -1,20 +1,8 @@
 internal import SwiftUI
 
-private enum GuidedCameraLaunch: Identifiable, Equatable {
-    case singlePose(YogaPose)
-    case flow(poses: [YogaPose], title: String)
-
-    var id: String {
-        switch self {
-        case .singlePose(let pose): return "pose-\(pose.key)"
-        case .flow(let poses, _): return "flow-\(poses.count)-\(poses.first?.key ?? "")"
-        }
-    }
-}
-
 /// Runs an adaptive `DailyPlan` as a guided, auto-advancing flow with a hold
-/// timer per pose, optional AI camera per pose, and a completion summary that
-/// logs only the time actually practiced (skipped holds are not full credit).
+/// timer per pose, a 5-second pose prep transition between poses, optional AI
+/// camera per pose, and a completion summary that logs only practiced time.
 struct GuidedSessionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -41,6 +29,10 @@ struct GuidedSessionView: View {
     @State private var showLeaveConfirm = false
     @State private var showEmptyPracticeAlert = false
     @State private var liveActivityToken: UUID?
+    @State private var prepSecondsRemaining: Int = 0
+    @State private var prepSubsecondAccum: Double = 0
+    @State private var earnedXPForCompletion: Int = 0
+    @State private var previousStageForCompletion: SanctuaryStage = .seedling
 
     init(plan: DailyPlan, onFinished: ((Int, Int) -> Void)? = nil) {
         self.plan = plan
@@ -68,17 +60,7 @@ struct GuidedSessionView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            let currentColors = current?.gradient ?? plan.gradient
-            VStack {
-                Circle()
-                    .fill(LinearGradient(colors: currentColors, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.15))
-                    .frame(width: 320, height: 320)
-                    .blur(radius: 70)
-                    .offset(y: -80)
-                Spacer()
-            }
-            .ignoresSafeArea()
+            SanctuaryBackdropView(animate: isPlaying && !reduceMotion, paletteOverride: .night)
 
             if finished {
                 GuidedSessionCompletionCard(
@@ -86,9 +68,12 @@ struct GuidedSessionView: View {
                     completedPoseCount: completedPoseCount,
                     awardedMinutes: awardedMinutes,
                     streakDays: app.streakDays,
+                    earnedXP: earnedXPForCompletion,
+                    totalXP: app.totalXP,
+                    previousStage: previousStageForCompletion,
                     onDone: { dismiss() }
                 )
-                .transition(.scale.combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
             } else if let pose = current {
                 practiceContent(for: pose)
             }
@@ -97,9 +82,7 @@ struct GuidedSessionView: View {
             startTimer()
             startLiveActivity()
             audioEngine.playSFX(.bowlStart)
-            if let pose = current {
-                speakPoseCue(pose)
-            }
+            if let pose = current { speakPoseCue(pose) }
             if !reduceMotion {
                 withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) { pulseOrb = true }
             }
@@ -112,9 +95,7 @@ struct GuidedSessionView: View {
                 liveActivityToken = nil
             }
         }
-        .onChange(of: isPlaying) { _, _ in
-            syncLiveActivity()
-        }
+        .onChange(of: isPlaying) { _, _ in syncLiveActivity() }
         .onChange(of: cameraLaunch) { oldLaunch, launch in
             if launch != nil {
                 isPlaying = false
@@ -152,15 +133,48 @@ struct GuidedSessionView: View {
     }
 
     private func practiceContent(for pose: YogaPose) -> some View {
-        VStack(spacing: 24) {
-            headerBar
-            progressTrack(for: pose)
-            Spacer()
-            GuidedPoseDialView(pose: pose, progress: progress, pulseOrb: pulseOrb)
-            if let first = pose.instructions.first {
-                GuidedPoseInstructionCard(text: first)
+        let isPrepping = prepSecondsRemaining > 0
+        let dialTransition: AnyTransition = reduceMotion
+            ? .opacity
+            : .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity))
+
+        return VStack(spacing: 22) {
+            GuidedPoseHeaderBar(
+                poseNumber: index + 1,
+                totalPoses: plan.poses.count,
+                onClose: {
+                    HapticsManager.shared.playLightImpact()
+                    if sessionInProgress { showLeaveConfirm = true } else { dismiss() }
+                },
+                onOpenMixer: {
+                    HapticsManager.shared.playLightImpact()
+                    showAudioMixer = true
+                }
+            )
+            GuidedPoseProgressTrack(poseNumber: index + 1, totalPoses: plan.poses.count, gradient: pose.gradient)
+
+            ZStack {
+                VStack(spacing: 22) {
+                    Spacer(minLength: 0)
+                    GuidedPoseDialView(pose: pose, progress: progress, pulseOrb: pulseOrb)
+                        .id(pose.key)
+                        .transition(dialTransition)
+                        .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85), value: pose.key)
+
+                    if let first = pose.instructions.first { GuidedPoseInstructionCard(text: first) }
+                    Spacer(minLength: 0)
+                }
+                .opacity(isPrepping ? 0.15 : 1.0)
+                .blur(radius: isPrepping ? 6 : 0)
+                .allowsHitTesting(!isPrepping)
+
+                if isPrepping {
+                    GuidedPosePrepCard(pose: pose, secondsRemaining: prepSecondsRemaining, onSkipPrep: skipPrep)
+                        .transition(reduceMotion ? .opacity : .scale(scale: 0.95).combined(with: .opacity))
+                }
             }
-            Spacer()
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: isPrepping)
+
             GuidedSessionControlsView(
                 isPlaying: isPlaying,
                 isLastPose: index == plan.poses.count - 1,
@@ -176,40 +190,11 @@ struct GuidedSessionView: View {
                     cameraLaunch = .flow(poses: remaining.isEmpty ? plan.poses : remaining, title: plan.title)
                     HapticsManager.shared.playLightImpact()
                 },
-                onAdvance: { requestAdvance() }
+                onAdvance: requestAdvance
             )
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 20)
-    }
-
-    private var headerBar: some View {
-        GuidedPoseHeaderBar(
-            poseNumber: index + 1,
-            totalPoses: plan.poses.count,
-            onClose: {
-                HapticsManager.shared.playLightImpact()
-                if sessionInProgress { showLeaveConfirm = true } else { dismiss() }
-            },
-            onOpenMixer: {
-                HapticsManager.shared.playLightImpact()
-                showAudioMixer = true
-            }
-        )
-    }
-
-    private func progressTrack(for pose: YogaPose) -> some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.06))
-                Capsule()
-                    .fill(LinearGradient(colors: pose.gradient, startPoint: .leading, endPoint: .trailing))
-                    .frame(width: geo.size.width * CGFloat(index + 1) / CGFloat(max(1, plan.poses.count)))
-                    .shadow(color: pose.gradient.first?.opacity(0.4) ?? .clear, radius: 4)
-            }
-        }
-        .frame(height: 6)
-        .padding(.top, 4)
     }
 }
 
@@ -222,15 +207,35 @@ private extension GuidedSessionView {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(100))
                 guard !Task.isCancelled, isPlaying, !finished, let pose = current else { continue }
-                practiceElapsedSeconds += 0.1
-                withAnimation(.linear(duration: 0.1)) { progress += 0.1 / Double(max(1, pose.holdSeconds)) }
-                if progress >= 1 {
-                    advance(poseFullyHeld: true)
+                if prepSecondsRemaining > 0 {
+                    tickPrepCountdown()
                 } else {
-                    syncLiveActivity()
+                    practiceElapsedSeconds += 0.1
+                    withAnimation(.linear(duration: 0.1)) { progress += 0.1 / Double(max(1, pose.holdSeconds)) }
+                    if progress >= 1 { advance(poseFullyHeld: true) } else { syncLiveActivity() }
                 }
             }
         }
+    }
+
+    func tickPrepCountdown() {
+        prepSubsecondAccum += 0.1
+        guard prepSubsecondAccum >= 0.999 else { return }
+        prepSubsecondAccum = 0
+        prepSecondsRemaining = max(0, prepSecondsRemaining - 1)
+        if (1...3).contains(prepSecondsRemaining) {
+            HapticsManager.shared.playLightImpact()
+            if prepSecondsRemaining == 3 { audioEngine.playSFX(.woodChime) }
+        } else if prepSecondsRemaining == 0 {
+            HapticsManager.shared.playLightImpact()
+            syncLiveActivity()
+        }
+    }
+
+    func skipPrep() {
+        prepSecondsRemaining = 0
+        prepSubsecondAccum = 0
+        syncLiveActivity()
     }
 
     func stopTimer() {
@@ -241,11 +246,7 @@ private extension GuidedSessionView {
     }
 
     func speakPoseCue(_ pose: YogaPose) {
-        VoiceCoach.shared.speak(
-            cue: .pose(pose.key),
-            fallbackText: pose.instructions.first ?? pose.name,
-            force: true
-        )
+        VoiceCoach.shared.speak(cue: .pose(pose.key), fallbackText: pose.instructions.first ?? pose.name, force: true)
     }
 
     func scheduleNextPoseCue(_ pose: YogaPose) {
@@ -273,8 +274,16 @@ private extension GuidedSessionView {
         HapticsManager.shared.playLightImpact()
         creditCurrentPose(fullyHeld: wasFullyHeld)
         if index < plan.poses.count - 1 {
-            index += 1
+            let nextIndex = index + 1
+            index = nextIndex
             progress = 0
+            if GuidedPrepLogic.shouldEnterPrep(nextIndex: nextIndex, totalPoses: plan.poses.count) {
+                prepSecondsRemaining = GuidedPrepLogic.defaultPrepSeconds
+                prepSubsecondAccum = 0
+            } else {
+                prepSecondsRemaining = 0
+                prepSubsecondAccum = 0
+            }
             syncLiveActivity()
             if let nextPose = current {
                 if wasFullyHeld {
@@ -287,6 +296,8 @@ private extension GuidedSessionView {
                 }
             }
         } else {
+            prepSecondsRemaining = 0
+            prepSubsecondAccum = 0
             finish()
         }
     }
@@ -313,11 +324,14 @@ private extension GuidedSessionView {
         HapticsManager.shared.playSuccess()
         let honestSeconds = max(practiceElapsedSeconds, creditedSeconds)
         awardedMinutes = Int((honestSeconds / 60.0).rounded())
-        if awardedMinutes >= 1 {
-            app.completeSession(minutes: awardedMinutes, poseKey: plan.poses.first?.key)
-        }
+        previousStageForCompletion = SanctuaryStage.stage(forXP: app.totalXP)
+        let xpBefore = app.totalXP
+        if awardedMinutes >= 1 { app.completeSession(minutes: awardedMinutes, poseKey: plan.poses.first?.key) }
+        earnedXPForCompletion = max(0, app.totalXP - xpBefore)
         onFinished?(awardedMinutes, completedPoseCount)
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { finished = true }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.45, dampingFraction: 0.75)) {
+            finished = true
+        }
     }
 
     var totalPlanDurationSeconds: Int {
@@ -329,7 +343,7 @@ private extension GuidedSessionView {
         let hold = Double(max(1, pose.holdSeconds))
         let currentRemaining = max(0, hold * (1.0 - min(1.0, max(0.0, progress))))
         let subsequent = plan.poses.dropFirst(index + 1).reduce(0) { $0 + max(1, $1.holdSeconds) }
-        return Int(ceil(currentRemaining)) + subsequent
+        return prepSecondsRemaining + Int(ceil(currentRemaining)) + subsequent
     }
 
     var overallPlanProgress: Double {
@@ -339,6 +353,10 @@ private extension GuidedSessionView {
         return (completed + currentHeld) / Double(totalPlanDurationSeconds)
     }
 
+    func liveActivityStepTitle(for pose: YogaPose) -> String {
+        prepSecondsRemaining > 0 ? L("Get ready: %@", pose.name) : pose.name
+    }
+
     func startLiveActivity() {
         guard let pose = current, !finished else { return }
         liveActivityToken = LiveActivityManager.shared.start(
@@ -346,12 +364,12 @@ private extension GuidedSessionView {
                 kind: .yoga,
                 title: plan.title,
                 totalDurationSeconds: totalPlanDurationSeconds,
-                stepTitle: pose.name,
+                stepTitle: liveActivityStepTitle(for: pose),
                 stepIndex: index + 1,
                 totalSteps: plan.poses.count,
                 remainingSeconds: remainingPlanSeconds,
                 initialProgress: overallPlanProgress,
-                isPaused: !isPlaying
+                isPaused: !isPlaying || prepSecondsRemaining > 0
             )
         )
     }
@@ -360,12 +378,12 @@ private extension GuidedSessionView {
         guard let pose = current, !finished else { return }
         LiveActivityManager.shared.update(
             PracticeActivityStateUpdate(
-                stepTitle: pose.name,
+                stepTitle: liveActivityStepTitle(for: pose),
                 stepIndex: index + 1,
                 totalSteps: plan.poses.count,
                 remainingSeconds: remainingPlanSeconds,
                 progress: overallPlanProgress,
-                isPaused: !isPlaying
+                isPaused: !isPlaying || prepSecondsRemaining > 0
             ),
             token: liveActivityToken
         )

@@ -2,304 +2,59 @@ internal import SwiftUI
 
 struct AIPoseGuideView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let pose: YogaPose
-    var onStartCamera: (() -> Void)? = nil
-    var onStartPractice: (() -> Void)? = nil
-    
+    let onStartCamera: (() -> Void)?
+    let onStartPractice: (() -> Void)?
+
     @State private var scanAnimation = false
     @State private var rotateScanner = false
     @State private var appearAnimation = false
-    
-    
+
+    private let palette = SanctuaryPalette.night
+
+    init(
+        pose: YogaPose,
+        onStartCamera: (() -> Void)? = nil,
+        onStartPractice: (() -> Void)? = nil
+    ) {
+        self.pose = pose
+        self.onStartCamera = onStartCamera
+        self.onStartPractice = onStartPractice
+    }
+
     private var aiData: AIPoseAnalysisData {
         YogaPoseAIContent.getAnalysis(for: pose.key)
     }
-    
+
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            
-            // Neon accent blobs - positioned cleanly without layout stretching
-            ZStack {
-                Circle()
-                    .fill(pose.gradient.first?.opacity(0.18) ?? .mint.opacity(0.15))
-                    .frame(width: 250, height: 250)
-                    .blur(radius: 60)
-                    .offset(x: -80, y: -50)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                
-                Circle()
-                    .fill(pose.gradient.last?.opacity(0.18) ?? .indigo.opacity(0.15))
-                    .frame(width: 250, height: 250)
-                    .blur(radius: 60)
-                    .offset(x: 80, y: -20)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            }
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-            
+            SanctuaryBackdropView(animate: !reduceMotion, paletteOverride: .night)
+
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
-                
-                // --- HEADER SECTION ---
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("POSE GUIDE")
-                            .font(.system(size: 9, weight: .black, design: .rounded))
-                            .foregroundStyle(LinearGradient(colors: pose.gradient, startPoint: .leading, endPoint: .trailing))
-                            .tracking(2.0)
-                        
-                        Text(pose.name)
-                            .font(.system(size: 24, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
-                            .minimumScaleFactor(0.8)
-                        
-                        Text(pose.sanskrit)
-                            .font(.system(size: 13, weight: .medium, design: .serif).italic())
-                            .foregroundStyle(.white.opacity(0.5))
-                    }
-                    
-                    Spacer()
-                    
-                    // Close button
-                    Button {
-                        HapticsManager.shared.playLightImpact()
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.7))
-                            .padding(9)
-                            .background(Color.white.opacity(0.08), in: Circle())
-                            .overlay(Circle().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.top, 16)
-                
-                // --- INTERACTIVE AI HOLOGRAM RADAR ---
-                VStack(spacing: 12) {
-                    ZStack {
-                        // Background radar rings
-                        Circle()
-                            .stroke(Color.white.opacity(0.03), lineWidth: 1)
-                            .frame(width: 120, height: 120)
-                        Circle()
-                            .stroke(Color.white.opacity(0.05), lineWidth: 1.5)
-                            .frame(width: 95, height: 95)
-                        Circle()
-                            .stroke(Color.white.opacity(0.08), lineWidth: 2)
-                            .frame(width: 70, height: 70)
-                        
-                        // Rotating dashed outer scan ring
-                        Circle()
-                            .trim(from: 0, to: 0.6)
-                            .stroke(
-                                LinearGradient(colors: pose.gradient, startPoint: .top, endPoint: .bottom),
-                                style: StrokeStyle(lineWidth: 2.0, lineCap: .round, dash: [6, 10])
-                            )
-                            .frame(width: 108, height: 108)
-                            .rotationEffect(.degrees(rotateScanner ? 360 : 0))
-                        
-                        // Animated scanner sweeping line (radar wave)
-                        Circle()
-                            .fill(
-                                RadialGradient(
-                                    gradient: Gradient(colors: [pose.gradient.first?.opacity(0.22) ?? .mint.opacity(0.22), .clear]),
-                                    center: .center,
-                                    startRadius: 0,
-                                    endRadius: 54
-                                )
-                            )
-                            .frame(width: 108, height: 108)
-                            .scaleEffect(scanAnimation ? 1.05 : 0.9)
-                        
-                        // Holographic Laser scan line
-                        Rectangle()
-                            .fill(LinearGradient(colors: [.clear, pose.gradient.first?.opacity(0.4) ?? .mint, .clear], startPoint: .leading, endPoint: .trailing))
-                            .frame(height: 2)
-                            .offset(y: scanAnimation ? 48 : -48)
-                            .blur(radius: 0.8)
-                        
-                        // Central Icon representing pose
-                        ZStack {
-                            Circle()
-                                .fill(LinearGradient(colors: pose.gradient.map { $0.opacity(0.2) }, startPoint: .topLeading, endPoint: .bottomTrailing))
-                                .frame(width: 56, height: 56)
-                                .overlay(
-                                    Circle()
-                                        .strokeBorder(
-                                            LinearGradient(colors: pose.gradient.map { $0.opacity(0.6) }, startPoint: .topLeading, endPoint: .bottomTrailing),
-                                            lineWidth: 1.2
-                                        )
-                                )
-                                .shadow(color: pose.gradient.first?.opacity(0.4) ?? .clear, radius: 10)
-                            
-                            AnimatedPoseView(pose: pose, size: 56)
-                        }
-                    }
-                    .frame(height: 120)
-                    
-                    // Decorative guide badge (camera is not running on this screen)
-                    HStack(spacing: 4) {
-                        Image(systemName: "book.fill")
-                            .font(.system(size: 7, weight: .bold))
-                        Text(L("guide.badge"))
-                            .font(.system(size: 7, weight: .bold, design: .rounded))
-                    }
-                    .foregroundStyle(pose.gradient.first ?? .mint)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background((pose.gradient.first ?? .mint).opacity(0.08), in: Capsule())
-                    .overlay(Capsule().strokeBorder((pose.gradient.first ?? .mint).opacity(0.2), lineWidth: 1))
-                }
-                
-                // --- TARGET MUSCLES ---
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Targeted Muscles")
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .padding(.horizontal, 4)
-                    
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(aiData.targetedMuscles, id: \.self) { muscle in
-                                Text(muscle)
-                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(Color.white.opacity(0.06), in: Capsule())
-                                    .overlay(
-                                        Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-                                    )
-                            }
-                        }
-                        .padding(.horizontal, 2)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                
-                // --- LAUNCH AI COACH BUTTONS (LIFTED UP!) ---
-                VStack(spacing: 10) {
-                    if let onStartCamera {
-                        Button {
-                            HapticsManager.shared.playSuccess()
-                            dismiss()
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                onStartCamera()
-                            }
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "camera.viewfinder")
-                                    .font(.system(size: 16, weight: .bold))
-                                Text("Practice with Camera")
-                                    .font(.system(size: 15, weight: .bold, design: .rounded))
-                            }
-                            .foregroundStyle(.black)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(
-                                LinearGradient(colors: pose.gradient, startPoint: .leading, endPoint: .trailing)
-                            )
-                            .clipShape(Capsule())
-                            .shadow(color: pose.gradient.first?.opacity(0.4) ?? .clear, radius: 10, y: 4)
-                        }
-                        .buttonStyle(.tactile)
-                    }
-                    
-                    if let onStartPractice {
-                        Button {
-                            HapticsManager.shared.playLightImpact()
-                            dismiss()
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                onStartPractice()
-                            }
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "play.fill")
-                                    .font(.system(size: 14))
-                                Text("Start Standard Practice")
-                                    .font(.system(size: 15, weight: .bold, design: .rounded))
-                            }
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(Color.white.opacity(0.08))
-                            .clipShape(Capsule())
-                            .overlay(
-                                Capsule().strokeBorder(Color.white.opacity(0.15), lineWidth: 1.2)
-                            )
-                        }
-                        .buttonStyle(.tactile)
-                    }
-                }
-                .padding(.top, 4)
-                
-                // --- POSE INSTRUCTIONS (STEPS) ---
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "list.number")
-                            .font(.system(size: 14))
-                            .foregroundStyle(pose.gradient.first ?? .mint)
-                        Text("Practice Steps")
-                            .font(.system(size: 14, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
-                    }
-                    
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(Array(pose.instructions.enumerated()), id: \.offset) { index, step in
-                            HStack(alignment: .top, spacing: 8) {
-                                Text("\(index + 1)")
-                                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                                    .foregroundStyle(pose.gradient.first ?? .mint)
-                                    .frame(width: 18, height: 18)
-                                    .background(pose.gradient.first?.opacity(0.12) ?? .clear, in: Circle())
-                                
-                                Text(step)
-                                    .font(.system(size: 11, weight: .medium))
-                                    .foregroundStyle(.white.opacity(0.8))
-                                    .lineSpacing(2)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                }
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white.opacity(0.02))
-                .cornerRadius(20)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 20)
-                        .strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
-                )
-                
-                // --- AI INSIGHTS CAROUSEL ---
-                let categoryData = YogaPoseAIContent.getCategoryAnalysis(for: pose.category)
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "text.book.closed.fill")
-                            .font(.system(size: 14))
-                            .foregroundStyle(pose.gradient.first ?? .mint)
-                        Text("Insights & Tips")
-                            .font(.system(size: 14, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
-                    }
-                    .padding(.horizontal, 4)
-                    
-                    AIPoseAnalysisCarousel(
+                    headerSection
+                    AIPoseHologramRadarSection(
                         pose: pose,
-                        aiData: aiData,
-                        categoryData: categoryData
+                        scanAnimation: scanAnimation,
+                        rotateScanner: rotateScanner,
+                        reduceMotion: reduceMotion
                     )
+                    targetedMusclesSection
+                    actionButtonsSection
+                    practiceStepsSection
+                    insightsSection
                 }
-                .padding(.bottom, 24)
+                .padding(.horizontal)
             }
-            .padding(.horizontal)
-        }
         }
         .opacity(appearAnimation ? 1.0 : 0.0)
         .onAppear {
+            if reduceMotion {
+                appearAnimation = true
+                return
+            }
             withAnimation(.easeOut(duration: 0.45)) {
                 appearAnimation = true
             }
@@ -311,6 +66,179 @@ struct AIPoseGuideView: View {
             }
         }
     }
+
+    private var headerSection: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("POSE GUIDE")
+                    .font(SanctuaryFont.roundedCaption(10))
+                    .foregroundStyle(palette.primaryAccent)
+                    .tracking(2.0)
+
+                Text(pose.name)
+                    .font(SanctuaryFont.serifTitle(26))
+                    .foregroundStyle(palette.textPrimary)
+                    .minimumScaleFactor(0.8)
+
+                Text(pose.sanskrit)
+                    .font(SanctuaryFont.serifSubtitle(13).italic())
+                    .foregroundStyle(palette.textSecondary)
+            }
+
+            Spacer()
+
+            Button {
+                HapticsManager.shared.playLightImpact()
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(palette.textSecondary)
+                    .frame(width: 32, height: 32)
+                    .sanctuaryGlass(cornerRadius: 16, paletteOverride: .night)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L("Close"))
+        }
+        .padding(.top, 16)
+    }
+
+    private var targetedMusclesSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Targeted Muscles")
+                .font(SanctuaryFont.roundedCaption(12))
+                .foregroundStyle(palette.textSecondary)
+                .padding(.horizontal, 4)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(aiData.targetedMuscles, id: \.self) { muscle in
+                        Text(muscle)
+                            .font(SanctuaryFont.roundedCaption(11))
+                            .foregroundStyle(palette.textPrimary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .sanctuaryGlass(cornerRadius: 14, paletteOverride: .night)
+                    }
+                }
+                .padding(.horizontal, 2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var actionButtonsSection: some View {
+        VStack(spacing: 10) {
+            if let onStartCamera {
+                Button {
+                    HapticsManager.shared.playSuccess()
+                    dismiss()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        onStartCamera()
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "camera.viewfinder")
+                            .font(.system(size: 16, weight: .bold))
+                        Text("Practice with Camera")
+                            .font(SanctuaryFont.roundedTitle(15))
+                    }
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(
+                        LinearGradient(
+                            colors: [palette.primaryAccent, palette.secondaryAccent],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .clipShape(Capsule())
+                    .shadow(color: palette.primaryAccent.opacity(0.35), radius: 10, y: 4)
+                }
+                .buttonStyle(.tactile)
+            }
+
+            if let onStartPractice {
+                Button {
+                    HapticsManager.shared.playLightImpact()
+                    dismiss()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        onStartPractice()
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 14))
+                        Text("Start Standard Practice")
+                            .font(SanctuaryFont.roundedTitle(15))
+                    }
+                    .foregroundStyle(palette.textPrimary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .sanctuaryGlass(cornerRadius: 28, paletteOverride: .night)
+                }
+                .buttonStyle(.tactile)
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    private var practiceStepsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "list.number")
+                    .font(.system(size: 14))
+                    .foregroundStyle(palette.primaryAccent)
+                Text("Practice Steps")
+                    .font(SanctuaryFont.roundedTitle(14))
+                    .foregroundStyle(palette.textPrimary)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Array(pose.instructions.enumerated()), id: \.offset) { index, step in
+                    HStack(alignment: .top, spacing: 8) {
+                        Text("\(index + 1)")
+                            .font(SanctuaryFont.roundedCaption(10))
+                            .foregroundStyle(palette.primaryAccent)
+                            .frame(width: 18, height: 18)
+                            .background(palette.primaryAccent.opacity(0.14), in: Circle())
+
+                        Text(step)
+                            .font(SanctuaryFont.roundedBody(12))
+                            .foregroundStyle(palette.textPrimary.opacity(0.85))
+                            .lineSpacing(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sanctuaryGlass(cornerRadius: 20, paletteOverride: .night)
+    }
+
+    private var insightsSection: some View {
+        let categoryData = YogaPoseAIContent.getCategoryAnalysis(for: pose.category)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "text.book.closed.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(palette.primaryAccent)
+                Text("Insights & Tips")
+                    .font(SanctuaryFont.roundedTitle(14))
+                    .foregroundStyle(palette.textPrimary)
+            }
+            .padding(.horizontal, 4)
+
+            AIPoseAnalysisCarousel(
+                pose: pose,
+                aiData: aiData,
+                categoryData: categoryData
+            )
+        }
+        .padding(.bottom, 24)
+    }
 }
 
 #Preview {
@@ -319,4 +247,5 @@ struct AIPoseGuideView: View {
         onStartCamera: {},
         onStartPractice: {}
     )
+    .environment(ThemeManager.shared)
 }

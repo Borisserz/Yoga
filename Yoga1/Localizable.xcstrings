@@ -3467,6 +3467,40 @@
         }
       }
     },
+    "Get into %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get into %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Примите позу: %@"
+          }
+        }
+      }
+    },
+    "Get ready: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get ready: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приготовьтесь: %@"
+          }
+        }
+      }
+    },
     "Good Lighting": {
       "localizations": {
         "en": {
@@ -6346,6 +6380,23 @@
         }
       }
     },
+    "Poses Completed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poses Completed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выполнено поз"
+          }
+        }
+      }
+    },
     "Powerful pose! Hold it!": {
       "extractionState": "manual",
       "localizations": {
@@ -7977,6 +8028,23 @@
         }
       }
     },
+    "Skip prep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip prep"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропустить"
+          }
+        }
+      }
+    },
     "Slide your back leg further behind you": {
       "extractionState": "manual",
       "localizations": {
@@ -8210,6 +8278,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Стадия %lld из %lld"
+          }
+        }
+      }
+    },
+    "Stage Evolved!": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stage Evolved!"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новый этап!"
           }
         }
       }
@@ -9236,6 +9321,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Это имя будет отображаться в Лиге"
+          }
+        }
+      }
+    },
+    "Time Spent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time Spent"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Время практики"
           }
         }
       }
