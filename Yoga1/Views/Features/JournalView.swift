@@ -73,7 +73,8 @@ struct JournalView: View {
                         WeeklyBodyHeatmapCard(
                             sessions: app.sessions,
                             levelKey: app.onboardingLevelKey,
-                            palette: palette
+                            palette: palette,
+                            isVisible: isRootVisible && activeFullScreen == nil && selectedPose == nil
                         ) { plan in
                             activeFullScreen = .quickPlan(plan)
                         }
@@ -343,6 +344,7 @@ private struct WeeklyBodyHeatmapCard: View {
     let sessions: [SessionRecord]
     let levelKey: String
     let palette: SanctuaryPalette
+    let isVisible: Bool
     let onPracticeZone: (DailyPlan) -> Void
 
     @State private var selectedZone: BodyFocusZone?
@@ -352,11 +354,13 @@ private struct WeeklyBodyHeatmapCard: View {
         sessions: [SessionRecord],
         levelKey: String,
         palette: SanctuaryPalette,
+        isVisible: Bool = true,
         onPracticeZone: @escaping (DailyPlan) -> Void
     ) {
         self.sessions = sessions
         self.levelKey = levelKey
         self.palette = palette
+        self.isVisible = isVisible
         self.onPracticeZone = onPracticeZone
         _summary = State(initialValue: BodyHeatmapAnalytics.compute(sessions: sessions))
     }
@@ -389,7 +393,8 @@ private struct WeeklyBodyHeatmapCard: View {
                     selectedZone = zone
                 },
                 palette: palette,
-                height: 296
+                height: 296,
+                isVisible: isVisible
             )
 
             if let zone = activeZone {

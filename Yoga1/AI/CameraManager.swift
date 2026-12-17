@@ -58,6 +58,7 @@ final class CameraManager {
     @ObservationIgnored nonisolated(unsafe) private var previewRotationObservation: NSKeyValueObservation?
     @ObservationIgnored nonisolated(unsafe) private var captureRotationObservation: NSKeyValueObservation?
     @ObservationIgnored private var sessionGeneration: UInt64 = 0
+    @ObservationIgnored private let generationBox = AtomicUInt64Box(0)
     @ObservationIgnored private var isStopped = false
 
     init(defaults: UserDefaults = .standard) {
@@ -83,6 +84,22 @@ final class CameraManager {
                 captureSession.stopRunning()
             }
         }
+    }
+
+    @discardableResult
+    private func advanceSessionGeneration() -> UInt64 {
+        sessionGeneration &+= 1
+        generationBox.value = sessionGeneration
+        return sessionGeneration
+    }
+
+    func advanceSessionGenerationForTesting() -> UInt64 {
+        advanceSessionGeneration()
+    }
+
+    func processVisionResultForTesting(_ result: VisionFrameResult, generation: UInt64) {
+        guard !isStopped, sessionGeneration == generation else { return }
+        handleVisionResult(result)
     }
 
     func resetHandsFreeTracker() {
@@ -141,7 +158,7 @@ final class CameraManager {
             return
         }
 
-        sessionGeneration &+= 1
+        let generation = advanceSessionGeneration()
         cameraPosition = nextPosition
         currentVideoDevice = targetDevice
         smoother.reset()
@@ -151,14 +168,12 @@ final class CameraManager {
         handHoldProgress = 0
         HapticsManager.shared.playLightImpact()
 
-        configureRotationCoordinator(for: targetDevice, previewLayer: attachedPreviewLayer)
-
         let captureSession = session
         let output = videoOutput
-        let generation = sessionGeneration
         sessionQueue.async { [weak self] in
             captureSession.beginConfiguration()
             let previousInputs = captureSession.inputs
+            let previousDevice = (previousInputs.first as? AVCaptureDeviceInput)?.device
             for existing in previousInputs {
                 captureSession.removeInput(existing)
             }
@@ -166,12 +181,19 @@ final class CameraManager {
                 captureSession.addInput(newInput)
                 Self.configureVideoDevice(targetDevice)
                 if let connection = output.connection(with: .video) {
+                    if connection.isVideoRotationAngleSupported(90) {
+                        connection.videoRotationAngle = 90
+                    }
                     if connection.isVideoMirroringSupported {
                         connection.automaticallyAdjustsVideoMirroring = false
                         connection.isVideoMirrored = (nextPosition == .front)
                     }
                 }
                 captureSession.commitConfiguration()
+                Task { @MainActor [weak self] in
+                    guard let self, !self.isStopped, self.sessionGeneration == generation else { return }
+                    self.configureRotationCoordinator(for: targetDevice, previewLayer: self.attachedPreviewLayer)
+                }
             } else {
                 var restored = false
                 for existing in previousInputs where captureSession.canAddInput(existing) {
@@ -182,7 +204,12 @@ final class CameraManager {
                 Task { @MainActor [weak self] in
                     guard let self, self.sessionGeneration == generation else { return }
                     if restored {
-                        self.cameraPosition = (nextPosition == .front) ? .back : .front
+                        let fallbackPosition: AVCaptureDevice.Position = (nextPosition == .front) ? .back : .front
+                        self.cameraPosition = fallbackPosition
+                        self.currentVideoDevice = previousDevice
+                        if let previousDevice {
+                            self.configureRotationCoordinator(for: previousDevice, previewLayer: self.attachedPreviewLayer)
+                        }
                     } else {
                         self.cameraSetupError = true
                     }
@@ -195,8 +222,7 @@ final class CameraManager {
         registerSessionObserversIfNeeded()
         isStopped = false
         cameraSetupError = false
-        sessionGeneration &+= 1
-        let expectedGeneration = sessionGeneration
+        advanceSessionGeneration()
         let captureSession = session
         let output = videoOutput
         let camQueue = cameraQueue
@@ -206,9 +232,9 @@ final class CameraManager {
         if let existing = cameraDelegate {
             delegate = existing
         } else {
-            let created = CameraDelegate(handsFreeBox: handsFreeBox) { [weak self] result in
+            let created = CameraDelegate(handsFreeBox: handsFreeBox, generationBox: generationBox) { [weak self] result, frameGeneration in
                 Task { @MainActor [weak self] in
-                    guard let self, !self.isStopped, self.sessionGeneration == expectedGeneration else { return }
+                    guard let self, !self.isStopped, self.sessionGeneration == frameGeneration else { return }
                     self.handleVisionResult(result)
                 }
             }
@@ -282,7 +308,7 @@ final class CameraManager {
 
     func stopSession() {
         isStopped = true
-        sessionGeneration &+= 1
+        advanceSessionGeneration()
         previewRotationObservation?.invalidate()
         previewRotationObservation = nil
         captureRotationObservation?.invalidate()
@@ -558,7 +584,8 @@ nonisolated final class VisionProcessor: @unchecked Sendable {
 
 nonisolated final class CameraDelegate: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     private let handsFreeBox: AtomicBoolBox
-    private let onUpdate: @Sendable (VisionFrameResult) -> Void
+    private let generationBox: AtomicUInt64Box
+    private let onUpdate: @Sendable (VisionFrameResult, UInt64) -> Void
     private let bodyFrameCounter = FrameCounter()
     private let visionProcessor = VisionProcessor()
     private let processingLock = NSLock()
@@ -566,9 +593,11 @@ nonisolated final class CameraDelegate: NSObject, AVCaptureVideoDataOutputSample
 
     init(
         handsFreeBox: AtomicBoolBox,
-        onUpdate: @escaping @Sendable (VisionFrameResult) -> Void
+        generationBox: AtomicUInt64Box = AtomicUInt64Box(0),
+        onUpdate: @escaping @Sendable (VisionFrameResult, UInt64) -> Void
     ) {
         self.handsFreeBox = handsFreeBox
+        self.generationBox = generationBox
         self.onUpdate = onUpdate
         super.init()
     }
@@ -599,6 +628,7 @@ nonisolated final class CameraDelegate: NSObject, AVCaptureVideoDataOutputSample
         }
         let detectBody = bodyFrameCounter.incrementAndCheck(stride: bodyStride)
         let handsFreeEnabled = handsFreeBox.value
+        let frameGeneration = generationBox.value
 
         autoreleasepool {
             do {
@@ -607,7 +637,7 @@ nonisolated final class CameraDelegate: NSObject, AVCaptureVideoDataOutputSample
                     detectBody: detectBody,
                     handsFreeEnabled: handsFreeEnabled
                 ) {
-                    onUpdate(result)
+                    onUpdate(result, frameGeneration)
                 }
             } catch {
                 if (error as NSError).code != -10810 {

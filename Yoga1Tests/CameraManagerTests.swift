@@ -67,4 +67,32 @@ final class CameraManagerTests: XCTestCase {
         engine.skipPrep()
         XCTAssertEqual(engine.prepSecondsRemaining, 0)
     }
+
+    func testAtomicUInt64BoxReadsAndWritesGeneration() {
+        let box = AtomicUInt64Box(1)
+        XCTAssertEqual(box.value, 1)
+        box.value = 42
+        XCTAssertEqual(box.value, 42)
+    }
+
+    @MainActor
+    func testCameraManagerIgnoresStaleGenerationAndAcceptsNewGeneration() {
+        let manager = CameraManager()
+        let firstGeneration = manager.advanceSessionGenerationForTesting()
+        let secondGeneration = manager.advanceSessionGenerationForTesting()
+
+        let staleResult = VisionFrameResult(
+            joints: [.nose: CGPoint(x: 0.25, y: 0.25)],
+            isOpenPalmDetected: nil
+        )
+        manager.processVisionResultForTesting(staleResult, generation: firstGeneration)
+        XCTAssertTrue(manager.joints.isEmpty)
+
+        let freshResult = VisionFrameResult(
+            joints: [.nose: CGPoint(x: 0.5, y: 0.2)],
+            isOpenPalmDetected: nil
+        )
+        manager.processVisionResultForTesting(freshResult, generation: secondGeneration)
+        XCTAssertEqual(manager.joints[.nose], CGPoint(x: 0.5, y: 0.2))
+    }
 }

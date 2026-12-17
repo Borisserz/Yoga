@@ -84,6 +84,7 @@ struct BuilderFocusZonesCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var selectedZones: Set<BodyFocusZone>
     let palette: SanctuaryPalette
+    var isVisible: Bool = true
 
     private let columns = [
         GridItem(.adaptive(minimum: 102), spacing: 8)
@@ -124,7 +125,8 @@ struct BuilderFocusZonesCard: View {
                     }
                 },
                 palette: palette,
-                height: 272
+                height: 272,
+                isVisible: isVisible
             )
 
             LazyVGrid(columns: columns, spacing: 8) {

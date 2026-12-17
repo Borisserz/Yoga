@@ -47,6 +47,7 @@ struct PracticeBuilderView: View {
     @State private var activeLaunch: BuilderLaunch?
     @State private var showAIConsent = false
     @State private var animateBackground = false
+    @State private var isScreenVisible = false
     @State private var hasInitialized = false
     @State private var networkMonitor = NetworkMonitor.shared
     @State private var generateTask: Task<Void, Never>?
@@ -64,7 +65,11 @@ struct PracticeBuilderView: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 18) {
                     BuilderGoalSelectorCard(selectedGoal: $selectedGoal, palette: palette)
-                    BuilderFocusZonesCard(selectedZones: $selectedZones, palette: palette)
+                    BuilderFocusZonesCard(
+                        selectedZones: $selectedZones,
+                        palette: palette,
+                        isVisible: isScreenVisible && activeLaunch == nil && !showAIConsent
+                    )
                     BuilderParametersCard(
                         durationMinutes: $durationMinutes,
                         level: $level,
@@ -175,6 +180,7 @@ struct PracticeBuilderView: View {
         }
         .onAppear {
             animateBackground = !reduceMotion
+            isScreenVisible = true
             if !hasInitialized {
                 hasInitialized = true
                 level = AdaptivePlanEngine.level(for: app.onboardingLevelKey)
@@ -183,6 +189,7 @@ struct PracticeBuilderView: View {
         }
         .onDisappear {
             animateBackground = false
+            isScreenVisible = false
             generateTask?.cancel()
             generateTask = nil
         }

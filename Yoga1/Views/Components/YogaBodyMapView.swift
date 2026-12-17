@@ -14,6 +14,7 @@ struct YogaBodyMapView: View {
     let mode: YogaBodyMapMode
     let palette: SanctuaryPalette
     var height: CGFloat = 264
+    var isVisible: Bool = true
 
     @State private var clockStartDate = Date()
     @State private var medallionBump = false
@@ -41,7 +42,7 @@ struct YogaBodyMapView: View {
     }
 
     var body: some View {
-        let isAnimating = !reduceMotion && scenePhase == .active
+        let isAnimating = isVisible && !reduceMotion && scenePhase == .active
         let states = renderStates
         let focused = externalSelectedZone
 

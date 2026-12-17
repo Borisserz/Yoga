@@ -131,6 +131,28 @@ nonisolated final class AtomicBoolBox: @unchecked Sendable {
     }
 }
 
+nonisolated final class AtomicUInt64Box: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: UInt64
+
+    init(_ initialValue: UInt64 = 0) {
+        self.storage = initialValue
+    }
+
+    var value: UInt64 {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return storage
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            storage = newValue
+        }
+    }
+}
+
 nonisolated struct VisionFrameResult: Sendable {
     let joints: [VNHumanBodyPoseObservation.JointName: CGPoint]?
     let jointConfidences: [VNHumanBodyPoseObservation.JointName: Float]?

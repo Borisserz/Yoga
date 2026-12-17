@@ -3,7 +3,7 @@
 ## Already configured in the project
 - Shared scheme `Yoga1` → **Archive = Release**
 - Deployment target **iOS 18.6** (app + tests)
-- Display Name **Yoga Epic**
+- Display Name **Yoga Coach & relax**
 - Category **Healthcare & Fitness**
 - Team `LSCCP92LMG`, bundle `com.borisdev.Yoga`
 

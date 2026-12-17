@@ -65,6 +65,7 @@ struct AIPoseGuideView: View {
                 rotateScanner = true
             }
         }
+        .preferredColorScheme(.dark)
     }
 
     private var headerSection: some View {

@@ -123,6 +123,7 @@ struct StandardPosePracticeView: View {
                 isPlaying = true
             }
         }
+        .preferredColorScheme(.dark)
     }
 
     private var practiceContent: some View {

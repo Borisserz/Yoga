@@ -90,6 +90,7 @@ struct AmbientSceneView: View {
             logIfMeaningful()
         }
         .accessibilityLabel("Ambient relaxation breathing guide")
+        .preferredColorScheme(.dark)
     }
 
     private func breathingExpansion(elapsed: Double, isAnimating: Bool) -> Double {

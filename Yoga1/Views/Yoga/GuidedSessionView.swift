@@ -247,6 +247,7 @@ struct GuidedSessionView: View {
         } message: {
             Text("Hold at least one pose before finishing. Skipping early won't count as a full session.")
         }
+        .preferredColorScheme(.dark)
     }
 
     private func practiceContent(for pose: YogaPose) -> some View {
