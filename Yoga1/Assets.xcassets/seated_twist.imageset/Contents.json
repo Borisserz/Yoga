@@ -1,17 +1,8 @@
 {
   "images": [
     {
-      "filename": "seated_twist.png",
-      "idiom": "universal",
-      "scale": "1x"
-    },
-    {
-      "idiom": "universal",
-      "scale": "2x"
-    },
-    {
-      "idiom": "universal",
-      "scale": "3x"
+      "filename": "seated_twist.heic",
+      "idiom": "universal"
     }
   ],
   "info": {

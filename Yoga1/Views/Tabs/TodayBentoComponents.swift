@@ -10,27 +10,39 @@ struct SanctuaryPreviewCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let totalXP: Int
+    var transitionNamespace: Namespace.ID? = nil
     @State private var isFloating = false
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
         let stage = SanctuaryStage.stage(forXP: totalXP)
-        let stageTint = (stage.fallbackColors.first ?? palette.primaryAccent).opacity(0.14)
+        let stageTint = stage.fallbackColors.first ?? palette.primaryAccent
 
-        NavigationLink(value: TodayRoute.sanctuary) {
+        sanctuaryLink(stage: stage, palette: palette, stageTint: stageTint)
+            .onAppear {
+                guard !reduceMotion, !isFloating else { return }
+                withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) { isFloating = true }
+            }
+    }
+
+    @ViewBuilder
+    private func sanctuaryLink(stage: SanctuaryStage, palette: SanctuaryPalette, stageTint: Color) -> some View {
+        let link = NavigationLink(value: TodayRoute.sanctuary) {
             HStack(spacing: 16) {
                 dioramaPreview(stage: stage, palette: palette)
                 stageDetails(stage: stage, palette: palette)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .sanctuaryGlass(cornerRadius: 24, tint: stageTint)
-            .card3DTilt(maxTilt: 8, cornerRadius: 24, specularGlare: true)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card, elevated: true, tint: stageTint)
+            .card3DTilt(maxTilt: 6, cornerRadius: SanctuaryRadius.card, specularGlare: true)
         }
         .buttonStyle(.plain)
-        .onAppear {
-            guard !reduceMotion, !isFloating else { return }
-            withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) { isFloating = true }
+
+        if let transitionNamespace {
+            link.matchedTransitionSource(id: "sanctuaryHero", in: transitionNamespace)
+        } else {
+            link
         }
     }
 
@@ -52,7 +64,7 @@ struct SanctuaryPreviewCard: View {
 
     @ViewBuilder
     private func dioramaImage(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
-        if UIImage(named: stage.assetName) != nil {
+        if BundledAssetRegistry.hasImage(named: stage.assetName) {
             SanctuaryArtworkPortal(assetName: stage.assetName, size: 84, shape: .rounded(22), shadowRadius: 8)
         } else {
             let grad = LinearGradient(colors: stage.fallbackColors, startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -77,7 +89,8 @@ struct SanctuaryPreviewCard: View {
                 Spacer()
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.textSecondary)
             }
-            Text(stage.title).font(SanctuaryFont.serifTitle(20)).foregroundStyle(palette.textPrimary).lineLimit(1)
+            Text(stage.title).font(SanctuaryFont.serifTitle(20)).foregroundStyle(palette.textPrimary)
+                .lineLimit(1).minimumScaleFactor(0.75)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.border)
@@ -93,9 +106,11 @@ struct SanctuaryPreviewCard: View {
                 Spacer()
                 if let next = stage.nextStage {
                     Text(L("%lld XP to %@", max(0, next.minimumXP - totalXP), next.title))
-                        .font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.textSecondary).lineLimit(1)
+                        .font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.textSecondary)
+                        .lineLimit(1).minimumScaleFactor(0.72)
                 } else {
                     Text("Max stage reached").font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.secondaryAccent)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
         }
@@ -121,21 +136,21 @@ struct BentoQuickActionsRow: View {
             NavigationLink { MeditationLibraryView() } label: {
                 BentoQuickActionCard(
                     title: "Meditate",
-                    description: String(localized: "Find calm and clarity with mindful practices"),
-                    systemImage: "moon.stars.fill", assetName: "med_cat_stress", accentColor: .indigo, palette: palette
+                    description: L("Find calm and clarity with mindful practices"),
+                    systemImage: "moon.stars.fill", assetName: "med_cat_stress", accentColor: palette.calmIndigo, palette: palette
                 )
             }
             NavigationLink { BreathCoachView() } label: {
                 BentoQuickActionCard(
                     title: "Breathing",
-                    description: String(localized: "Relieve stress and increase immediate focus"),
+                    description: L("Relieve stress and increase immediate focus"),
                     systemImage: "wind", assetName: "breath_box", accentColor: palette.primaryAccent, palette: palette
                 )
             }
             NavigationLink { ChallengeArenaView() } label: {
                 BentoQuickActionCard(
                     title: "Quests",
-                    description: String(localized: "Join active goals and collect achievements"),
+                    description: L("Join active goals and collect achievements"),
                     systemImage: "flame.fill", assetName: "quest_1", accentColor: palette.secondaryAccent, palette: palette
                 )
             }
@@ -170,17 +185,17 @@ private struct BentoQuickActionCard: View {
                 Text(title).font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
                     .lineLimit(1).minimumScaleFactor(0.85)
                 Text(description).font(SanctuaryFont.roundedBody(12)).foregroundStyle(palette.textSecondary)
-                    .lineLimit(2).multilineTextAlignment(.leading)
+                    .lineLimit(2).minimumScaleFactor(0.85).multilineTextAlignment(.leading)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .topLeading)
         .padding(14)
-        .sanctuaryGlass(cornerRadius: 22, tint: accentColor.opacity(palette.isDark ? 0.14 : 0.10))
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card, tint: accentColor)
     }
 
     @ViewBuilder
     private var iconBadge: some View {
-        if UIImage(named: assetName) != nil {
+        if BundledAssetRegistry.hasImage(named: assetName) {
             SanctuaryArtworkPortal(assetName: assetName, size: 40, shape: .rounded(14), borderWidth: 1.0, shadowRadius: 4)
         } else {
             ZStack {
@@ -199,11 +214,12 @@ private struct BentoQuickActionCard: View {
 
 // MARK: - 3D Intensity Selector
 
-/// Selector to tune today's adaptive practice intensity (Auto, Restore, Balanced, Energize).
+/// Compact segmented glass pill selector to tune today's adaptive practice intensity (Auto, Restore, Balanced, Energize).
 struct IntensitySelector3D: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var pillNS
 
     @Binding var selection: PracticeIntensity?
 
@@ -212,43 +228,58 @@ struct IntensitySelector3D: View {
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
 
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Tune today's energy").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
-            HStack(spacing: 8) {
-                ForEach(options, id: \.self) { opt in intensityChip(for: opt, palette: palette) }
+        SanctuaryGlassGroup(spacing: 4) {
+            HStack(spacing: 4) {
+                ForEach(options, id: \.self) { opt in
+                    intensityChip(for: opt, palette: palette)
+                }
             }
+            .padding(4)
+            .sanctuaryGlass(cornerRadius: SanctuaryRadius.card, interactive: true)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L("Tune today's energy"))
     }
 
     private func intensityChip(for opt: PracticeIntensity?, palette: SanctuaryPalette) -> some View {
         let isActive = (selection == opt)
         let accent = accentColor(for: opt, palette: palette)
-        let activeForeground: Color = (opt == .energize) ? .white : (palette.isDark ? .black : .white)
-        let activeGradient = LinearGradient(colors: [accent, accent.opacity(0.85)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        let activeForeground: Color = {
+            if palette.isDark { return .black }
+            return .white
+        }()
+        let activeGradient = LinearGradient(
+            colors: [accent, accent.opacity(0.86)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
 
         return Button {
-            let anim: Animation? = reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75)
+            let anim: Animation? = reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.78)
             withAnimation(anim) { selection = opt }
-            HapticsManager.shared.playLightImpact()
+            HapticsManager.shared.playSelection()
         } label: {
-            VStack(spacing: 6) {
+            HStack(spacing: 5) {
                 Image(systemName: opt?.icon ?? "wand.and.stars")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(isActive ? activeForeground : accent)
                 Text(opt?.title ?? L("intensity.auto"))
                     .font(SanctuaryFont.roundedCaption(11))
                     .foregroundStyle(isActive ? activeForeground : palette.textPrimary)
-                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
-            .frame(maxWidth: .infinity).padding(.vertical, 12)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(
-                    isActive ? AnyShapeStyle(activeGradient) : AnyShapeStyle(palette.elevatedSurface.opacity(palette.isDark ? 0.55 : 0.72))
-                )
-            )
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(isActive ? Color.clear : palette.border, lineWidth: 1))
-            .shadow(color: isActive ? accent.opacity(0.32) : .clear, radius: 10, y: 4)
-            .scaleEffect(isActive ? 1.03 : 1.0)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 9)
+            .padding(.horizontal, 6)
+            .background {
+                if isActive {
+                    Capsule()
+                        .fill(activeGradient)
+                        .shadow(color: accent.opacity(0.28), radius: 8, y: 3)
+                        .matchedGeometryEffect(id: "intensityActivePill", in: pillNS)
+                }
+            }
         }
         .buttonStyle(.tactile)
     }
@@ -256,8 +287,8 @@ struct IntensitySelector3D: View {
     private func accentColor(for intensity: PracticeIntensity?, palette: SanctuaryPalette) -> Color {
         switch intensity {
         case .none, .restore: return palette.primaryAccent
-        case .balanced: return palette.secondaryAccent
-        case .energize: return .indigo
+        case .balanced: return palette.accessibleTerracotta
+        case .energize: return palette.calmIndigo
         }
     }
 }
@@ -282,12 +313,13 @@ struct ProgressHub3D: View {
             metricsColumn(palette: palette)
             Spacer(minLength: 0)
         }
-        .padding(18).sanctuaryGlass(cornerRadius: 24)
+        .padding(18).sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     private func concentricRings(palette: SanctuaryPalette) -> some View {
-        let outerTrim = CGFloat(max(0.02, min(weeklyProgress, 1.0)))
-        let innerTrim = CGFloat(max(0.02, min(xpProgress, 1.0)))
+        let outerTrim = CGFloat(max(0.0, min(weeklyProgress, 1.0)))
+        let innerTrim = CGFloat(max(0.0, min(xpProgress, 1.0)))
+        let ringAnim: Animation? = reduceMotion ? nil : .easeOut(duration: 0.55)
 
         return ZStack {
             Circle().stroke(palette.border, lineWidth: 10).frame(width: 90, height: 90)
@@ -298,14 +330,16 @@ struct ProgressHub3D: View {
                     style: StrokeStyle(lineWidth: 10, lineCap: .round)
                 )
                 .frame(width: 90, height: 90).rotationEffect(.degrees(-90))
-                .shadow(color: palette.primaryAccent.opacity(0.28), radius: 5)
+                .shadow(color: outerTrim > 0 ? palette.primaryAccent.opacity(0.28) : .clear, radius: 5)
+                .animation(ringAnim, value: outerTrim)
             Circle().trim(from: 0, to: innerTrim)
                 .stroke(
                     LinearGradient(colors: [palette.secondaryAccent, palette.primaryAccent], startPoint: .top, endPoint: .bottom),
                     style: StrokeStyle(lineWidth: 10, lineCap: .round)
                 )
                 .frame(width: 66, height: 66).rotationEffect(.degrees(-90))
-                .shadow(color: palette.secondaryAccent.opacity(0.28), radius: 5)
+                .shadow(color: innerTrim > 0 ? palette.secondaryAccent.opacity(0.28) : .clear, radius: 5)
+                .animation(ringAnim, value: innerTrim)
             Image(systemName: "sparkles").font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.primaryAccent)
         }
         .frame(width: 100, height: 100)
@@ -363,7 +397,7 @@ struct BentoStatsCard: View {
                 )
             }
             Button(action: onTapMood) {
-                BentoStatPill(title: "Mood", value: mood, icon: "heart.fill", color: .pink, palette: palette, isNumeric: false)
+                BentoStatPill(title: "Mood", value: mood, icon: "heart.fill", color: palette.calmIndigo, palette: palette, isNumeric: false)
             }
         }
         .buttonStyle(.tactile).frame(maxWidth: .infinity)
@@ -391,7 +425,8 @@ private struct BentoStatPill: View {
                 .contentTransition(reduceMotion ? .identity : (isNumeric ? .numericText() : .opacity))
                 .animation(reduceMotion ? nil : .snappy, value: value)
             Text(title).font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.textSecondary)
+                .lineLimit(1).minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity).padding(.vertical, 14).padding(.horizontal, 6).sanctuaryGlass(cornerRadius: 20)
+        .frame(maxWidth: .infinity).padding(.vertical, 14).padding(.horizontal, 6).sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 }

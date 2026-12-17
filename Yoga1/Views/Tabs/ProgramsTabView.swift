@@ -40,10 +40,10 @@ struct ProgramsTabView: View {
 
                         if !savedFlows.isEmpty {
                             SavedFlowsQuickStrip(flows: savedFlows, palette: palette) { flow in
+                                let customPlan = GeneratedFlowPlan.fromSwiftDataModel(flow).toDailyPlan()
+                                guard !customPlan.poses.isEmpty else { return }
                                 HapticsManager.shared.playLightImpact()
-                                activeCustomPractice = ActiveCustomProgramPractice(
-                                    plan: GeneratedFlowPlan.fromSwiftDataModel(flow).toDailyPlan()
-                                )
+                                activeCustomPractice = ActiveCustomProgramPractice(plan: customPlan)
                             }
                             .sanctuaryScrollCard()
                         }
@@ -75,6 +75,7 @@ struct ProgramsTabView: View {
                     context: modelContext
                 )
             }
+            .onDisappear { animateBackground = false }
             .fullScreenCover(item: $activeCustomPractice) { session in
                 GuidedSessionView(plan: session.plan)
             }
@@ -105,7 +106,7 @@ private struct ProgramCourseCard: View {
         let completed = course.days.filter { $0.isCompleted }.count
         let total = course.days.count
         let progress = total > 0 ? Double(completed) / Double(total) : 0.0
-        let tint = (accentColors.first ?? palette.primaryAccent).opacity(palette.isDark ? 0.14 : 0.09)
+        let tint = accentColors.first ?? palette.primaryAccent
 
         VStack(alignment: .leading, spacing: 14) {
             coverBanner(accentColors: accentColors)
@@ -113,8 +114,7 @@ private struct ProgramCourseCard: View {
             progressSection(completed: completed, total: total, progress: progress, accentColors: accentColors)
         }
         .padding(16)
-        .sanctuaryGlass(cornerRadius: 26, tint: tint)
-        .card3DTilt(maxTilt: 7, cornerRadius: 26, specularGlare: true)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.hero, tint: tint)
     }
 
     private func coverBanner(accentColors: [Color]) -> some View {
@@ -188,7 +188,8 @@ private struct ProgramCourseCard: View {
                 Text(ProgramCourseCatalog.localizedDesc(for: course))
                     .font(SanctuaryFont.roundedBody(13))
                     .foregroundStyle(palette.textSecondary)
-                    .lineLimit(2)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.88)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -219,12 +220,15 @@ private struct ProgramCourseCard: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.border)
-                    Capsule()
-                        .fill(LinearGradient(colors: accentColors, startPoint: .leading, endPoint: .trailing))
-                        .frame(width: max(6, geo.size.width * CGFloat(progress)))
+                    if progress > 0 {
+                        Capsule()
+                            .fill(LinearGradient(colors: accentColors, startPoint: .leading, endPoint: .trailing))
+                            .frame(width: max(6, geo.size.width * CGFloat(progress)))
+                    }
                 }
             }
             .frame(height: 6)
+            .animation(.easeOut(duration: 0.4), value: progress)
         }
     }
 }
@@ -256,10 +260,13 @@ private struct CustomBuilderHeroBanner: View {
                         .font(SanctuaryFont.serifTitle(18))
                         .foregroundStyle(palette.textPrimary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.78)
                     if savedCount > 0 {
                         Text(L("%lld saved", savedCount))
                             .font(SanctuaryFont.roundedCaption(10))
                             .foregroundStyle(palette.primaryAccent)
+                            .lineLimit(1)
+                            .fixedSize()
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background(palette.primaryAccent.opacity(0.14), in: Capsule())
@@ -280,8 +287,7 @@ private struct CustomBuilderHeroBanner: View {
                 .foregroundStyle(palette.textSecondary)
         }
         .padding(16)
-        .sanctuaryGlass(cornerRadius: 24, tint: palette.primaryAccent.opacity(palette.isDark ? 0.16 : 0.10))
-        .card3DTilt(maxTilt: 6, cornerRadius: 24, specularGlare: true)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card, elevated: true, tint: palette.primaryAccent)
     }
 }
 
@@ -312,6 +318,7 @@ private struct SavedFlowsQuickStrip: View {
                                         .font(SanctuaryFont.roundedTitle(13))
                                         .foregroundStyle(palette.textPrimary)
                                         .lineLimit(1)
+                                        .minimumScaleFactor(0.85)
                                     Text(L("%lld min", flow.totalMinutes))
                                         .font(SanctuaryFont.roundedCaption(10))
                                         .foregroundStyle(palette.textSecondary)
@@ -319,7 +326,7 @@ private struct SavedFlowsQuickStrip: View {
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 9)
-                            .sanctuaryGlass(cornerRadius: 16)
+                            .sanctuaryCard(cornerRadius: SanctuaryRadius.inset, elevated: true)
                         }
                         .buttonStyle(.tactile)
                     }

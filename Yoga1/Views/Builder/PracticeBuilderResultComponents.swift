@@ -42,18 +42,20 @@ struct BuilderGeneratedFlowPreviewCard: View {
                 HStack(spacing: 10) {
                     ForEach(Array(poses.enumerated()), id: \.element.key) { _, pose in
                         VStack(spacing: 6) {
-                            AnimatedPoseView(pose: pose, size: 46)
+                            AnimatedPoseView(pose: pose, size: 46, animateFrames: false)
                                 .clipShape(Circle())
                                 .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
                             Text(pose.name)
                                 .font(SanctuaryFont.roundedCaption(11))
                                 .foregroundStyle(palette.textPrimary)
-                                .lineLimit(1)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.78)
+                                .multilineTextAlignment(.center)
                             Text(L("%lld sec", pose.holdSeconds))
                                 .font(SanctuaryFont.roundedCaption(10).monospacedDigit())
                                 .foregroundStyle(palette.textSecondary)
                         }
-                        .frame(width: 82)
+                        .frame(width: 96)
                         .padding(.vertical, 8)
                         .padding(.horizontal, 6)
                         .background(palette.elevatedSurface.opacity(palette.isDark ? 0.55 : 0.75), in: RoundedRectangle(cornerRadius: 14))
@@ -80,6 +82,8 @@ struct BuilderGeneratedFlowPreviewCard: View {
                     Label(isSaved ? "Saved" : "Save Flow", systemImage: isSaved ? "checkmark.circle.fill" : "bookmark")
                         .font(SanctuaryFont.roundedTitle(14))
                         .foregroundStyle(isSaved ? palette.primaryAccent : palette.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
                         .background(palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.85), in: Capsule())
@@ -92,6 +96,8 @@ struct BuilderGeneratedFlowPreviewCard: View {
                     Label("Start Practice", systemImage: "play.fill")
                         .font(SanctuaryFont.roundedTitle(14))
                         .foregroundStyle(activeFg)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
                         .background(palette.primaryAccent, in: Capsule())
@@ -113,7 +119,7 @@ struct BuilderGeneratedFlowPreviewCard: View {
             }
         }
         .padding(18)
-        .sanctuaryGlass(cornerRadius: 26, tint: palette.primaryAccent.opacity(palette.isDark ? 0.14 : 0.10))
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.hero, tint: palette.primaryAccent.opacity(palette.isDark ? 0.14 : 0.10))
     }
 
     private var engineBadge: some View {
@@ -123,6 +129,8 @@ struct BuilderGeneratedFlowPreviewCard: View {
         )
         .font(SanctuaryFont.roundedCaption(10))
         .foregroundStyle(plan.isAIGenerated ? palette.secondaryAccent : palette.primaryAccent)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
         .padding(.horizontal, 9)
         .padding(.vertical, 5)
         .background(palette.elevatedSurface.opacity(0.85), in: Capsule())
@@ -152,7 +160,7 @@ struct BuilderSavedFlowsSection: View {
                     .foregroundStyle(palette.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .sanctuaryGlass(cornerRadius: 20)
+                    .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
             } else {
                 ForEach(flows, id: \.flowId) { flow in
                     savedFlowRow(flow)
@@ -162,7 +170,8 @@ struct BuilderSavedFlowsSection: View {
     }
 
     private func savedFlowRow(_ flow: CustomFlowModel) -> some View {
-        HStack(spacing: 12) {
+        let destructiveTint = palette.isDark ? Color(hex: 0xF0785A) : Color(hex: 0xB8432A)
+        return HStack(spacing: 12) {
             Button {
                 onPlay(flow)
             } label: {
@@ -181,6 +190,7 @@ struct BuilderSavedFlowsSection: View {
                             .font(SanctuaryFont.roundedTitle(15))
                             .foregroundStyle(palette.textPrimary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.78)
 
                         HStack(spacing: 6) {
                             Text(L("%lld poses", flow.poseKeys.count))
@@ -192,6 +202,7 @@ struct BuilderSavedFlowsSection: View {
                         .font(SanctuaryFont.roundedCaption(11))
                         .foregroundStyle(palette.textSecondary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.78)
                     }
                     Spacer(minLength: 4)
                 }
@@ -203,9 +214,9 @@ struct BuilderSavedFlowsSection: View {
                 onStartAICamera(flow)
             } label: {
                 Image(systemName: "camera.viewfinder")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(palette.secondaryAccent)
-                    .frame(width: 34, height: 34)
+                    .frame(width: 40, height: 40)
                     .background(palette.secondaryAccent.opacity(0.12), in: Circle())
             }
             .buttonStyle(.plain)
@@ -215,15 +226,15 @@ struct BuilderSavedFlowsSection: View {
                 onDelete(flow)
             } label: {
                 Image(systemName: "trash")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.red.opacity(0.85))
-                    .frame(width: 34, height: 34)
-                    .background(Color.red.opacity(0.10), in: Circle())
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(destructiveTint)
+                    .frame(width: 40, height: 40)
+                    .background(destructiveTint.opacity(0.12), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Delete")
         }
         .padding(14)
-        .sanctuaryGlass(cornerRadius: 20)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 }

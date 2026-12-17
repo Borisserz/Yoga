@@ -1,0 +1,6 @@
+{
+  "style_anchor": "Soft watercolor and delicate sepia ink illustration matching the exact style, color palette, character appearance, and composition of the reference image (happy_baby.heic). A woman with hair in a messy bun wearing a muted terracotta sports bra and soft cream yoga leggings on a light neutral cream yoga mat, demonstrating {pose_desc}. Soft muted sage green and dusty terracotta botanical leaves lightly framing the left and right edges. Warm ivory paper background with subtle soft beige watercolor wash, no text, no letters, no dark borders or frames, edge-to-edge cream background, clean square illustration.",
+  "reference_asset": "Yoga1/Assets.xcassets/happy_baby.imageset/happy_baby.heic",
+  "output_dir": "/tmp/wc_poses",
+  "remaining_poses": []
+}

@@ -7,6 +7,12 @@ nonisolated enum HealthKitPracticeKind: Equatable, Sendable {
     case mindfulSession
 }
 
+nonisolated struct HealthKitBatchSyncReport: Equatable, Sendable {
+    let newlySynced: Int
+    let alreadySynced: Int
+    let failed: Int
+}
+
 /// HealthKit auth + writes. Patterns aligned with FoodTracker:
 /// - prompt only when status is `.notDetermined`
 /// - always re-read `authorizationStatus(for:)` after request (never invent granted)
@@ -21,8 +27,10 @@ final class HealthKitManager {
 
     private let healthStore = HKHealthStore()
 
-    /// True only when at least one write type is `.sharingAuthorized`.
+    /// True only when workout or mindful session write access is `.sharingAuthorized`.
     var isAuthorized: Bool = false
+    /// True when all HealthKit write types have been explicitly denied by the user.
+    var isAllDenied: Bool = false
 
     private var isResettingState = false
 
@@ -115,14 +123,18 @@ final class HealthKitManager {
     func refreshAuthorizationStatus() {
         guard isAvailable else {
             isAuthorized = false
+            isAllDenied = false
             return
         }
         isAuthorized = computeIsAuthorized()
+        let statuses = writeStatuses()
+        isAllDenied = !isAuthorized && !statuses.contains(.notDetermined)
     }
 
     func requestAuthorization() async {
         guard isAvailable else {
             isAuthorized = false
+            isAllDenied = false
             return
         }
 
@@ -138,7 +150,7 @@ final class HealthKitManager {
         }
 
         // requestAuthorization "success" ≠ user granted — always re-check.
-        isAuthorized = computeIsAuthorized()
+        refreshAuthorizationStatus()
     }
 
     /// Routes a completed practice to either a `.yoga` workout with active calories or a `.mindfulSession`.
@@ -204,6 +216,42 @@ final class HealthKitManager {
             sessionId: sessionId,
             endDate: endDate ?? Date(),
             respectAutoSync: false
+        )
+    }
+
+    /// Authorizes once, then replays unsynced sessions while distinguishing already-synced items from failures.
+    func syncSessions(_ sessions: [SessionRecord]) async -> HealthKitBatchSyncReport {
+        await requestAuthorization()
+        guard isAuthorized else {
+            return HealthKitBatchSyncReport(newlySynced: 0, alreadySynced: 0, failed: sessions.count)
+        }
+
+        var newlySynced = 0
+        var alreadySynced = 0
+        var failed = 0
+        for session in sessions {
+            guard session.durationMinutes > 0 else { continue }
+            if Self.isSessionSynced(session.id) {
+                alreadySynced += 1
+                continue
+            }
+            let saved = await recordCompletedPractice(
+                minutes: session.durationMinutes,
+                poseKey: session.poseKey,
+                sessionId: session.id,
+                endDate: session.date,
+                respectAutoSync: false
+            )
+            if saved {
+                newlySynced += 1
+            } else {
+                failed += 1
+            }
+        }
+        return HealthKitBatchSyncReport(
+            newlySynced: newlySynced,
+            alreadySynced: alreadySynced,
+            failed: failed
         )
     }
 
@@ -299,6 +347,7 @@ final class HealthKitManager {
     }
 
     private func computeIsAuthorized() -> Bool {
-        writeStatuses().contains(.sharingAuthorized)
+        healthStore.authorizationStatus(for: workoutType) == .sharingAuthorized
+            || healthStore.authorizationStatus(for: mindfulType) == .sharingAuthorized
     }
 }

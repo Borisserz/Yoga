@@ -24,8 +24,8 @@ struct MoreTabView: View {
     @State private var showResetSuccess = false
     @State private var resetOutcome: YogaCloudDeletionResult = .unavailable
     @State private var isResetting = false
-    private static let supportURL = URL(string: "https://borisserz.github.io/workouttracker-privacy/Support%20-%20Yoga.html")!
-    private static let privacyPolicyURL = URL(string: "https://borisserz.github.io/workouttracker-privacy/Privacy%20Policy%20-%20Yoga.html")!
+    private static let supportURL = URL(string: "https://borisserz.github.io/workouttracker-privacy/Support%20-%20Yoga.html")
+    private static let privacyPolicyURL = URL(string: "https://borisserz.github.io/workouttracker-privacy/Privacy%20Policy%20-%20Yoga.html")
     init() {}
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
@@ -37,18 +37,16 @@ struct MoreTabView: View {
                     Button("Cancel", role: .cancel) {}
                     Button("Delete", role: .destructive) { isResetting = true; Task { await deleteYogaData() } }
                 } message: {
-                    Text(
-                        "This deletes local Yoga data, Yoga cloud records, and reminders. "
-                            + "Your shared Firebase account and data from other apps are not affected."
-                    )
+                    Text(L("delete.yoga_data.message"))
                 }
                 .alert("Yoga data deletion", isPresented: $showResetSuccess) { Button("OK", role: .cancel) {} } message: {
                     Text(resetOutcome.localizedMessage)
                 }
                 .onAppear {
-                    animateBackground = true
+                    animateBackground = !reduceMotion
                     if !reduceMotion { withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: true)) { pulseAvatar = true } }
                 }
+                .onDisappear { animateBackground = false }
         }
         .sheet(item: $shareAchievement) { item in AchievementShareSheet(achievementKey: item.id) }
         .sheet(isPresented: $showEditProfile) { EditProfileSheet(app: app) }
@@ -94,43 +92,43 @@ struct MoreTabView: View {
                 Circle().fill(palette.primaryAccent.opacity(0.14)).frame(width: 34, height: 34)
                     .overlay(Image(systemName: "slider.horizontal.3").font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.primaryAccent))
                 Text("Sound & Audio Mixer").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer()
-                Text(status).font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textSecondary).lineLimit(1)
+                Text(status).font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textSecondary)
+                    .lineLimit(1).minimumScaleFactor(0.78)
                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(palette.textSecondary)
             }
-            .padding(16).contentShape(Rectangle()).sanctuaryGlass(cornerRadius: 24)
+            .padding(16).contentShape(Rectangle()).sanctuaryCard(cornerRadius: SanctuaryRadius.card)
         }.buttonStyle(.tactile)
     }
 
     private func deleteDataButton(palette: SanctuaryPalette) -> some View {
-        Button(role: .destructive) { HapticsManager.shared.playWarning(); showResetConfirmation = true } label: {
-            Text("Delete my Yoga data").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(.red)
+        let destructiveTint = palette.isDark ? Color(hex: 0xF0785A) : Color(hex: 0xB8432A)
+        return Button(role: .destructive) { HapticsManager.shared.playWarning(); showResetConfirmation = true } label: {
+            Text("Delete my Yoga data").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(destructiveTint)
                 .frame(maxWidth: .infinity).padding(.vertical, 16)
-                .background(Color.red.opacity(palette.isDark ? 0.14 : 0.10), in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.red.opacity(0.28), lineWidth: 1.2))
+                .background(destructiveTint.opacity(palette.isDark ? 0.14 : 0.10), in: Capsule())
+                .overlay(Capsule().strokeBorder(destructiveTint.opacity(0.28), lineWidth: 1.2))
         }.buttonStyle(.tactile).disabled(isResetting).padding(.top, 6)
     }
 
     private func deleteYogaData() async {
         let outcome = await FirebaseManager.shared.deleteYogaCloudData()
         resetOutcome = outcome
-        if case .failed = outcome { isResetting = false; showResetSuccess = true; return }
-        resetCourseProgressLocally()
+        if case .failed = outcome {
+            isResetting = false
+            showResetSuccess = true
+            return
+        }
+        UserDefaults.standard.set(true, forKey: AppState.pendingLocalWipeKey)
         NotificationManager.shared.clearYogaNotifications()
-        await authManager.startFreshAnonymousSession()
+        LiveActivityManager.shared.endAllIfNeeded()
+        AnalyticsManager.shared.resetAnalyticsData()
+        await FirebaseManager.shared.clearOfflineFirestoreCache()
+        authManager.signOut()
         isResetting = false
-        AIProxyService.shared.hasCloudAIConsent = false
         app.reset()
         app.pendingDeletionResult = outcome
-    }
-    private func resetCourseProgressLocally() {
-        do {
-            let days = try modelContext.fetch(FetchDescriptor<CourseDay>())
-            for day in days { day.isCompleted = false }
-            if modelContext.hasChanges { try modelContext.save() }
-        } catch {
-            print("Failed to reset SwiftData course progress: \(error.localizedDescription)")
-        }
     }
 }
 
@@ -156,7 +154,7 @@ private struct ProfileAppearanceCard: View {
             .pickerStyle(.segmented)
         }
         .padding(16)
-        .sanctuaryGlass(cornerRadius: 24)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 }
 
@@ -169,12 +167,12 @@ private struct ProfileSanctuaryVaultCard: View {
         let stage = SanctuaryStage.stage(forXP: totalXP)
         let nextStageSubtitle = stage.nextStage.map { next in
             L("%lld XP to %@", max(0, next.minimumXP - totalXP), next.title)
-        } ?? String(localized: "Maximum stage reached")
+        } ?? L("Maximum stage reached")
 
         VStack(spacing: 0) {
             NavigationLink { SanctuaryView() } label: {
                 HStack(spacing: 14) {
-                    if UIImage(named: stage.assetName) != nil {
+                    if BundledAssetRegistry.hasImage(named: stage.assetName) {
                         SanctuaryArtworkPortal(assetName: stage.assetName, size: 48, shape: .rounded(14), borderWidth: 1.0, shadowRadius: 4)
                     } else {
                         ZStack {
@@ -184,7 +182,9 @@ private struct ProfileSanctuaryVaultCard: View {
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Living Sanctuary").font(SanctuaryFont.serifTitle(17)).foregroundStyle(palette.textPrimary)
-                        Text("\(stage.title) • \(nextStageSubtitle)").font(SanctuaryFont.roundedBody(12)).foregroundStyle(palette.textSecondary).lineLimit(1)
+                            .lineLimit(1).minimumScaleFactor(0.82)
+                        Text("\(stage.title) • \(nextStageSubtitle)").font(SanctuaryFont.roundedBody(12)).foregroundStyle(palette.textSecondary)
+                            .lineLimit(1).minimumScaleFactor(0.78)
                     }
                     Spacer()
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.textSecondary)
@@ -216,8 +216,7 @@ private struct ProfileSanctuaryVaultCard: View {
             }
             .buttonStyle(.plain)
         }
-        .sanctuaryGlass(cornerRadius: 24)
-        .card3DTilt(maxTilt: 6.0, cornerRadius: 24.0, specularGlare: true)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 }
 
@@ -238,15 +237,19 @@ private struct ProfileLeaderboardRow: View {
                 Spacer()
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.textSecondary)
             }
-            .padding(16).sanctuaryGlass(cornerRadius: 24)
+            .padding(16).sanctuaryCard(cornerRadius: SanctuaryRadius.card)
         }
         .buttonStyle(.plain)
     }
 }
 
 private struct ProfileSettingsLegalSection: View {
-    let supportURL: URL
-    let privacyPolicyURL: URL
+    @Environment(AppState.self) private var app
+    @Environment(AIProxyService.self) private var aiProxy
+    @State private var languageManager = AppLanguageManager.shared
+    @State private var showAIConsent = false
+    let supportURL: URL?
+    let privacyPolicyURL: URL?
     let palette: SanctuaryPalette
 
     var body: some View {
@@ -258,24 +261,101 @@ private struct ProfileSettingsLegalSection: View {
                 .buttonStyle(.plain)
                 Divider().overlay(palette.border)
                 NavigationLink { HealthSettingsView() } label: {
-                    ProfileLinkRow(icon: "heart.text.square.fill", color: .pink, trailingIcon: "chevron.right", title: "Apple Health", palette: palette)
+                    ProfileLinkRow(icon: "heart.text.square.fill", color: palette.accessibleTerracotta, trailingIcon: "chevron.right", title: "Apple Health", palette: palette)
                 }
                 .buttonStyle(.plain)
+                Divider().overlay(palette.border)
+                Button {
+                    HapticsManager.shared.playLightImpact()
+                    showAIConsent = true
+                } label: {
+                    HStack(spacing: 16) {
+                        ZStack {
+                            Circle().fill(palette.primaryAccent.opacity(0.14)).frame(width: 32, height: 32)
+                            Image(systemName: "sparkles").font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.primaryAccent)
+                        }
+                        Text("Cloud AI Privacy").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
+                            .lineLimit(1).minimumScaleFactor(0.82)
+                        Spacer()
+                        Text(LocalizedStringKey(aiProxy.hasCloudAIConsent ? "Cloud AI" : "Offline Only"))
+                            .font(SanctuaryFont.roundedCaption(12))
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(1).minimumScaleFactor(0.78)
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(palette.textSecondary)
+                    }
+                    .padding(16)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Divider().overlay(palette.border)
+                Button {
+                    HapticsManager.shared.playLightImpact()
+                    app.popTodayToRoot()
+                    app.selectedTab = 0
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(350))
+                        YogaSpotlightTourManager.shared.restartTour()
+                    }
+                } label: {
+                    ProfileLinkRow(icon: "sparkles.rectangle.stack", color: palette.secondaryAccent, trailingIcon: "chevron.right", title: "Replay App Tour", palette: palette)
+                }
+                .buttonStyle(.plain)
+                Divider().overlay(palette.border)
+                HStack(spacing: 16) {
+                    ZStack {
+                        Circle().fill(palette.calmIndigo.opacity(0.14)).frame(width: 32, height: 32)
+                        Image(systemName: "globe").font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.calmIndigo)
+                    }
+                    Text(LocalizedStringKey("Language")).font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
+                    Spacer()
+                    Picker("Language", selection: $languageManager.selectedLanguage) {
+                        ForEach(AppLanguage.allCases) { language in
+                            Text(L(language.titleKey)).tag(language)
+                        }
+                    }
+                    .labelsHidden()
+                    .tint(palette.primaryAccent)
+                    .onChange(of: languageManager.selectedLanguage) { _, _ in
+                        app.refreshReminders()
+                        app.syncWidgetSnapshot()
+                    }
+                }
+                .padding(16)
             }
-            .sanctuaryGlass(cornerRadius: 24)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+            .sheet(isPresented: $showAIConsent) {
+                AIConsentSheet()
+            }
 
             VStack(alignment: .leading, spacing: 0) {
-                Link(destination: supportURL) {
-                    ProfileLinkRow(icon: "questionmark.circle.fill", color: palette.textSecondary,
-                                   trailingIcon: "arrow.up.right.square.fill", title: "Support", palette: palette)
+                if let reviewURL = AppReviewManager.writeReviewURL {
+                    Link(destination: reviewURL) {
+                        ProfileLinkRow(icon: "star.fill", color: palette.accentGold,
+                                       trailingIcon: "arrow.up.right.square.fill", title: "Rate Yoga Coach", palette: palette)
+                    }
+                    Divider().overlay(palette.border)
                 }
-                Divider().overlay(palette.border)
-                Link(destination: privacyPolicyURL) {
-                    ProfileLinkRow(icon: "lock.fill", color: palette.textSecondary,
-                                   trailingIcon: "arrow.up.right.square.fill", title: "Privacy Policy", palette: palette)
+                if let supportURL {
+                    Link(destination: supportURL) {
+                        ProfileLinkRow(icon: "questionmark.circle.fill", color: palette.textSecondary,
+                                       trailingIcon: "arrow.up.right.square.fill", title: "Support", palette: palette)
+                    }
+                    Divider().overlay(palette.border)
+                }
+                if let privacyPolicyURL {
+                    Link(destination: privacyPolicyURL) {
+                        ProfileLinkRow(icon: "lock.fill", color: palette.textSecondary,
+                                       trailingIcon: "arrow.up.right.square.fill", title: "Privacy Policy", palette: palette)
+                    }
                 }
             }
-            .sanctuaryGlass(cornerRadius: 24)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+
+            Text(L("wellness.disclaimer.short"))
+                .font(SanctuaryFont.roundedBody(11))
+                .foregroundStyle(palette.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 12)
         }
     }
 }
@@ -302,6 +382,7 @@ private struct ProfileIdentityCard: View {
                 HStack(spacing: 5) {
                     Image(systemName: "checkmark.circle.fill").font(.system(size: 10))
                     Text("All Features Available").font(SanctuaryFont.roundedCaption(10))
+                        .lineLimit(1).minimumScaleFactor(0.78)
                 }
                 .padding(.horizontal, 10).padding(.vertical, 5)
                 .background(palette.primaryAccent.opacity(0.14), in: Capsule()).foregroundStyle(palette.primaryAccent)
@@ -314,10 +395,10 @@ private struct ProfileIdentityCard: View {
                     .overlay(Capsule().strokeBorder(palette.primaryAccent.opacity(0.28), lineWidth: 1))
             }.buttonStyle(.tactile)
         }
-        .padding(20).sanctuaryGlass(cornerRadius: 28).card3DTilt(maxTilt: 6.0, cornerRadius: 28.0, specularGlare: true)
+        .padding(20).sanctuaryGlass(cornerRadius: 28)
     }
     @ViewBuilder private var avatarView: some View {
-        if let avatarData = app.avatarData, let uiImage = UIImage(data: avatarData) {
+        if let uiImage = app.avatarImage {
             Image(uiImage: uiImage).resizable().scaledToFill().frame(width: 68, height: 68).clipShape(Circle())
         } else {
             let preset = avatarPresets[safe: app.avatarPresetIndex] ?? avatarPresets[0]
@@ -368,7 +449,7 @@ private struct ProfileWeeklyStreakCard: View {
                         }.frame(maxWidth: .infinity)
                     }
                 }.padding(.top, 4)
-            }.padding(20).sanctuaryGlass(cornerRadius: 26).contentShape(Rectangle())
+            }.padding(20).sanctuaryCard(cornerRadius: SanctuaryRadius.card).contentShape(Rectangle())
         }.buttonStyle(.plain)
     }
 }

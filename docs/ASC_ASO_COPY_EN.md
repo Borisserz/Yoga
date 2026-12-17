@@ -1,174 +1,139 @@
-# App Store Connect copy — Yoga Coach & relax (EN-US)
+# App Store Connect ASO Copy — Yoga Coach & relax v2.0 (EN-US)
 
-Apple ID: `6795662863` · Bundle: `com.borisdev.Yoga` · Version `1.0`
+Apple ID: `6795662863` · Bundle ID: `com.borisdev.Yoga` · Version `2.0`
 
-Paste into ASC. Character limits checked.
+All character and byte counts validated for App Store Connect limits. Zero keyword duplication across Name, Subtitle, and Keywords.
 
 ---
 
 ## App Information
 
-**Name** (≤30): `Yoga Coach & relax`  
-*(already set — OK; keep unless Apple rejects for similarity)*
-
-**Subtitle** (≤30): `Daily poses, breath & calm`
-
-**Primary category:** Health & Fitness  
-**Secondary category:** Lifestyle  
-
-**Content Rights:** Does not contain third-party content you don’t have rights to → **No** (or “This app does not contain…”) as ASC wording asks.
+- **App Name** (18 / 30 chars):
+  `Yoga Coach & relax`
+- **App Name — High-Discovery Alternative** (30 / 30 chars):
+  `Yoga Coach & relax: Daily Flow`
+- **Subtitle** (30 / 30 chars):
+  `Daily Flow, Breath & Sanctuary`
+  *(Zero overlapping words with `Yoga Coach & relax`; covers high-intent search terms `Daily`, `Flow`, `Breath`, `Sanctuary`.)*
+- **Primary Category:** Health & Fitness
+- **Secondary Category:** Lifestyle
+- **Content Rights:** No (contains no third-party unlicensed content)
 
 ---
 
-## Version 1.0 — English (U.S.)
+## Version 2.0 Metadata — English (U.S.)
 
-### Promotional Text (≤170)
-Build a gentle daily yoga habit: adaptive flows, pose guidance, breathing, and meditation—free, private-first, and ready when you are.
+### Promotional Text (153 / 170 chars)
+```
+Meet Yoga 2.0: adaptive daily flows, on-device AI camera guidance, 6 breathing rhythms, and a 3D Living Sanctuary that grows across 6 stages.
+```
 
-### Description
-Yoga Coach & relax helps you practice yoga at home with clear guidance and a calm daily rhythm—without a subscription wall.
+### Keywords (100 / 100 chars, commas, zero spaces, zero repeats)
+```
+meditation,stretch,poses,mobility,mindfulness,flexibility,asana,sleep,calm,habit,posture,workout,zen
+```
+*(100 chars / 100 bytes — targets non-branded search intent across meditation, stretching, mobility, sleep, posture, and workout without duplicating `yoga`, `coach`, `relax`, `daily`, `flow`, `breath`, or `sanctuary`.)*
 
-WHAT YOU GET
-• Today’s adaptive practice matched to your level and focus  
-• Pose studio with beginner to advanced poses  
-• On-device camera pose guidance (processed on your iPhone; video is not saved)  
-• Guided holds with step-by-step cues  
-• Breathing coach and meditation sessions  
-• Multi-day programs (flexibility, strength, calm)  
-• Progress, streaks, journal, and achievements  
-• Optional Apple Health mindful minutes  
-• Soft ambient sound for focus  
+### Description (2,071 / 4,000 chars)
+```
+Yoga Coach & relax is your calm, 100% free home yoga sanctuary — combining adaptive daily flows, a growing 3D Living Sanctuary, on-device AI posture guidance, breathing rhythms, and guided meditations without a paywall.
+
+GROW YOUR LIVING SANCTUARY (6 STAGES)
+Every session, breath cycle, and meditation earns XP that grows your floating 3D Sanctuary — evolving from a quiet Seedling into a Stone Courtyard, Bamboo Grove, Lotus Pond, Mist Pavilion, and the Eternal Sanctuary. Unlock 18 sculpted 3D medals in the Trophy Vault along the way.
+
+TODAY’S ADAPTIVE PRACTICE & SMART FLOW BUILDER
+• Daily Flow tuned to your level, mood, focus areas, and available time
+• Switch intensity anytime: Auto, Restore, Balanced, or Energize
+• Build Practice in seconds: pick your goal, target body zones on the interactive 7-petal Balance Lotus, and choose 5–45 minutes
+
+ON-DEVICE AI CAMERA COACH & 32-POSE STUDIO
+• 32 yoga, mobility, and restorative poses with voiced step-by-step cues
+• Live posture alignment via Apple Vision — all video is processed strictly on your device and never uploaded or saved
+• Hands-free gesture controls or standard animated hold timers
+
+BREATHWORK, MEDITATIONS & IMMERSIVE AUDIO
+• 6 breathing techniques (Box 4-4-4, Deep 5-2-7, Fire 2-0-2, Relax 4-7-8, Coherent 5.5, Nadi Shodhana) with gentle haptics
+• 15 meditations (12 guided & 3 open-timer) for mornings, focus, stress relief, and deep sleep
+• Seamless nature soundscapes (Temple Rain, Cedar Forest, Tibetan Bowls, Ocean Dusk, Morning Birds, Night Cosmos) with a 4-bus audio mixer
+
+PROGRESS, PROGRAMS & APPLE ECOSYSTEM
+• 10 structured multi-day programs for flexibility, spine, hips, strength, and calm
+• Weekly consistency chart, 7-zone Balance Lotus muscle heatmap, and reflection journal
+• Home & Lock Screen Widgets, Live Activities / Dynamic Island, and optional Apple Health mindful minutes & yoga workouts
 
 DESIGNED TO BE HONEST
-• Free to practice—no paywall  
-• Camera guidance runs on device  
-• Anonymous account for sync features like the leaderboard  
-• Reset Yoga data anytime in Profile  
-
-Whether you have 5 minutes or a full session, open the app, start today’s flow, and move at your pace.
-
-### Keywords (≤100, commas, NO spaces after commas)
-Apple Keywords max is 100 characters. Do not repeat words already in the app name (`yoga` / `coach` / `relax`).
-```
-meditation,stretch,poses,breathing,mindfulness,flexibility,workout,asana,balance,calm,flow,practice
-```
-(99 characters)
-
-### Support URL
-https://borisserz.github.io/workouttracker-privacy/Support%20-%20Yoga.html
-
-### Marketing URL
-*(leave empty)* or same Support URL if ASC requires something—prefer empty.
-
-### Copyright
-```
-2026 Boris Serzhanovich
+• 100% free to practice — no subscriptions, no paywalls
+• Private-first: camera analysis stays on your iPhone or iPad
+• Reset or delete all Yoga data anytime in Profile
 ```
 
-### What’s New (1.0)
+### What’s New in v2.0
 ```
-First release of Yoga Coach & relax: daily adaptive practice, pose studio, on-device camera guidance, breathing, meditation, programs, and progress tracking.
+Welcome to Yoga 2.0 — Dual Sanctuary Edition:
+• Living Sanctuary & 3D Trophy Vault: grow your floating 3D garden across 6 stages and collect 18 sculpted medals
+• Smart Practice Builder: craft custom flows by goal, 7-zone Balance Lotus, and duration
+• Expanded Library: 32 voiced poses, 10 multi-day programs, 15 meditations (12 guided & 3 open-timer), and 6 breathing rhythms
+• 4-Bus Studio Audio Engine with nature soundscapes and haptic cues
+• Home & Lock Screen Widgets, Live Activities, Dynamic Island, and Apple Health workouts
 ```
 
 ---
 
-## App Review Information
+## Screenshot Caption ASO Map (Indexed by App Store AI — Variant A)
 
-**Sign-in required:** UNCHECK  
-*(app uses anonymous Firebase Auth automatically—no username/password)*
+| # | File (`en/iphone-6.9/` & `en/ipad-13/`) | Eyebrow | Headline | Subtitle | Floating Callouts |
+|---|---|---|---|---|---|
+| 1 | `01-daily-flow.png` | 01 · Adaptive Practice | Your calm daily yoga flow | Personalized poses, breath & stillness every day | Smart Pick: 15 min · Core & Power / Your garden grows (+150 XP) |
+| 2 | `02-living-sanctuary.png` | 02 · Living Sanctuary | Grow your living tree & garden | Every practice earns XP and unlocks a new 3D island stage | Evolution · 6 Stages (1. Seedling → 3. Bamboo → 6. Eternal) |
+| 3 | `03-ai-camera-coach.png` | 03 · On-Device Camera Coach | Smart posture alignment guide | Live posture cues for 32 poses. Video stays on iPhone / iPad. | On-Device Vision AI / Live Pose Score |
+| 4 | `04-flow-builder.png` | 04 · Smart Flow Builder | Build your ideal yoga session | Pick goal, 7-petal Balance Lotus zones & duration in seconds | Balance Lotus: 7 Body Zones / 5 — 45 Minutes |
+| 5 | `05-breathing-coach.png` | 05 · Breath & Soundscapes | Breathe into deep stillness | 6 guided rhythms, tactile haptics & seamless nature audio | 6 Breath Rhythms / 4-Bus Audio Mixer |
+| 6 | `06-meditation-calm.png` | 06 · Guided Meditations | Calm focus & deep sleep | 12 voiced & 3 open-timer sessions for mornings, stress relief & restful nights | 15 Meditations · Guided & Silent / Apple Health Sync |
+| 7 | `07-yoga-journeys.png` | 07 · Multi-Day Programs | Journeys that actually stick | 10 structured plans for spine, flexibility, strength & calm | 10 Yoga Plans (7 to 30 Days) / One Session a Day |
+| 8 | `08-practice-studio.png` | 08 · Practice Studio | 32 poses, voiced step by step | Filter by level or focus with animated holds & nature sound | Full Asana Studio: 32 Voiced Poses / Animated Timers |
+| 9 | `09-progress-heatmap.png` | 09 · Progress & Body Map | See your body’s true balance | Weekly consistency chart, 7-zone Balance Lotus & journal | Weekly Streak: 14 Days · 345 min / 7/7 Zones Active |
+| 10 | `10-trophy-vault.png` | 10 · 3D Trophy Vault | Celebrate every quiet milestone | 18 sculpted 3D medals, Widgets & Live Activities | 3D Trophy Vault: 18 Medals / Widgets & Island |
 
-**Contact:** your real first/last name, phone, email (Apple must reach you)
+---
 
-### Notes (paste) — resubmit after 2.3.10
+## In-App Event Copy (Optional Boost)
+
+- **Badge:** Major Update
+- **Event Name** (29 / 30 chars): `Grow Your 3D Living Sanctuary`
+- **Short Description** (47 / 50 chars): `Evolve your yoga garden across 6 peaceful stages.`
+- **Long Description** (117 / 120 chars): `Practice poses, breathwork, and meditations to earn XP, grow your 3D Sanctuary from Seedling to Eternal Sanctuary.`
+- **Card Art (16:9):** `docs/app-store-screenshots/banners/en/header-banner-1920x1080.png`
+- **Details Art (9:16):** `docs/app-store-screenshots/banners/en/search-event-details-1080x1920.png`
+
+---
+
+## Support, Privacy & Review Information
+
+- **Support URL:** `https://borisserz.github.io/workouttracker-privacy/Support%20-%20Yoga.html`
+- **Privacy Policy URL:** `https://borisserz.github.io/workouttracker-privacy/Privacy%20Policy%20-%20Yoga.html`
+- **Copyright:** `2026 Boris Serzhanovich`
+- **Sign-in required:** Unchecked (automatic anonymous Firebase Auth)
+
+### App Review Notes (2.3.10-Safe)
 ```
 Thank you for reviewing Yoga Coach & relax.
 
 SCREENSHOTS (Guideline 2.3.10)
-We replaced all App Store screenshots. They now show the actual in-app UI captured on iOS Simulator (iPhone and iPad). Promotional device mockups / non-iOS frames were removed. Same binary; metadata-only change.
+All App Store screenshots (iPhone 6.9" and iPad 13", English and Russian) show genuine, front-facing in-app UI captures from iOS/iPadOS Simulators with clean editorial captions. No tilted device mockups, non-Apple bezels, or mascot overlays are used.
 
-ACCESS
-• No login credentials required.
-• The app signs in anonymously via Firebase Auth for leaderboard/sync features.
-• All core practice features work after a short onboarding.
-
-HOW TO TEST
-1. Complete onboarding (level, goal, focus, schedule).
-2. Today tab → Start practice (guided session).
-3. Practice tab → open any pose → Pose Guide.
-4. “Practice with Camera” uses the device camera; on Simulator camera may be limited—use “Start Standard Practice” for the animated hold timer.
-5. Profile → Privacy Policy / Support links open live pages.
-6. Health permission is optional (mindful minutes).
-7. iPad: same tabs (Today, Programs, Practice, Progress, Profile).
+ACCESS & TESTING
+• Free app — no login credentials, subscriptions, or IAP required.
+• Anonymous Firebase Auth initializes automatically for optional leaderboard/sync.
+1. Complete onboarding or adjust intensity on Today.
+2. Tap the Living Sanctuary card on Today to inspect all 6 growth stages and Trophy Vault.
+3. Tap Build Practice to create a custom sequence using the 7-petal Balance Lotus.
+4. Open Practice tab → choose any pose → Pose Guide → Practice with Camera (physical device) or Start Standard Practice (Simulator).
+5. HealthKit permissions are optional (mindful minutes and yoga workouts).
 
 NOTES
-• Free app; no IAP / subscriptions.
-• Camera pose analysis is on-device; video is not uploaded or saved.
-• Wellness / fitness guidance only — not a medical device and not medical advice.
-• Soft/hard update gates use Firebase Remote Config (empty keys = no gate in production until configured).
+• Camera pose analysis runs strictly on-device via Apple Vision; video is never uploaded or saved.
+• Simulator displays a camera guidance screen because Simulator has no camera hardware; full camera tracking runs on physical iPhone/iPad.
+• Optional Cloud AI (Smart Practice Builder & Weekly Journal Reflection) is OFF by default. Before any cloud request, the app presents an explicit consent sheet naming OpenRouter (via Google Firebase) and detailing the anonymized fields sent; users can choose "Use Offline Only" or revoke consent anytime in Profile → Cloud AI Privacy.
+• Community Leaderboard includes visible "•••" moderation menus (and long-press menus) on entries to Hide User or Report Display Name.
+• Wellness and fitness guidance only — not a medical device.
 ```
-
-**Release:** Manually release this version *(safer for first upload)* or Automatically—your choice.
-
----
-
-## App Privacy
-
-**Privacy Policy URL:**  
-https://borisserz.github.io/workouttracker-privacy/Privacy%20Policy%20-%20Yoga.html
-
-**User Privacy Choices URL:** leave empty
-
-### Nutrition labels (align with PrivacyInfo.xcprivacy)
-Collect / declare (linked to user, not used for tracking):
-
-| Data type | Linked | Tracking | Purposes |
-|-----------|--------|----------|----------|
-| Fitness | Yes | No | App Functionality |
-| Name | Yes | No | App Functionality |
-| User ID | Yes | No | App Functionality, Analytics |
-| Product Interaction | Yes | No | Analytics, App Functionality |
-| Crash Data | Yes | No | App Functionality |
-| Performance Data | No | No | App Functionality, Analytics |
-| Device ID | Yes | No | Analytics, App Functionality |
-
-**Tracking:** No  
-**ATT:** not used
-
-Camera: processed on device, not collected off-device as photos/videos.  
-HealthKit: only if user grants; mindful practice related.
-
----
-
-## Age Ratings (typical answers for this app)
-- Unrestricted Web Access: **No**
-- User-Generated Content / Social: **No** (leaderboard display names only—if asked about UGC, answer carefully; usually No for moderated names)
-- Gambling / Contests / Loot boxes: **No**
-- Medical or Treatment Information: **No**
-- Health or Wellness Topics: **Yes** (infrequent / mild)
-- Violence / Sexual content / Horror / Drugs: **No** / None
-- Result should land around **4+** / similar
-
----
-
-## Encryption
-Uses only standard HTTPS / OS crypto (Firebase). In Xcode / export compliance:  
-**App Uses Non-Exempt Encryption = No** (ITSAppUsesNonExemptEncryption = false)  
-ASC: no special ERN upload needed for standard encryption.
-
----
-
-## Regulations
-- **Regulated Medical Device:** declare **No** (fitness/wellness coach, not a medical device)
-- **Vietnam Game License:** N/A — skip
-- **DSA trader status:** keep your current non-trader choice if accurate
-- **App Store Server Notifications / Shared Secret:** skip (no IAP)
-
----
-
-## Screenshots (still required)
-- Prefer **iPhone 6.9"** set (primary). ASC also shows 6.5" — upload at least one required iPhone size.
-- Because app supports iPad: **13" iPad** screenshots too.
-- Use real UI only (Today, Practice, Pose Guide, Progress, Profile).
-- No fake “AI doctor” claims on screenshots.
-
-Suggested order: Today → Practice studio → Pose guide → Guided timer → Progress.

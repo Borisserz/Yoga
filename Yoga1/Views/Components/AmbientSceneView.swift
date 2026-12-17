@@ -1,235 +1,372 @@
 internal import SwiftUI
-import Combine
 
 /// Guided relaxation space. Time is only logged when the user stays ≥ 1 minute.
 struct AmbientSceneView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(AppState.self) private var app
     @Environment(ThemeManager.self) private var themeManager
     @Environment(YogaAudioEngine.self) private var audioEngine
 
-    @State private var breatheIn = false
-    @State private var phaseText = L("phase.inhale")
-    @State private var drift = false
-    @State private var appearedAt = Date()
+    @State private var clockStartDate = Date()
+    @State private var activeForegroundSeconds: TimeInterval = 0
+    @State private var activeSegmentStartedAt: Date?
     @State private var didLogSession = false
     @State private var startedAmbientHere = false
+    @State private var ambienceWasPlayingBeforeEntry = false
     @State private var showAudioMixer = false
-
-    private let timer = Timer.publish(every: 4.0, on: .main, in: .common).autoconnect()
+    @State private var keepAwakeToken: UUID?
 
     init() {}
 
     var body: some View {
-        let palette = themeManager.palette(for: colorScheme)
+        let activeScape = audioEngine.settings.selectedSoundscape
+        let theme = SoundscapeVisualTheme.theme(for: activeScape)
+        let isAnimating = !reduceMotion && scenePhase == .active
 
         ZStack {
-            SanctuaryBackdropView(animate: !reduceMotion)
-            ambientGlowLayer(palette: palette)
-            floatingDustLayer(palette: palette)
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isAnimating)) { timeline in
+                let elapsed = isAnimating ? max(0.0, timeline.date.timeIntervalSince(clockStartDate)) : 0.0
+                let smoothExpansion = breathingExpansion(elapsed: elapsed, isAnimating: isAnimating)
 
-            VStack(spacing: 24) {
-                topBar(palette: palette)
-                soundscapePillSelector(palette: palette)
-
-                VStack(spacing: 8) {
-                    Text("Relaxation Space")
-                        .font(SanctuaryFont.serifDisplay(30))
-                        .foregroundStyle(palette.textPrimary)
-
-                    Text("Follow the light. Stay a minute or more to log mindful time.")
-                        .font(SanctuaryFont.roundedBody(14))
-                        .foregroundStyle(palette.textSecondary)
-                        .multilineTextAlignment(.center)
+                ZStack {
+                    locationArtworkBackdrop(scape: activeScape, theme: theme, expansion: smoothExpansion, isAnimating: isAnimating)
+                    if isAnimating {
+                        SoundscapeAtmosphereCanvas(theme: theme, expansion: smoothExpansion, elapsed: elapsed)
+                    }
                 }
-
-                Spacer()
-
-                breathingGuideRing(palette: palette)
-
-                Spacer()
-
-                Button {
-                    HapticsManager.shared.playLightImpact()
-                    logIfMeaningfulThenDismiss()
-                } label: {
-                    Text("Leave Space")
-                        .font(SanctuaryFont.roundedTitle(16))
-                        .foregroundStyle(palette.isDark ? .black : .white)
-                        .padding(.horizontal, 36)
-                        .padding(.vertical, 16)
-                        .background(palette.primaryAccent, in: Capsule())
-                        .shadow(color: palette.primaryAccent.opacity(0.32), radius: 12, y: 4)
-                }
-                .buttonStyle(.tactile)
-                .padding(.bottom, 28)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 14)
+
+            VStack(spacing: 16) {
+                topBar(theme: theme)
+                locationHeader(scape: activeScape, theme: theme)
+                Spacer(minLength: 8)
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isAnimating)) { timeline in
+                    let elapsed = isAnimating ? max(0.0, timeline.date.timeIntervalSince(clockStartDate)) : 0.0
+                    let smoothExpansion = breathingExpansion(elapsed: elapsed, isAnimating: isAnimating)
+                    breathingGuideRing(theme: theme, expansion: smoothExpansion)
+                }
+                Spacer(minLength: 8)
+                locationGalleryStrip(activeScape: activeScape)
+                bottomControls(theme: theme)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 12)
+            .padding(.bottom, 22)
         }
         .sheet(isPresented: $showAudioMixer) { AudioMixerSheet() }
         .onAppear {
-            appearedAt = Date()
+            clockStartDate = Date()
+            activeForegroundSeconds = 0
+            activeSegmentStartedAt = (scenePhase == .active) ? Date() : nil
             didLogSession = false
-            if !audioEngine.isAmbiencePlaying {
+            PracticeKeepAwakeManager.shared.setActive(scenePhase == .active, token: &keepAwakeToken)
+            let alreadyPlaying = audioEngine.isAmbiencePlaying
+            ambienceWasPlayingBeforeEntry = alreadyPlaying
+            if !alreadyPlaying {
                 startedAmbientHere = audioEngine.playAmbience()
             }
-            if reduceMotion {
-                breatheIn = true
-                drift = false
-            } else {
-                drift = true
-                withAnimation(.easeInOut(duration: 4.0).repeatForever(autoreverses: true)) {
-                    breatheIn = true
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            PracticeKeepAwakeManager.shared.setActive(newPhase == .active, token: &keepAwakeToken)
+            if newPhase == .active {
+                if activeSegmentStartedAt == nil {
+                    activeSegmentStartedAt = Date()
                 }
+            } else if let started = activeSegmentStartedAt {
+                activeForegroundSeconds += Date().timeIntervalSince(started)
+                activeSegmentStartedAt = nil
             }
         }
         .onDisappear {
+            PracticeKeepAwakeManager.shared.end(keepAwakeToken)
+            keepAwakeToken = nil
             if startedAmbientHere {
                 audioEngine.stopAmbience()
                 startedAmbientHere = false
             }
             logIfMeaningful()
         }
-        .onReceive(timer) { _ in
-            let next = phaseText == L("phase.inhale") ? L("phase.exhale") : L("phase.inhale")
-            if reduceMotion {
-                phaseText = next
-            } else {
-                withAnimation(.easeInOut(duration: 0.5)) {
-                    phaseText = next
-                }
-            }
-        }
         .accessibilityLabel("Ambient relaxation breathing guide")
     }
 
-    private func topBar(palette: SanctuaryPalette) -> some View {
+    private func breathingExpansion(elapsed: Double, isAnimating: Bool) -> Double {
+        guard isAnimating else { return 0.6 }
+        let cyclePos = elapsed.truncatingRemainder(dividingBy: 8.0)
+        if cyclePos < 4.0 {
+            return 0.5 - 0.5 * cos((cyclePos / 4.0) * .pi)
+        }
+        return 0.5 + 0.5 * cos(((cyclePos - 4.0) / 4.0) * .pi)
+    }
+
+    private func totalElapsedSeconds(at now: Date) -> Int {
+        let segment = activeSegmentStartedAt.map { max(0, now.timeIntervalSince($0)) } ?? 0
+        return max(0, Int((activeForegroundSeconds + segment).rounded(.down)))
+    }
+
+    private func formattedTime(_ seconds: Int) -> String {
+        String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+
+    private func locationArtworkBackdrop(
+        scape: YogaSoundscape,
+        theme: SoundscapeVisualTheme,
+        expansion: Double,
+        isAnimating: Bool
+    ) -> some View {
+        GeometryReader { geo in
+            ZStack {
+                Image(decorative: theme.artworkName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .scaleEffect(isAnimating ? (1.04 + expansion * 0.035) : 1.04)
+                    .clipped()
+                    .id(scape)
+                    .transition(.opacity)
+
+                LinearGradient(
+                    colors: [
+                        theme.scrimTop.opacity(0.62),
+                        theme.scrimTop.opacity(0.28),
+                        theme.scrimBottom.opacity(0.86)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+
+                RadialGradient(
+                    colors: [theme.accent.opacity(0.16 + expansion * 0.12), .clear],
+                    center: .center,
+                    startRadius: 20,
+                    endRadius: max(geo.size.width, geo.size.height) * 0.55
+                )
+            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.65), value: scape)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+
+    private func topBar(theme: SoundscapeVisualTheme) -> some View {
         HStack {
+            Button {
+                HapticsManager.shared.playLightImpact()
+                logIfMeaningfulThenDismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .sanctuaryGlass(cornerRadius: 22, interactive: true, paletteOverride: .night)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.tactile)
+            .accessibilityLabel(L("Close"))
+
             Spacer()
+
+            TimelineView(.periodic(from: .now, by: 1.0)) { timeline in
+                let elapsedSeconds = totalElapsedSeconds(at: timeline.date)
+                let goalReached = elapsedSeconds >= 60
+
+                HStack(spacing: 6) {
+                    Image(systemName: goalReached ? "checkmark.circle.fill" : "clock.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(goalReached ? theme.accent : .white.opacity(0.82))
+                    Text(formattedTime(elapsedSeconds))
+                        .font(SanctuaryFont.roundedMetric(13))
+                        .foregroundStyle(.white)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .sanctuaryGlass(cornerRadius: 20, paletteOverride: .night)
+            }
+
+            Spacer()
+
             Button {
                 HapticsManager.shared.playLightImpact()
                 showAudioMixer = true
             } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 14, weight: .semibold))
-                    Text("Sound & Audio Mixer")
-                        .font(SanctuaryFont.roundedCaption(12))
-                }
-                .foregroundStyle(palette.textPrimary)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .sanctuaryGlass(cornerRadius: 20)
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .sanctuaryGlass(cornerRadius: 22, interactive: true, paletteOverride: .night)
+                    .contentShape(Circle())
             }
             .buttonStyle(.tactile)
+            .accessibilityLabel("Sound & Audio Mixer")
         }
     }
 
-    private func soundscapePillSelector(palette: SanctuaryPalette) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(YogaSoundscape.allCases) { scape in
-                    let active = audioEngine.settings.selectedSoundscape == scape
-                    Button {
-                        audioEngine.crossfadeAmbience(to: scape)
-                        HapticsManager.shared.playLightImpact()
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: scape.symbolName)
-                                .font(.system(size: 12, weight: .semibold))
-                            Text(L(scape.titleKey))
-                                .font(SanctuaryFont.roundedCaption(12))
-                        }
-                        .foregroundStyle(active ? (palette.isDark ? .black : .white) : palette.textPrimary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(
-                            active ? AnyShapeStyle(palette.primaryAccent) : AnyShapeStyle(palette.surface.opacity(palette.isDark ? 0.45 : 0.72)),
-                            in: Capsule()
-                        )
-                        .overlay(
-                            Capsule().strokeBorder(active ? Color.clear : palette.border, lineWidth: 1)
-                        )
-                    }
-                    .buttonStyle(.tactile)
-                }
-            }
-            .padding(.horizontal, 2)
+    private func locationHeader(scape: YogaSoundscape, theme: SoundscapeVisualTheme) -> some View {
+        VStack(spacing: 6) {
+            Text("Relaxation Space")
+                .font(SanctuaryFont.roundedCaption(11))
+                .tracking(1.6)
+                .textCase(.uppercase)
+                .foregroundStyle(theme.accent)
+
+            Text(L(scape.titleKey))
+                .font(SanctuaryFont.serifDisplay(30))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.45), radius: 8, y: 2)
+                .multilineTextAlignment(.center)
+                .id(scape)
+                .transition(.opacity)
+
+            Text(L(theme.taglineKey))
+                .font(SanctuaryFont.roundedBody(14))
+                .foregroundStyle(.white.opacity(0.84))
+                .multilineTextAlignment(.center)
         }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: scape)
     }
 
-    private func ambientGlowLayer(palette: SanctuaryPalette) -> some View {
-        ZStack {
+    private func breathingGuideRing(theme: SoundscapeVisualTheme, expansion: Double) -> some View {
+        let ringScale = 0.88 + expansion * 0.22
+        let ringAngle = -90.0 + expansion * 180.0
+
+        return ZStack {
             Circle()
-                .fill(LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 380, height: 380)
-                .blur(radius: 90)
-                .scaleEffect(breatheIn ? 1.3 : 0.82)
-                .opacity(breatheIn ? 0.28 : 0.12)
+                .stroke(theme.secondary.opacity(0.20), lineWidth: 1.25)
+                .frame(width: 246, height: 246)
+                .scaleEffect(0.90 + expansion * 0.18)
 
-            Circle()
-                .fill(RadialGradient(colors: [palette.primaryAccent.opacity(0.18), .clear], center: .center, startRadius: 0, endRadius: 150))
-                .frame(width: 260, height: 260)
-                .scaleEffect(breatheIn ? 1.22 : 0.78)
-                .blur(radius: 12)
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 4.0).repeatForever(autoreverses: true), value: breatheIn)
-    }
-
-    private func floatingDustLayer(palette: SanctuaryPalette) -> some View {
-        ForEach(0..<(reduceMotion ? 8 : 20), id: \.self) { i in
-            Circle()
-                .fill(palette.textPrimary.opacity(palette.isDark ? 0.10 : 0.08))
-                .frame(width: CGFloat((i % 5) + 3) * 2.5)
-                .offset(
-                    x: drift ? CGFloat((i * 27) % 320 - 160) : CGFloat((i * 13) % 320 - 160),
-                    y: drift ? CGFloat((i * 19) % 600 - 300) : CGFloat((i * 31) % 600 - 300)
-                )
-                .blur(radius: 1.0)
-                .animation(
-                    reduceMotion
-                        ? nil
-                        : .easeInOut(duration: Double((i % 5) + 8)).repeatForever(autoreverses: true),
-                    value: drift
-                )
-        }
-        .allowsHitTesting(false)
-    }
-
-    private func breathingGuideRing(palette: SanctuaryPalette) -> some View {
-        ZStack {
             Circle()
                 .stroke(
                     LinearGradient(
-                        colors: [palette.primaryAccent.opacity(0.65), palette.secondaryAccent.opacity(0.3), .clear],
+                        colors: [theme.accent.opacity(0.85), theme.secondary.opacity(0.32), .clear],
                         startPoint: .top,
                         endPoint: .bottom
                     ),
-                    lineWidth: 2
+                    lineWidth: 2.2
                 )
-                .frame(width: 224, height: 224)
-                .scaleEffect(breatheIn ? 1.12 : 0.88)
-                .rotationEffect(.degrees(breatheIn ? 90 : -90))
-                .animation(reduceMotion ? nil : .easeInOut(duration: 4.0).repeatForever(autoreverses: true), value: breatheIn)
+                .frame(width: 214, height: 214)
+                .scaleEffect(ringScale)
+                .rotationEffect(.degrees(ringAngle))
 
-            VStack(spacing: 6) {
-                Text(phaseText)
-                    .font(SanctuaryFont.serifTitle(26))
-                    .foregroundStyle(palette.textPrimary)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
-                    .id(phaseText)
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color.white.opacity(0.22 + expansion * 0.16),
+                            theme.accent.opacity(0.24 + expansion * 0.16),
+                            theme.secondary.opacity(0.08),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: 6,
+                        endRadius: 96
+                    )
+                )
+                .frame(width: 192, height: 192)
+                .scaleEffect(0.84 + expansion * 0.24)
 
-                Text(phaseText == L("phase.inhale") ? "Inhale as the light expands" : "Exhale as the light contracts")
-                    .font(SanctuaryFont.roundedBody(12))
-                    .foregroundStyle(palette.textSecondary)
+            Circle()
+                .stroke(Color.white.opacity(0.32 + expansion * 0.24), lineWidth: 1.2)
+                .frame(width: 136, height: 136)
+                .scaleEffect(0.82 + expansion * 0.28)
+
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color.white.opacity(0.75 + expansion * 0.20),
+                            theme.accent.opacity(0.55),
+                            theme.secondary.opacity(0.18),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: 2,
+                        endRadius: 34
+                    )
+                )
+                .frame(width: 68, height: 68)
+                .scaleEffect(0.72 + expansion * 0.42)
+                .shadow(color: theme.accent.opacity(0.45), radius: 18 + expansion * 14)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func locationGalleryStrip(activeScape: YogaSoundscape) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(YogaSoundscape.allCases) { scape in
+                        SoundscapeLocationCard(
+                            soundscape: scape,
+                            isSelected: activeScape == scape
+                        ) {
+                            withAnimation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.82)) {
+                                audioEngine.crossfadeAmbience(to: scape)
+                                proxy.scrollTo(scape.id, anchor: .center)
+                            }
+                            if !ambienceWasPlayingBeforeEntry {
+                                startedAmbientHere = true
+                            }
+                            HapticsManager.shared.playLightImpact()
+                        }
+                        .id(scape.id)
+                    }
+                }
+                .padding(.horizontal, 4)
+                .padding(.vertical, 4)
             }
-            .padding(24)
-            .sanctuaryGlass(cornerRadius: 110)
+            .onChange(of: activeScape) { _, newScape in
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                    proxy.scrollTo(newScape.id, anchor: .center)
+                }
+            }
+        }
+    }
+
+    private func bottomControls(theme: SoundscapeVisualTheme) -> some View {
+        let isAudible = audioEngine.isAmbiencePlaying && !audioEngine.settings.isMuted
+
+        return HStack(spacing: 12) {
+            Button {
+                HapticsManager.shared.playLightImpact()
+                if isAudible {
+                    audioEngine.pauseAmbience()
+                } else {
+                    if audioEngine.settings.isMuted {
+                        audioEngine.settings.isMuted = false
+                    }
+                    if !ambienceWasPlayingBeforeEntry {
+                        startedAmbientHere = true
+                    }
+                    _ = audioEngine.playAmbience()
+                }
+            } label: {
+                Image(systemName: isAudible ? "pause.fill" : "play.fill")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 50, height: 50)
+                    .sanctuaryGlass(cornerRadius: 25, interactive: true, paletteOverride: .night)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.tactile)
+            .accessibilityLabel(isAudible ? "Pause Ambience" : "Play Ambience")
+
+            Button {
+                HapticsManager.shared.playLightImpact()
+                logIfMeaningfulThenDismiss()
+            } label: {
+                Text("Leave Space")
+                    .font(SanctuaryFont.roundedTitle(16))
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 50)
+                    .background(theme.accent, in: Capsule())
+                    .shadow(color: theme.accent.opacity(0.38), radius: 12, y: 4)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.tactile)
         }
     }
 
@@ -240,7 +377,11 @@ struct AmbientSceneView: View {
 
     private func logIfMeaningful() {
         guard !didLogSession else { return }
-        let elapsed = Date().timeIntervalSince(appearedAt)
+        if let started = activeSegmentStartedAt {
+            activeForegroundSeconds += Date().timeIntervalSince(started)
+            activeSegmentStartedAt = nil
+        }
+        let elapsed = activeForegroundSeconds
         guard elapsed >= 60 else { return }
         didLogSession = true
         let minutes = max(1, Int((elapsed / 60.0).rounded(.down)))

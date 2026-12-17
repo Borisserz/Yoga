@@ -1,6 +1,9 @@
 import Foundation
 import Observation
 
+#if canImport(FirebaseAuth)
+import FirebaseAuth
+#endif
 #if canImport(FirebaseFirestore)
 import FirebaseFirestore
 #endif
@@ -55,18 +58,11 @@ extension YogaCloudDeletionResult {
     var localizedMessage: String {
         switch self {
         case .deleted:
-            return String(
-                localized: """
-                Your Yoga leaderboard entry and Yoga cloud statistics were deleted. \
-                Local data and reminders were cleared. Data from other apps was not affected.
-                """
-            )
+            return L("cloud_delete.deleted")
         case .failed(let message):
             return L("Data was not deleted: %@ Check your connection and try again.", message)
         case .unavailable:
-            return String(
-                localized: "Local data and reminders were cleared, but Yoga cloud deletion is currently unavailable."
-            )
+            return L("cloud_delete.unavailable")
         }
     }
 }
@@ -112,24 +108,30 @@ final class FirebaseManager {
                               streak: Int,
                               xp: Int,
                               level: Int) {
-        guard !userId.isEmpty && userId != "Unknown" else { return }
+        guard !userId.isEmpty && userId != "Unknown" && userId != "local_user" else { return }
 
         #if canImport(FirebaseFirestore)
         let db = Firestore.firestore()
+        let trimmedName = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(32))
+        let scalarBounded = String(trimmedName.unicodeScalars.prefix(64))
+        let safeName = scalarBounded.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? L("Yogi") : scalarBounded
         let payload: [String: Any] = [
-            "displayName": name,
-            "totalMinutes": minutes,
-            "currentStreak": streak,
-            "totalXP": xp,
-            "level": level,
+            "displayName": safeName,
+            "totalMinutes": max(0, minutes),
+            "currentStreak": max(0, streak),
+            "totalXP": max(0, xp),
+            "level": max(1, level),
             "lastUpdated": FieldValue.serverTimestamp()
         ]
-        db.collection("yoga_users").document(userId).setData(payload, merge: true)
-        db.collection("yoga_leaderboard").document(userId).setData(payload, merge: true) { error in
-            if let error = error {
-                print("Error saving leaderboard entry: \(error.localizedDescription)")
-            } else {
-                print("Successfully synced leaderboard entry.")
+        let batch = db.batch()
+        batch.setData(payload, forDocument: db.collection("yoga_users").document(userId), merge: true)
+        batch.setData(payload, forDocument: db.collection("yoga_leaderboard").document(userId), merge: true)
+        batch.commit { error in
+            if let error {
+                AnalyticsManager.shared.record(error: error)
+                #if DEBUG
+                print("Error saving Yoga stats batch: \(error.localizedDescription)")
+                #endif
             }
         }
         #else
@@ -139,8 +141,14 @@ final class FirebaseManager {
         #endif
     }
 
-    /// Calls the Yoga-only backend deletion endpoint. It never deletes the shared Firebase Auth user.
+    /// Calls `yogaDeleteUserData` to delete Yoga Firestore records (`yoga_users`, `yoga_leaderboard`, `yoga_ai_quota`)
+    /// and Yoga's anonymous Firebase Auth session without touching sibling apps' data.
     func deleteYogaCloudData() async -> YogaCloudDeletionResult {
+        #if canImport(FirebaseAuth)
+        if Auth.auth().currentUser == nil {
+            return .deleted
+        }
+        #endif
         #if canImport(FirebaseFunctions)
         do {
             _ = try await Functions.functions()
@@ -148,10 +156,19 @@ final class FirebaseManager {
                 .call()
             return .deleted
         } catch {
+            AnalyticsManager.shared.record(error: error)
             return .failed(message: Self.friendlyDeletionErrorMessage(from: error))
         }
         #else
         return .unavailable
+        #endif
+    }
+
+    func clearOfflineFirestoreCache() async {
+        #if canImport(FirebaseFirestore)
+        let db = Firestore.firestore()
+        try? await db.terminate()
+        try? await db.clearPersistence()
         #endif
     }
 
@@ -161,6 +178,11 @@ final class FirebaseManager {
     func fetchLeaderboard(scope: LeaderboardScope,
                                  limit: Int = 25,
                                  currentUser: LeaderboardEntry? = nil) async -> LeaderboardFetchResult {
+        #if canImport(FirebaseAuth)
+        if Auth.auth().currentUser == nil {
+            await ensureAnonymousAuthForRead()
+        }
+        #endif
         #if canImport(FirebaseFirestore)
         let db = Firestore.firestore()
         do {
@@ -173,7 +195,7 @@ final class FirebaseManager {
                 let data = doc.data()
                 return LeaderboardEntry(
                     id: doc.documentID,
-                    name: data["displayName"] as? String ?? "Yogi",
+                    name: data["displayName"] as? String ?? L("Yogi"),
                     minutes: data["totalMinutes"] as? Int ?? 0,
                     streak: data["currentStreak"] as? Int ?? 0,
                     xp: data["totalXP"] as? Int ?? 0,
@@ -187,6 +209,7 @@ final class FirebaseManager {
             }
             return LeaderboardFetchResult(entries: merged, status: .success)
         } catch {
+            AnalyticsManager.shared.record(error: error)
             // Surface a readable message to UI (no silent mock peers).
             let fallback = currentUser.map { [$0] } ?? []
             let friendly = Self.friendlyFetchErrorMessage(from: error)
@@ -202,26 +225,27 @@ final class FirebaseManager {
         #endif
     }
 
-    /// Maps low-level Firestore/network errors into short UI copy (WorkoutTracker/FoodTracker style).
+    #if canImport(FirebaseAuth)
+    private func ensureAnonymousAuthForRead() async {
+        await AnonymousAuthCoordinator.shared.ensureSignedIn()
+    }
+    #endif
+
+    /// Maps low-level Firestore/network errors into localized copy without leaking raw SDK strings.
     private static func friendlyFetchErrorMessage(from error: Error) -> String {
         let ns = error as NSError
         if ns.domain == NSURLErrorDomain {
-            return "Check your connection and try again."
+            return L("error.network.check_connection")
         }
-        let raw = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
-        if raw.isEmpty {
-            return "Something went wrong. Please try again."
-        }
-        return raw
+        return L("error.generic.try_again")
     }
 
     private static func friendlyDeletionErrorMessage(from error: Error) -> String {
         let ns = error as NSError
         if ns.domain == NSURLErrorDomain {
-            return "Check your connection and try again."
+            return L("error.network.check_connection")
         }
-        let raw = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
-        return raw.isEmpty ? "Yoga cloud data could not be deleted. Please try again." : raw
+        return L("error.cloud_delete.failed")
     }
 
     /// Inserts/refreshes the current user into the list and re-sorts by scope.

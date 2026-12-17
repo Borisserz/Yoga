@@ -7,8 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		ACA9A32D2FE54959007056F9 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A32C2FE54959007056F9 /* FirebaseAnalytics */; };
 		ACA9A32F2FE54959007056F9 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A32E2FE54959007056F9 /* FirebaseAnalyticsCore */; };
+		ACA9A3312FE54959007056F9 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3302FE54959007056F9 /* FirebaseAppCheck */; };
 		ACA9A3332FE54959007056F9 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3322FE54959007056F9 /* FirebaseAuth */; };
 		ACA9A3352FE54959007056F9 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3342FE54959007056F9 /* FirebaseCore */; };
 		ACA9A3372FE54959007056F9 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = ACA9A3362FE54959007056F9 /* FirebaseCrashlytics */; };
@@ -128,13 +128,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				ACA9A3332FE54959007056F9 /* FirebaseAuth in Frameworks */,
-				ACA9A32D2FE54959007056F9 /* FirebaseAnalytics in Frameworks */,
 				ACA9A3352FE54959007056F9 /* FirebaseCore in Frameworks */,
 				ACA9A3392FE54959007056F9 /* FirebaseFirestore in Frameworks */,
 				ACA9A3372FE54959007056F9 /* FirebaseCrashlytics in Frameworks */,
 				ACA9A33B2FE54959007056F9 /* FirebaseFunctions in Frameworks */,
 				B1RC01A2FE54959007056F9 /* FirebaseRemoteConfig in Frameworks */,
 				ACA9A32F2FE54959007056F9 /* FirebaseAnalyticsCore in Frameworks */,
+				ACA9A3312FE54959007056F9 /* FirebaseAppCheck in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -232,8 +232,8 @@
 			);
 			name = Yoga1;
 			packageProductDependencies = (
-				ACA9A32C2FE54959007056F9 /* FirebaseAnalytics */,
 				ACA9A32E2FE54959007056F9 /* FirebaseAnalyticsCore */,
+				ACA9A3302FE54959007056F9 /* FirebaseAppCheck */,
 				ACA9A3322FE54959007056F9 /* FirebaseAuth */,
 				ACA9A3342FE54959007056F9 /* FirebaseCore */,
 				ACA9A3362FE54959007056F9 /* FirebaseCrashlytics */,
@@ -372,6 +372,7 @@
 				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
 				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
 				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
 				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
 			);
@@ -382,7 +383,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Firebase Crashlytics dSYM upload (SPM)\nif [ \"${CONFIGURATION}\" = \"Debug\" ]; then\n  echo \"Skipping Crashlytics upload for Debug\"\n  exit 0\nfi\nSCRIPT=\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nif [ -x \"$SCRIPT\" ]; then\n  \"$SCRIPT\"\nelse\n  echo \"warning: Crashlytics run script not found at $SCRIPT — upload dSYMs manually from Organizer if needed.\"\nfi\n";
+			shellScript = "# Firebase Crashlytics dSYM upload (SPM)\nif [ \"${CONFIGURATION}\" = \"Debug\" ]; then\n  echo \"Skipping Crashlytics upload for Debug\"\n  exit 0\nfi\nSCRIPT=\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nGSP=\"${PROJECT_DIR}/Yoga1/GoogleService-Info.plist\"\nif [ -x \"$SCRIPT\" ]; then\n  if [ -f \"$GSP\" ]; then\n    \"$SCRIPT\" -gsp \"$GSP\"\n  else\n    \"$SCRIPT\"\n  fi\nelse\n  echo \"warning: Crashlytics run script not found at $SCRIPT — upload dSYMs manually from Organizer if needed.\"\nfi\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
@@ -445,11 +446,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.YogaUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -466,11 +467,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.YogaUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -488,11 +489,11 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.YogaTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -542,7 +543,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -605,7 +606,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -632,7 +633,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Yoga1/Yoga1.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -640,7 +641,6 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Yoga Coach & relax";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Yoga uses the camera to capture your body silhouette and provide on-device pose alignment guidance during practice. Video is processed on device and is not saved.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Yoga checks Apple Health authorization status so it can respect your Health privacy preferences.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Yoga saves your completed yoga workouts, mindful minutes, and active energy to Apple Health so your practice appears in the Health app.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -652,7 +652,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.Yoga;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -675,15 +675,14 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Yoga1/Yoga1.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = LSCCP92LMG;
-				ENABLE_PREVIEWS = YES;
+				ENABLE_PREVIEWS = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Yoga1/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Yoga Coach & relax";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Yoga uses the camera to capture your body silhouette and provide on-device pose alignment guidance during practice. Video is processed on device and is not saved.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Yoga checks Apple Health authorization status so it can respect your Health privacy preferences.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Yoga saves your completed yoga workouts, mindful minutes, and active energy to Apple Health so your practice appears in the Health app.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -695,7 +694,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.Yoga;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -714,11 +713,11 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.YogaTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -738,7 +737,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Yoga1Widgets/Yoga1Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Yoga1Widgets/Info.plist;
@@ -750,7 +749,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.Yoga.Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -772,7 +771,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Yoga1Widgets/Yoga1Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = LSCCP92LMG;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Yoga1Widgets/Info.plist;
@@ -784,7 +783,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.borisdev.Yoga.Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -860,15 +859,15 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		ACA9A32C2FE54959007056F9 /* FirebaseAnalytics */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = ACA9A32B2FE54959007056F9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalytics;
-		};
 		ACA9A32E2FE54959007056F9 /* FirebaseAnalyticsCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = ACA9A32B2FE54959007056F9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAnalyticsCore;
+		};
+		ACA9A3302FE54959007056F9 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = ACA9A32B2FE54959007056F9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
 		};
 		ACA9A3322FE54959007056F9 /* FirebaseAuth */ = {
 			isa = XCSwiftPackageProductDependency;

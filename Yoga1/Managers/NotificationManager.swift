@@ -80,7 +80,7 @@ final class NotificationManager {
 
     /// Sync entry used at app launch. Does not auto-schedule — prefs drive `refreshSchedules`.
     func requestAuthorization() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { [weak self] _, error in
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { [weak self] _, error in
             Task { @MainActor [weak self] in
                 await self?.refreshPermissionStatus()
             }
@@ -95,7 +95,7 @@ final class NotificationManager {
     func requestAuthorization() async -> Bool {
         do {
             let granted = try await UNUserNotificationCenter.current()
-                .requestAuthorization(options: [.alert, .badge, .sound])
+                .requestAuthorization(options: [.alert, .sound])
             await refreshPermissionStatus()
             return granted
         } catch {
@@ -187,11 +187,13 @@ final class NotificationManager {
                     ? self.reminderHour
                     : self.habitualHour(from: sessions, preferredTimeKey: preferredTimeKey)
                 let minute = self.hasSavedReminderTime ? self.reminderMinute : 0
-                self.scheduleDailyReminder(hour: hour, minute: minute, persistTime: false)
+                await self.scheduleDailyReminder(hour: hour, minute: minute, persistTime: false)
             }
 
+            guard !Task.isCancelled else { return }
+
             if self.isStreakProtectionEnabled, streakDays >= 1, !practicedToday {
-                self.scheduleStreakProtection(streakDays: streakDays)
+                await self.scheduleStreakProtection(streakDays: streakDays)
             }
         }
     }
@@ -201,7 +203,7 @@ final class NotificationManager {
         Self.habitualHour(from: sessions, preferredTimeKey: preferredTimeKey)
     }
 
-    private func scheduleDailyReminder(hour: Int = 8, minute: Int = 0, persistTime: Bool = true) {
+    private func scheduleDailyReminder(hour: Int = 8, minute: Int = 0, persistTime: Bool = true) async {
         if persistTime {
             reminderHour = hour
             reminderMinute = minute
@@ -222,11 +224,12 @@ final class NotificationManager {
 
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [dailyReminderID])
-        center.add(request) { error in
+        guard !Task.isCancelled else { return }
+        do {
+            try await center.add(request)
+        } catch {
             #if DEBUG
-            if let error {
-                print("Error scheduling daily notification: \(error.localizedDescription)")
-            }
+            print("Error scheduling daily notification: \(error.localizedDescription)")
             #endif
         }
     }
@@ -237,7 +240,7 @@ final class NotificationManager {
     }
 
     /// Schedules a one-off evening reminder so the user doesn't break a streak.
-    private func scheduleStreakProtection(streakDays: Int) {
+    private func scheduleStreakProtection(streakDays: Int) async {
         guard let fireDate = Self.streakFireDate(
             now: Date(),
             nudgeHour: streakNudgeHour,
@@ -259,11 +262,12 @@ final class NotificationManager {
 
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [streakProtectionID])
-        center.add(request) { error in
+        guard !Task.isCancelled else { return }
+        do {
+            try await center.add(request)
+        } catch {
             #if DEBUG
-            if let error {
-                print("Error scheduling streak notification: \(error.localizedDescription)")
-            }
+            print("Error scheduling streak notification: \(error.localizedDescription)")
             #endif
         }
     }

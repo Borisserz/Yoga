@@ -80,7 +80,38 @@ final class Wave5EcosystemTests: XCTestCase {
         )
 
         WidgetDataStore.save(snapshot, defaults: defaults)
-        XCTAssertEqual(WidgetDataStore.load(defaults: defaults), snapshot)
+        XCTAssertEqual(WidgetDataStore.load(defaults: defaults, now: snapshot.updatedAt), snapshot)
+
+        // Loading after 2+ calendar days should normalize stale practicedToday and streakDays.
+        let twoDaysLater = snapshot.updatedAt.addingTimeInterval(2 * 86_400)
+        let staleLoaded = WidgetDataStore.load(defaults: defaults, now: twoDaysLater)
+        XCTAssertFalse(staleLoaded.practicedToday)
+        XCTAssertEqual(staleLoaded.streakDays, 0)
+
+        // Opening app on Day 2 without practicing must still expire streak on Day 3 via lastSessionDate.
+        let day1 = Date(timeIntervalSince1970: 1_700_000_000)
+        let day2 = day1.addingTimeInterval(86_400)
+        let day3 = day1.addingTimeInterval(2 * 86_400)
+        let crossDaySnapshot = WidgetSanctuarySnapshot(
+            streakDays: 4,
+            sessionsThisWeek: 2,
+            weeklyTargetDays: 4,
+            sanctuaryStageRawValue: 2,
+            sanctuaryStageTitle: "Stone Courtyard",
+            totalXP: 180,
+            xpToNextStage: 120,
+            practicedToday: false,
+            suggestedPracticeTitle: "Daily Flow",
+            suggestedMinutes: 10,
+            updatedAt: day2,
+            lastSessionDate: day1
+        )
+        let normalizedDay3 = crossDaySnapshot.normalized(at: day3)
+        XCTAssertEqual(normalizedDay3.streakDays, 0)
+
+        // Crossing calendar week resets sessionsThisWeek.
+        let eightDaysLater = day1.addingTimeInterval(8 * 86_400)
+        XCTAssertEqual(crossDaySnapshot.normalized(at: eightDaysLater).sessionsThisWeek, 0)
 
         WidgetDataStore.clear(defaults: defaults)
         XCTAssertEqual(WidgetDataStore.load(defaults: defaults), .emptyDefault)
@@ -165,9 +196,9 @@ final class Wave5EcosystemTests: XCTestCase {
         XCTAssertEqual(app.buildWidgetSnapshot().xpToNextStage, 0)
 
         // Non-standard defaults AppState must not overwrite or clear live shared WidgetDataStore.
-        XCTAssertEqual(WidgetDataStore.load(defaults: sharedDefaults), sentinel)
+        XCTAssertEqual(WidgetDataStore.load(defaults: sharedDefaults, now: sentinel.updatedAt), sentinel)
         app.reset()
-        XCTAssertEqual(WidgetDataStore.load(defaults: sharedDefaults), sentinel)
+        XCTAssertEqual(WidgetDataStore.load(defaults: sharedDefaults, now: sentinel.updatedAt), sentinel)
     }
 
     // MARK: - LiveActivityManager Helpers

@@ -14,16 +14,27 @@ struct LevelRing: View {
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
-        ZStack {
-            Circle()
-                .stroke(palette.primaryAccent.opacity(0.18), lineWidth: 7)
-            Circle()
-                .trim(from: 0, to: CGFloat(clampedProgress))
-                .stroke(palette.primaryAccent, style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            Text("\(level)")
-                .font(.system(size: 20, weight: .bold, design: .rounded))
-                .foregroundStyle(palette.primaryAccent)
+
+        GeometryReader { geo in
+            let diameter = max(24, min(geo.size.width, geo.size.height))
+            let stroke = max(3.5, min(8.0, diameter * 0.14))
+            let fontSize = max(11, diameter * (level >= 10 ? 0.34 : 0.40))
+
+            ZStack {
+                Circle()
+                    .stroke(palette.primaryAccent.opacity(0.18), lineWidth: stroke)
+                Circle()
+                    .trim(from: 0, to: CGFloat(clampedProgress))
+                    .stroke(palette.primaryAccent, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text("\(level)")
+                    .font(.system(size: fontSize, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(palette.primaryAccent)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                    .padding(stroke)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: clampedProgress)
     }

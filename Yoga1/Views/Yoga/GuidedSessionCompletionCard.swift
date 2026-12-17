@@ -14,8 +14,15 @@ struct GuidedSessionCompletionCard: View {
 
     @State private var flareRotation: Double = 0
     @State private var pulseStreak = false
+    @State private var displayedXP = 0
+    @State private var burstStart: Date?
+    @State private var showingReceiptShare = false
 
     private let palette = SanctuaryPalette.night
+
+    private var stageEvolved: Bool {
+        SanctuaryStage.stage(forXP: totalXP).rawValue > previousStage.rawValue
+    }
 
     init(
         plan: DailyPlan,
@@ -48,72 +55,115 @@ struct GuidedSessionCompletionCard: View {
                 .rotationEffect(.degrees(reduceMotion ? 0 : flareRotation))
                 .blur(radius: 4)
                 .onAppear {
-                    guard !reduceMotion else { return }
+                    if reduceMotion {
+                        displayedXP = earnedXP
+                        return
+                    }
+                    withAnimation(.spring(response: 0.9, dampingFraction: 0.85).delay(0.18)) {
+                        displayedXP = earnedXP
+                    }
                     withAnimation(.linear(duration: 15.0).repeatForever(autoreverses: false)) {
                         flareRotation = 360
                     }
                     withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true)) {
                         pulseStreak = true
                     }
+                    if stageEvolved {
+                        burstStart = Date()
+                    }
                 }
 
-            VStack(spacing: 22) {
-                headerBadge
-                titleSection
-
-                HStack(spacing: 12) {
-                    StatBox(
-                        title: "Poses Completed",
-                        value: "\(completedPoseCount)",
-                        icon: "figure.yoga",
-                        tint: palette.primaryAccent
-                    )
-                    StatBox(
-                        title: "Time Spent",
-                        value: L("%lld min", awardedMinutes),
-                        icon: "clock.fill",
-                        tint: palette.secondaryAccent
-                    )
-                }
-
-                if earnedXP > 0 {
-                    xpPill
-                }
-
-                SanctuaryCompletionEvolutionBar(
-                    totalXP: totalXP,
-                    previousStage: previousStage,
-                    palette: palette
-                )
-
-                if streakDays > 0 {
-                    streakBadge
-                }
-
-                Button {
-                    HapticsManager.shared.playLightImpact()
-                    onDone()
-                } label: {
-                    Text("Complete Flow")
-                        .font(SanctuaryFont.roundedTitle(16))
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(
-                            LinearGradient(
-                                colors: [palette.primaryAccent, palette.secondaryAccent],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            in: Capsule()
-                        )
-                        .shadow(color: palette.primaryAccent.opacity(0.32), radius: 10, y: 4)
-                }
-                .buttonStyle(.tactile)
+            if stageEvolved, !reduceMotion, let burstStart {
+                StageEvolutionPetalBurstView(startDate: burstStart, palette: palette)
+                    .allowsHitTesting(false)
             }
-            .padding(28)
-            .sanctuaryGlass(cornerRadius: 32, paletteOverride: .night)
-            .padding(.horizontal, 24)
+
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 22) {
+                    headerBadge
+                    titleSection
+
+                    HStack(spacing: 12) {
+                        StatBox(
+                            title: "Poses Completed",
+                            value: "\(completedPoseCount)",
+                            icon: "figure.yoga",
+                            tint: palette.primaryAccent
+                        )
+                        StatBox(
+                            title: "Time Spent",
+                            value: L("%lld min", awardedMinutes),
+                            icon: "clock.fill",
+                            tint: palette.secondaryAccent
+                        )
+                    }
+
+                    if earnedXP > 0 {
+                        xpPill
+                    }
+
+                    SanctuaryCompletionEvolutionBar(
+                        totalXP: totalXP,
+                        previousStage: previousStage,
+                        palette: palette
+                    )
+                    .shadow(color: stageEvolved ? palette.accentGold.opacity(0.30) : .clear, radius: 14, y: 4)
+
+                    if streakDays > 0 {
+                        streakBadge
+                    }
+
+                    Button {
+                        HapticsManager.shared.playLightImpact()
+                        showingReceiptShare = true
+                    } label: {
+                        Label("Share Receipt", systemImage: "square.and.arrow.up")
+                            .font(SanctuaryFont.roundedTitle(14))
+                            .foregroundStyle(palette.primaryAccent)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+                            .overlay(Capsule().strokeBorder(palette.primaryAccent.opacity(0.35), lineWidth: 1))
+                    }
+                    .buttonStyle(.tactile)
+
+                    Button {
+                        HapticsManager.shared.playLightImpact()
+                        onDone()
+                    } label: {
+                        Text("Complete Flow")
+                            .font(SanctuaryFont.roundedTitle(16))
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(
+                                LinearGradient(
+                                    colors: [palette.primaryAccent, palette.secondaryAccent],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                in: Capsule()
+                            )
+                            .shadow(color: palette.primaryAccent.opacity(0.32), radius: 10, y: 4)
+                    }
+                    .buttonStyle(.tactile)
+                }
+                .padding(28)
+                .sanctuaryGlass(cornerRadius: 32, paletteOverride: .night)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 20)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .sheet(isPresented: $showingReceiptShare) {
+            SessionReceiptShareSheet(
+                planTitle: plan.title,
+                completedPoseCount: completedPoseCount,
+                awardedMinutes: awardedMinutes,
+                earnedXP: earnedXP,
+                streakDays: streakDays,
+                totalXP: totalXP
+            )
         }
     }
 
@@ -154,7 +204,7 @@ struct GuidedSessionCompletionCard: View {
         HStack(spacing: 6) {
             Image(systemName: "sparkles")
                 .font(.system(size: 12, weight: .bold))
-            Text(L("+%lld XP", earnedXP))
+            Text(L("+%lld XP", displayedXP))
                 .font(SanctuaryFont.roundedMetric(14))
                 .contentTransition(reduceMotion ? .identity : .numericText())
         }
@@ -208,6 +258,7 @@ private struct SanctuaryCompletionEvolutionBar: View {
                     .font(SanctuaryFont.roundedTitle(14))
                     .foregroundStyle(palette.textPrimary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.72)
 
                 Spacer()
 
@@ -215,6 +266,8 @@ private struct SanctuaryCompletionEvolutionBar: View {
                     Text("Stage Evolved!")
                         .font(SanctuaryFont.roundedCaption(11))
                         .foregroundStyle(palette.secondaryAccent)
+                        .lineLimit(1)
+                        .fixedSize()
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .background(palette.secondaryAccent.opacity(0.18), in: Capsule())
@@ -243,10 +296,13 @@ private struct SanctuaryCompletionEvolutionBar: View {
                         .font(SanctuaryFont.roundedCaption(11))
                         .foregroundStyle(palette.textSecondary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.72)
                 } else {
                     Text("Max stage reached")
                         .font(SanctuaryFont.roundedCaption(11))
                         .foregroundStyle(palette.secondaryAccent)
+                        .lineLimit(1)
+                        .fixedSize()
                 }
             }
         }
@@ -285,5 +341,53 @@ private struct StatBox: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
         .sanctuaryGlass(cornerRadius: 20, tint: palette.surface.opacity(0.45), paletteOverride: .night)
+    }
+}
+
+private struct StageEvolutionPetalBurstView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var burstFinished = false
+
+    let startDate: Date
+    let palette: SanctuaryPalette
+
+    private let duration: TimeInterval = 2.4
+
+    var body: some View {
+        Group {
+            if !reduceMotion && !burstFinished {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: scenePhase != .active)) { timeline in
+                    let elapsed = timeline.date.timeIntervalSince(startDate)
+                    let progress = min(1.0, max(0.0, elapsed / duration))
+
+                    Canvas { context, size in
+                        guard progress < 1.0 else { return }
+                        let center = CGPoint(x: size.width * 0.5, y: size.height * 0.34)
+                        let fade = 1.0 - progress * progress
+
+                        for i in 0..<24 {
+                            let seed = Double(i)
+                            let angle = (seed / 24.0) * .pi * 2.0 + sin(seed * 1.7) * 0.25
+                            let distance = (38.0 + (seed.truncatingRemainder(dividingBy: 5.0)) * 28.0) * (0.25 + progress * 1.25)
+                            let gravity = progress * progress * 64.0
+                            let x = center.x + cos(angle) * distance
+                            let y = center.y + sin(angle) * distance + gravity
+                            let r = (3.0 + seed.truncatingRemainder(dividingBy: 3.0)) * (1.0 - progress * 0.35)
+                            let rect = CGRect(x: x - r, y: y - r * 1.35, width: r * 2, height: r * 2.7)
+                            let color = i.isMultiple(of: 2) ? palette.accentGold : palette.primaryAccent
+                            context.opacity = fade * 0.85
+                            context.fill(Ellipse().path(in: rect), with: .color(color))
+                        }
+                    }
+                    .ignoresSafeArea()
+                }
+                .task {
+                    try? await Task.sleep(for: .seconds(duration))
+                    burstFinished = true
+                }
+            }
+        }
+        .allowsHitTesting(false)
     }
 }

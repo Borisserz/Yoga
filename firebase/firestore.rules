@@ -1,16 +1,277 @@
 rules_version = '2';
 
 // =====================================================
-// Firestore security rules for WorkoutTracker, FoodTracker & RPG Fitness
+// MERGED ECOSYSTEM FIRESTORE SECURITY RULES
+// Project: serzhanovich-ecosystem-ce700
+// Apps: WorkoutTracker, FoodTracker, RPG Fitness (FitRPG),
+//       Stepper, Yoga, Wardrobe
 // =====================================================
+//
+// ===============================================================
+// Assumed Data Model (Summary)
+// ===============================================================
+//
+// WorkoutTracker:
+//   - legendary_routines/{routineId}, explore_programs/{programId}:
+//       Public read-only curated catalogs (Admin SDK write only).
+//   - shared_workouts/{workoutId}:
+//       UGC workouts; create requires auth, strict schema, serverTimestamp
+//       createdAt, status == "pending", reportCount == 0, moderationReason == "",
+//       creatorUid == auth.uid, bounded exercises list (1..100). Update server-only.
+//   - reports/{reportId}:
+//       Shared by WorkoutTracker (id == "{workoutId}_{uid}", approved workout,
+//       serverTimestamp createdAt, strict allowlist) and legacy FitRPG (non-anonymous
+//       auth required, app == "fitrpg", id == "fitrpg_{targetUid}_{uid}",
+//       targetUid != auth.uid, serverTimestamp createdAt, strict allowlist).
+//   - fitrpg_reports/{reportId}:
+//       FitRPG UGC reports; server-only (written exclusively via submitFitRPGReport CF).
+//   - users/{userId}/blocked/{blockedUid}:
+//       WorkoutTracker & legacy FitRPG UGC block list; owner-only, cannot block self,
+//       strict allowlist ["blockedAt"] with serverTimestamp.
+//   - users/{userId}/fitrpg_blocked/{blockedUid}:
+//       FitRPG-isolated UGC block list; owner-only, cannot block self,
+//       strict allowlist ["blockedAt"] with serverTimestamp.
+//
+// FoodTracker:
+//   - premium_recipes, academy_categories, diets, fasting_plans:
+//       Public read-only curated catalogs loaded at cold start before Auth.
+//   - custom_barcodes, global_community_foods:
+//       Retired public read-only catalogs (writes denied to clients).
+//
+// RPG Fitness (FitRPG) & Stepper:
+//   - users/{userId}:
+//       Shared user doc (<= 140 keys). Owner-only read (FitRPG public profile
+//       lookups use getPublicProfiles / searchPlayers / getLeaderboards CFs;
+//       zero cross-app PII/fcmToken exposure). If present, `id` must equal
+//       `userId` on create and update. FitRPG hero creation is
+//       server-authoritative via `createFitRPGHero` (Admin SDK); client create
+//       is restricted to sibling-app fields only (no gold, energy, selectedClass,
+//       usernameLower, fitrpgProtectedKeys, or FitRPG stat keys inside stats).
+//       Updates cannot introduce or increase gold/energy, cannot touch any
+//       protected keys (including usernameLower and lastPvEResolveAt), lock
+//       selectedClass (switchFitRPGClass CF only; non-FitRPG docs cannot
+//       introduce selectedClass), bound avatarName (<= 64) and fcmToken (<= 512),
+//       require timestamp type when modifying lastActive/lastHealthSyncDate on
+//       FitRPG profiles, lock `stats` to server-only writes for FitRPG profiles
+//       and any doc with/introducing FitRPG stat keys (totalSquats, totalPushups,
+//       totalPullups, totalDips) while preserving non-FitRPG sibling `stats` maps,
+//       and keep username immutable on existing FitRPG heroes. Delete is CF-only.
+//   - users/{userId}/notifications/{notifId}:
+//       Strictly owner-only read/create/update(isRead)/delete. Cross-user FitRPG
+//       notifications (friend request, duel challenge, 3v3 team invite) are written
+//       exclusively by Admin SDK Cloud Functions. Owner create requires strictly
+//       validated unread payload (<= 12 keys, title <= 120, message <= 500,
+//       createdAt within ±5m of request.time, bounded allowlisted actionData).
+//   - users/{userId}/{subcollection}/{document=**}:
+//       Owner-only for other subcollections (e.g. Stepper workouts), excluding
+//       `blocked`, `fitrpg_blocked`, and `notifications` so their validators
+//       are never bypassed.
+//   - clans/{clanId}:
+//       Signed-in read; all create/update/delete mutations are Cloud Functions
+//       only (Admin SDK).
+//   - world_bosses/{bossId}:
+//       Signed-in read; Cloud Functions (Admin SDK) write only.
+//   - battles/{battleId}:
+//       FitRPG multiplayer battles. Server-stamped battles (`createdByServer == true`)
+//       only allow participants to update `surrenderedBy` (once, to own uid).
+//       Client creates require explicit field allowlist, id == battleId,
+//       status == "Searching...", type in ["1v1 Duel", "3v3 Team Battle"],
+//       participantUids == [auth.uid], empty combatLog (if present), and createdAt
+//       within ±5m. Client creates and legacy unstamped updates forbid all
+//       server-controlled combat/metadata keys (strikeCounts, lastStrikeAt,
+//       lastBotTickAt, isFriendDuel, clanId, clanWarAttackClaimedBy,
+//       createdByServer, settledBy, settledAt, rewardsSettled, winnerId), keep
+//       createdAt immutable on update, and enforce size bounds (<= 25 keys,
+//       teams <= 3, participantUids <= 6, combatLog <= 200). Delete is denied.
+//   - matchmaking/{ticketId}:
+//       Split get/list read: non-waitingForFriend queue states
+//       (searchingOpponent/searchingTeammates/matched) readable by signed-in users;
+//       waitingForFriend friend-duel tickets restricted strictly to challenger
+//       (uid) or target (targetUid). Owner-only create with explicit field
+//       allowlist, status in searchingOpponent/searchingTeammates/waitingForFriend,
+//       serverTimestamp createdAt, targetUid != auth.uid, validated
+//       teamType/battleId/targetUid and team size 1..3; owner-only update (uid,
+//       createdAt, battleId, pendingInvites, and targetUid immutable; status cannot
+//       transition to matched); and owner-only delete. All invite accept/decline/
+//       join/match actions use Admin SDK Cloud Functions.
+//   - pve_sessions/{sessionId}:
+//       FitRPG PvE combat sessions; server-only (Admin SDK via startPvEBattle /
+//       resolvePvEBattle).
+//
+// Yoga:
+//   - yoga_users/{userId}, yoga_leaderboard/{entryId}: owner-scoped.
+//
+// Wardrobe:
+//   - tryon_jobs/{jobId}: owner create (status == 'queued') & read; server update/delete.
+//   - garments/{garmentId}: owner read/create/update/delete; split create vs update
+//       so non-owners cannot hijack existing garments.
+//   - tryon_cache/{cacheId}: server-only (Admin SDK).
+//
+// Root default deny: match /{document=**} { allow read, write: if false; }
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ===============================================================
+    // Shared Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isUser(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isNonAnonymousUser() {
+      return isSignedIn()
+        && 'firebase' in request.auth.token
+        && request.auth.token.firebase is map
+        && 'sign_in_provider' in request.auth.token.firebase
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(data, field, minLen, maxLen) {
+      return data[field] is string
+             && data[field].size() >= minLen
+             && data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data)
+             || (data[field] is string
+                 && data[field].size() >= minLen
+                 && data[field].size() <= maxLen);
+    }
+
+    function isServerTimestamp(data, field) {
+      return data[field] is timestamp
+             && data[field] == request.time;
+    }
+
+    function isApprovedWorkout(workoutId) {
+      let path = /databases/$(database)/documents/shared_workouts/$(workoutId);
+      return exists(path) && get(path).data.status == "approved";
+    }
+
+    // ===============================================================
+    // WorkoutTracker & Shared UGC Domain Validators
+    // ===============================================================
+
+    function isValidSharedWorkoutCreate(data, workoutId) {
+      return workoutId.size() > 0
+             && workoutId.size() <= 128
+             && hasOnlyAllowedFields(data, [
+                  "name", "icon", "folderName", "exercises",
+                  "title", "description", "creatorUid", "status",
+                  "reportCount", "moderationReason", "createdAt", "language"
+                ])
+             && hasRequiredFields(data, [
+                  "name", "icon", "exercises", "title",
+                  "creatorUid", "status", "reportCount",
+                  "moderationReason", "createdAt"
+                ])
+             && data.creatorUid is string
+             && data.creatorUid == request.auth.uid
+             && data.status is string
+             && data.status == "pending"
+             && data.reportCount is int
+             && data.reportCount == 0
+             && data.moderationReason is string
+             && data.moderationReason == ""
+             && validStringLength(data, "name", 1, 200)
+             && data.title is string
+             && data.title == data.name
+             && validStringLength(data, "icon", 1, 100)
+             && isServerTimestamp(data, "createdAt")
+             && data.exercises is list
+             && data.exercises.size() > 0
+             && data.exercises.size() <= 100
+             && ((data.exercises[0] is map && data.exercises[0].keys().size() <= 20)
+                 || (data.exercises[0] is string
+                     && data.exercises[0].size() > 0
+                     && data.exercises[0].size() <= 200))
+             && (!("folderName" in data)
+                 || data.folderName == null
+                 || (data.folderName is string
+                     && data.folderName.size() <= 100))
+             && isValidOptionalString(data, "language", 0, 16)
+             && isValidOptionalString(data, "description", 0, 2000);
+    }
+
+    function isValidWorkoutReportCreate(data, reportId) {
+      return hasOnlyAllowedFields(data, [
+               "workoutId", "reporterUid", "reason", "details", "status", "createdAt"
+             ])
+             && hasRequiredFields(data, [
+                  "workoutId", "reporterUid", "reason", "status", "createdAt"
+                ])
+             && data.reporterUid is string
+             && data.reporterUid == request.auth.uid
+             && data.status is string
+             && data.status == "pending"
+             && validStringLength(data, "workoutId", 1, 128)
+             && !data.workoutId.matches('.*(/|\\.\\.).*')
+             && reportId == data.workoutId + "_" + request.auth.uid
+             && isApprovedWorkout(data.workoutId)
+             && data.reason is string
+             && data.reason in ["spam", "hate", "harassment", "sexual", "violence", "dangerous", "other"]
+             && isServerTimestamp(data, "createdAt")
+             && isValidOptionalString(data, "details", 0, 500);
+    }
+
+    function isValidFitRPGReportCreate(data, reportId) {
+      return hasOnlyAllowedFields(data, [
+               "reporterUid", "targetUid", "reason", "createdAt", "app"
+             ])
+             && hasRequiredFields(data, [
+                  "reporterUid", "targetUid", "reason", "createdAt", "app"
+                ])
+             && data.app is string
+             && data.app == "fitrpg"
+             && data.reporterUid is string
+             && data.reporterUid == request.auth.uid
+             && validStringLength(data, "targetUid", 1, 128)
+             && !data.targetUid.matches('.*(/|\\.\\.).*')
+             && data.targetUid != request.auth.uid
+             && reportId == "fitrpg_" + data.targetUid + "_" + request.auth.uid
+             && validStringLength(data, "reason", 1, 200)
+             && isServerTimestamp(data, "createdAt");
+    }
+
+    function isValidBlockedEntry(data, userId, blockedUid) {
+      return blockedUid != userId
+             && blockedUid.size() > 0
+             && blockedUid.size() <= 128
+             && blockedUid.matches('^\\S+$')
+             && hasOnlyAllowedFields(data, ["blockedAt"])
+             && hasRequiredFields(data, ["blockedAt"])
+             && isServerTimestamp(data, "blockedAt");
+    }
+
     // =====================================================
-    // WORKOUT TRACKER RULES (Do not touch)
+    // WORKOUT TRACKER RULES
     // =====================================================
 
-    // === Curated content (read-only) ===
+    // === Curated content (public non-PII catalogs, read-only for clients) ===
     match /legendary_routines/{routineId} {
       allow read: if true;
       allow write: if false;
@@ -22,48 +283,33 @@ service cloud.firestore {
 
     // === User-generated shared workouts ===
     match /shared_workouts/{workoutId} {
-      // Read: only approved workouts, OR your own doc (any status)
-      allow read: if (resource.data.status == "approved")
-                  || (request.auth != null
-                      && resource.data.creatorUid == request.auth.uid);
+      // Read: require authentication; only approved workouts, OR your own doc (any status)
+      allow read: if isAuthenticated()
+                  && (resource.data.status == "approved"
+                      || resource.data.creatorUid == request.auth.uid);
 
-      // Create: must be authed; creatorUid must equal own UID;
-      // must start as pending with zero reports; size limits on text.
-      allow create: if request.auth != null
-                    && request.resource.data.creatorUid == request.auth.uid
-                    && request.resource.data.status == "pending"
-                    && request.resource.data.reportCount == 0
-                    && request.resource.data.title is string
-                    && request.resource.data.title.size() > 0
-                    && request.resource.data.title.size() <= 200
-                    && (!("description" in request.resource.data)
-                        || (request.resource.data.description is string
-                            && request.resource.data.description.size() <= 2000));
+      // Create: authenticated user (anonymous auth permitted for zero-friction WT clients);
+      // strict schema, server timestamp, pending status, zero reports, bounded exercises.
+      allow create: if isAuthenticated()
+                    && isValidSharedWorkoutCreate(request.resource.data, workoutId);
 
-      // Update: server-only (no client updates — moderation function uses admin)
+      // Update: server-only (moderation Cloud Functions use Admin SDK)
       allow update: if false;
 
       // Delete: only owner can delete their own document
-      allow delete: if request.auth != null
+      allow delete: if isAuthenticated()
                     && resource.data.creatorUid == request.auth.uid;
     }
 
-    // === Reports ===
+    // === Reports (WorkoutTracker + FitRPG) ===
     match /reports/{reportId} {
-      allow create: if request.auth != null
-                    && request.resource.data.reporterUid == request.auth.uid
-                    && request.resource.data.workoutId is string
-                    && request.resource.data.reason in
-["spam", "hate", "harassment", "sexual", "violence", "dangerous", "other"]
-                    && (!("details" in request.resource.data)
-                        || (request.resource.data.details is string
-                            && request.resource.data.details.size() <= 500));
+      allow create: if isAuthenticated()
+                    && (
+                      isValidWorkoutReportCreate(request.resource.data, reportId)
+                      || (isNonAnonymousUser()
+                          && isValidFitRPGReportCreate(request.resource.data, reportId))
+                    );
       allow read, update, delete: if false;
-    }
-
-    // === Per-user blocked list ===
-    match /users/{userId}/blocked/{blockedUid} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
     // =====================================================
@@ -88,84 +334,654 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // === Custom Barcodes (Shared Crowdsourced DB) ===
+    // Retired FoodTracker collections. Reads stay public so legacy clients do not break.
+    // All client writes are denied: anonymous create used to spam barcodes, and any
+    // signed-in user could overwrite global_community_foods.
     match /custom_barcodes/{barcode} {
       allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if false;
+      allow write: if false;
     }
 
-    // === Global Community Foods (AI & Manual) ===
     match /global_community_foods/{foodId} {
       allow read: if true;
-      allow create, update: if request.auth != null;
+      allow write: if false;
+    }
+
+    // =====================================================
+    // RPG FITNESS RULES & VALIDATORS
+    // Economy / rewards / trophies / owned gear / hero init: Cloud Functions only.
+    // Sibling apps may still create/merge non-FitRPG fields on users/{uid}.
+    // =====================================================
+
+    // FitRPG economy, progression, social graph, streak, clan, and moderation fields —
+    // never client-authoritative on create or update (Cloud Functions Admin SDK only).
+    // Gold and energy may only decrease client-side; neither may be introduced or raised.
+    // clanId: server-managed via Cloud Functions (createClan/joinClan/leaveClan/kick/disband).
+    function fitrpgProtectedKeys() {
+      return [
+        'progressions', 'ownedEquipmentIds', 'classTrophies',
+        'pvpWins', 'pvpTrophies', 'statPoints', 'basePower', 'maxEnergy',
+        'friends', 'friendRequests', 'clanId', 'usernameLower',
+        'baseStrength', 'baseDexterity', 'baseIntelligence', 'baseVitality',
+        'equippedWeaponId', 'equippedArmorId', 'equippedRingId', 'equippedAmuletId',
+        'lastEnergyRegenAt', 'pendingEnergyCharges',
+        'lastTrainEnergyDay', 'trainEnergyAwardedToday',
+        'claimedDailyQuests', 'currentLevel',
+        'claimedClanBossCycles', 'fitrpgRewardBudget',
+        'fitrpgReportCount', 'fitrpgModerationStatus',
+        'fitrpgReportHourKey', 'fitrpgReportHourCount',
+        'unlockedConstellationIds', 'currentStreak', 'bestStreak', 'lastWorkoutDate',
+        'pveResolveCount', 'pveResolveWindowStart', 'lastPvEResolveAt',
+        'pvpResolveCount', 'pvpResolveWindowStart',
+        'worldBossAttackCount', 'worldBossAttackWindowStart',
+        'activityRewardCount', 'activityRewardWindowStart',
+        'clanRepsCount', 'clanRepsWindowStart',
+        'pendingWorldBossXp', 'fitrpgDeletedAt', 'lastActivityRewardReason',
+        'fitrpgHeroInitializedAt'
+      ].toSet();
+    }
+
+    function isFitRPGClassValue(v) {
+      return v is string && v in ['Archer', 'Mage', 'Swordsman', 'Healer'];
+    }
+
+    function isFitRPGProfile(data) {
+      return 'selectedClass' in data && isFitRPGClassValue(data.selectedClass);
+    }
+
+    // On existing FitRPG heroes (resource.data.selectedClass is a FitRPG class),
+    // username and usernameLower are server-managed via updateFitRPGUsername CF
+    // (preserves sibling-app users/{uid} writes and unchanged merges; usernameLower
+    // is also blocked globally via fitrpgProtectedKeys to prevent squatting).
+    function fitrpgUsernameOnUpdateOk() {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      return !isFitRPGProfile(resource.data)
+        || !affected.hasAny(['username', 'usernameLower']);
+    }
+
+    // selectedClass is strictly server-managed via createFitRPGHero / switchFitRPGClass CFs:
+    // - Existing FitRPG hero docs must keep selectedClass unchanged (cannot switch or delete).
+    // - Non-FitRPG sibling user docs cannot introduce selectedClass from the client.
+    function fitrpgSelectedClassLocked() {
+      return isFitRPGProfile(resource.data) ? (
+        'selectedClass' in request.resource.data
+        && request.resource.data.selectedClass == resource.data.selectedClass
+      ) : (
+        !('selectedClass' in request.resource.data)
+      );
+    }
+
+    function isWithinFiveMinutesOfNow(ts) {
+      return ts is timestamp
+        && ts >= request.time - duration.value(5, 'm')
+        && ts <= request.time + duration.value(5, 'm');
+    }
+
+    // FitRPG rep stats (totalSquats, totalPushups, totalPullups, totalDips) are
+    // strictly server-only (Admin SDK via createFitRPGHero / awardActivityRewards /
+    // recordBattleRep). Non-FitRPG sibling apps may still write non-FitRPG `stats`
+    // maps on non-FitRPG user documents.
+    function fitrpgStatsKeys() {
+      return ['totalSquats', 'totalPushups', 'totalPullups', 'totalDips'];
+    }
+
+    function hasFitRPGStatsKeys(data) {
+      return 'stats' in data
+        && data.stats is map
+        && data.stats.keys().hasAny(fitrpgStatsKeys());
+    }
+
+    function isValidNonFitRPGStatsMap(stats) {
+      return stats is map
+        && stats.keys().size() <= 10
+        && !stats.keys().hasAny(fitrpgStatsKeys());
+    }
+
+    function fitrpgStatsOnUpdateOk() {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      return !('stats' in affected)
+        || (!isFitRPGProfile(resource.data)
+            && !isFitRPGProfile(request.resource.data)
+            && !hasFitRPGStatsKeys(resource.data)
+            && 'stats' in request.resource.data
+            && isValidNonFitRPGStatsMap(request.resource.data.stats));
+    }
+
+    // Client-side users/{uid} creation is strictly for sibling apps (FoodTracker,
+    // WorkoutTracker, Stepper, Wardrobe). FitRPG hero creation goes through the
+    // server-authoritative createFitRPGHero callable (Admin SDK merge: true).
+    function isValidUserCreate(data, userId) {
+      return data.keys().size() <= 140
+        && (!('id' in data) || data.id == userId)
+        && !('gold' in data)
+        && !('energy' in data)
+        && !('selectedClass' in data)
+        && !('usernameLower' in data)
+        && !data.keys().toSet().hasAny(fitrpgProtectedKeys())
+        && isValidOptionalString(data, 'avatarName', 0, 64)
+        && isValidOptionalString(data, 'fcmToken', 0, 512)
+        && (!('stats' in data) || isValidNonFitRPGStatsMap(data.stats));
+    }
+
+    // Energy never increases via client and can NEVER be introduced by client.
+    // - If absent on resource.data, must remain absent (hero init is CF-only).
+    // - If present on resource.data, must remain present as int in [0, resource.data.energy].
+    function fitrpgEnergyNotIncreased() {
+      return (
+        !('energy' in resource.data)
+        && !('energy' in request.resource.data)
+      ) || (
+        'energy' in resource.data
+        && 'energy' in request.resource.data
+        && request.resource.data.energy is int
+        && request.resource.data.energy >= 0
+        && request.resource.data.energy <= resource.data.energy
+      );
+    }
+
+    // Gold never increases via client and can NEVER be introduced by client.
+    // - If absent on resource.data, must remain absent (hero init is CF-only).
+    // - If present on resource.data, must remain present as int in [0, resource.data.gold].
+    function fitrpgGoldNotIncreased() {
+      return (
+        !('gold' in resource.data)
+        && !('gold' in request.resource.data)
+      ) || (
+        'gold' in resource.data
+        && 'gold' in request.resource.data
+        && request.resource.data.gold is int
+        && request.resource.data.gold >= 0
+        && request.resource.data.gold <= resource.data.gold
+      );
+    }
+
+    // Unified owner update validator supporting both sibling-app partial merges
+    // and FitRPG profile/character updates while blocking all economy/protected tampering.
+    function isValidUserUpdate(userId) {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      return request.resource.data.keys().size() <= 140
+        && (!('id' in request.resource.data) || request.resource.data.id == userId)
+        && !affected.hasAny(fitrpgProtectedKeys())
+        && !('usernameLower' in affected)
+        && fitrpgSelectedClassLocked()
+        && fitrpgEnergyNotIncreased()
+        && fitrpgGoldNotIncreased()
+        && (!('avatarName' in affected)
+            || isValidOptionalString(request.resource.data, 'avatarName', 0, 64))
+        && (!('fcmToken' in affected)
+            || isValidOptionalString(request.resource.data, 'fcmToken', 0, 512))
+        && (!isFitRPGProfile(resource.data)
+            || !('lastActive' in affected)
+            || !('lastActive' in request.resource.data)
+            || request.resource.data.lastActive is timestamp)
+        && (!isFitRPGProfile(resource.data)
+            || !('lastHealthSyncDate' in affected)
+            || !('lastHealthSyncDate' in request.resource.data)
+            || request.resource.data.lastHealthSyncDate is timestamp)
+        && fitrpgStatsOnUpdateOk()
+        && fitrpgUsernameOnUpdateOk();
+    }
+
+    function isValidNotificationActionData(actionData) {
+      return actionData is map
+        && actionData.keys().size() <= 10
+        && actionData.keys().hasOnly([
+             'type', 'senderUid', 'ticketId', 'duelId', 'battleId', 'clanId'
+           ])
+        && isValidOptionalString(actionData, 'type', 1, 32)
+        && (!('senderUid' in actionData)
+            || (actionData.senderUid is string
+                && actionData.senderUid == request.auth.uid))
+        && isValidOptionalString(actionData, 'ticketId', 1, 128)
+        && isValidOptionalString(actionData, 'duelId', 1, 128)
+        && isValidOptionalString(actionData, 'battleId', 1, 128)
+        && isValidOptionalString(actionData, 'clanId', 1, 128);
+    }
+
+    function isValidNotificationCreate(data, userId) {
+      return data.keys().size() <= 12
+        && hasOnlyAllowedFields(data, [
+             'userId', 'title', 'message', 'type', 'isRead', 'createdAt', 'actionData'
+           ])
+        && hasRequiredFields(data, [
+             'userId', 'title', 'message', 'type', 'isRead', 'createdAt'
+           ])
+        && data.userId is string
+        && data.userId == userId
+        && validStringLength(data, 'title', 1, 120)
+        && validStringLength(data, 'message', 1, 500)
+        && data.type is string
+        && data.type in ['DUEL', 'CLAN', 'SYSTEM', 'REWARD']
+        && (!('actionData' in data)
+            || data.actionData == null
+            || isValidNotificationActionData(data.actionData))
+        && data.isRead is bool
+        && data.isRead == false
+        && isWithinFiveMinutesOfNow(data.createdAt);
+    }
+
+    function isValidNotificationUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
+        && request.resource.data.isRead is bool;
+    }
+
+    function isServerBattle(data) {
+      return 'createdByServer' in data && data.createdByServer == true;
+    }
+
+    // Server-controlled PvP combat & settlement keys — never writable by clients
+    // on create or unstamped update (prevents pre-stamp PvP battle poisoning).
+    function fitrpgBattleServerKeys() {
+      return [
+        'rewardsSettled', 'winnerId',
+        'strikeCounts', 'lastStrikeAt', 'lastBotTickAt',
+        'isFriendDuel', 'clanId', 'clanWarAttackClaimedBy',
+        'createdByServer', 'settledBy', 'settledAt'
+      ].toSet();
+    }
+
+    function isValidBattleCreate(data, battleId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'type', 'status', 'localTeam', 'opponentTeam',
+          'participantUids', 'createdAt', 'secondsRemaining', 'combatLog'
+        ])
+        && 'id' in data
+        && data.id is string
+        && data.id == battleId
+        && 'status' in data
+        && data.status is string
+        && data.status == 'Searching...'
+        && 'type' in data
+        && data.type is string
+        && data.type in ['1v1 Duel', '3v3 Team Battle']
+        && 'participantUids' in data
+        && data.participantUids is list
+        && data.participantUids.size() == 1
+        && data.participantUids[0] == request.auth.uid
+        && (!('localTeam' in data)
+            || (data.localTeam is list && data.localTeam.size() <= 3))
+        && (!('opponentTeam' in data)
+            || (data.opponentTeam is list && data.opponentTeam.size() <= 3))
+        && (!('combatLog' in data)
+            || (data.combatLog is list && data.combatLog.size() == 0))
+        && (!('secondsRemaining' in data)
+            || (data.secondsRemaining is int
+                && data.secondsRemaining >= 0
+                && data.secondsRemaining <= 300))
+        && !('surrenderedBy' in data)
+        && !data.keys().toSet().hasAny(fitrpgBattleServerKeys())
+        // Live iOS Battle Codable serializes createdAt: Date() on placeholder create;
+        // bound to ±5m (server CFs unconditionally overwrite createdAt on stamp).
+        && (!('createdAt' in data) || isWithinFiveMinutesOfNow(data.createdAt));
+    }
+
+    function isValidBattleUpdate() {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      return request.resource.data.keys().size() <= 25
+        && resource.data.participantUids is list
+        && resource.data.participantUids.size() >= 1
+        && resource.data.participantUids.size() <= 6
+        && request.auth.uid in resource.data.participantUids
+        && request.resource.data.participantUids == resource.data.participantUids
+        && (!('localTeam' in affected)
+            || (request.resource.data.localTeam is list
+                && request.resource.data.localTeam.size() <= 3))
+        && (!('opponentTeam' in affected)
+            || (request.resource.data.opponentTeam is list
+                && request.resource.data.opponentTeam.size() <= 3))
+        && (!('combatLog' in affected)
+            || (request.resource.data.combatLog is list
+                && request.resource.data.combatLog.size() <= 200))
+        && !affected.hasAny(fitrpgBattleServerKeys())
+        && !('createdAt' in affected)
+        // Surrender: may only be set once during Active Combat (no winner/settlement yet) and only to self
+        && (
+          !('surrenderedBy' in affected)
+          || (
+            'status' in resource.data
+            && resource.data.status == 'Active Combat'
+            && !('winnerId' in resource.data)
+            && !('rewardsSettled' in resource.data)
+            && !('surrenderedBy' in resource.data)
+            && 'surrenderedBy' in request.resource.data
+            && request.resource.data.surrenderedBy is string
+            && request.resource.data.surrenderedBy == request.auth.uid
+          )
+        )
+        // Server-stamped battles auto-finish on wipe/timeout in Cloud Functions;
+        // clients may ONLY set surrenderedBy.
+        // Unstamped legacy battles keep participant-only combat updates with protected fields immutable.
+        && (
+          !isServerBattle(resource.data)
+          || affected.hasOnly(['surrenderedBy'])
+        );
+    }
+
+    function isValidMatchmakingTicketBase(data) {
+      return hasOnlyAllowedFields(data, [
+          'uid', 'playerClass', 'playerLevel', 'playerAvatar', 'playerName',
+          'status', 'battleId', 'teamType', 'team', 'targetUid',
+          'pendingInvites', 'createdAt'
+        ])
+        && 'uid' in data
+        && data.uid is string
+        && 'status' in data
+        && data.status is string
+        && data.status in ['searchingOpponent', 'searchingTeammates', 'waitingForFriend']
+        && (!('teamType' in data)
+            || data.teamType == null
+            || (data.teamType is string
+                && data.teamType in ['1v1 Duel', '3v3 Team Battle', '1v1', 'team3v3', 'friendDuel']))
+        && (!('battleId' in data)
+            || data.battleId == null
+            || (data.battleId is string
+                && data.battleId.size() > 0
+                && data.battleId.size() <= 128))
+        && (!('targetUid' in data)
+            || data.targetUid == null
+            || (data.targetUid is string
+                && data.targetUid.size() > 0
+                && data.targetUid.size() <= 128
+                && data.targetUid != request.auth.uid))
+        && (data.status != 'waitingForFriend'
+            || ('targetUid' in data
+                && data.targetUid is string
+                && data.targetUid.size() > 0
+                && data.targetUid != request.auth.uid))
+        && (!('team' in data)
+            || (data.team is list
+                && data.team.size() >= 1
+                && data.team.size() <= 3))
+        && (!('pendingInvites' in data)
+            || data.pendingInvites == null
+            || (data.pendingInvites is list
+                && data.pendingInvites.size() <= 10))
+        && isValidOptionalString(data, 'playerName', 0, 64)
+        && isValidOptionalString(data, 'playerAvatar', 0, 128)
+        && (!('playerClass' in data)
+            || isFitRPGClassValue(data.playerClass))
+        && (!('playerLevel' in data)
+            || (data.playerLevel is int
+                && data.playerLevel >= 1
+                && data.playerLevel <= 1000));
+    }
+
+    function isValidMatchmakingCreate(data) {
+      return isValidMatchmakingTicketBase(data)
+        && data.uid == request.auth.uid
+        && 'createdAt' in data
+        && isServerTimestamp(data, 'createdAt')
+        // Clients can only seed team with themselves (never arbitrary foreign UIDs or extra teammates);
+        // joinTeam, leaveTeamMatchmaking, and fillTeammatesWithBots mutate team via Admin SDK.
+        && (!('team' in data)
+            || (data.team is list
+                && data.team.size() == 1
+                && data.team[0] is map
+                && 'id' in data.team[0]
+                && data.team[0].id is string
+                && data.team[0].id == request.auth.uid))
+        // Clients cannot seed pendingInvites directly; inviteToTeam3v3 CF writes invites via Admin SDK after block checks.
+        && (!('pendingInvites' in data)
+            || (data.pendingInvites is list && data.pendingInvites.size() == 0));
+    }
+
+    function isValidMatchmakingUpdate() {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      // Owner only (accept/decline/join/leave/fill/match actions use Admin SDK CFs);
+      // uid, createdAt, battleId, pendingInvites, targetUid, and team are immutable;
+      // status stays in client-allowed queue states.
+      return resource.data.uid == request.auth.uid
+        && isValidMatchmakingTicketBase(request.resource.data)
+        && request.resource.data.uid == resource.data.uid
+        && !('createdAt' in affected)
+        && (!('createdAt' in resource.data)
+            || request.resource.data.createdAt == resource.data.createdAt)
+        && !('battleId' in affected)
+        && !('pendingInvites' in affected)
+        && !('targetUid' in affected)
+        && !('team' in affected);
+    }
+
+    // Users Collection (and all its subcollections like notifications)
+    match /users/{userId} {
+      // Strictly owner-only read (including anonymous sibling-app users).
+      // FitRPG public profile lookups use getPublicProfiles / searchPlayers / getLeaderboards
+      // Cloud Functions so zero cross-app PII or fcmToken data is exposed to other clients.
+      allow read: if isUser(userId);
+
+      // Create user doc for sibling apps only (FitRPG hero creation uses createFitRPGHero CF).
+      allow create: if isUser(userId)
+                    && isValidUserCreate(request.resource.data, userId);
+
+      // Owner may update profile / sibling-app fields — cannot introduce/increase gold or
+      // energy, cannot touch protected keys (including clanId & lastPvEResolveAt), cannot
+      // mutate/delete/bootstrap selectedClass, cannot spoof id, and cannot mutate
+      // username/usernameLower on existing FitRPG heroes.
+      allow update: if isUser(userId)
+                    && isValidUserUpdate(userId);
+
+      // Account wipe of shared user doc is CF-only (cross-app safety).
+      allow delete: if false;
+
+      // Notifications subcollection: strictly owner-only read/create/update(isRead)/delete.
+      // Cross-user FitRPG notifications (friend request, duel challenge, 3v3 team invite)
+      // are written exclusively by Admin SDK Cloud Functions.
+      match /notifications/{notifId} {
+        allow read, delete: if isUser(userId);
+        allow update: if isUser(userId) && isValidNotificationUpdate();
+        allow create: if isUser(userId) && isValidNotificationCreate(request.resource.data, userId);
+      }
+
+      // WorkoutTracker & legacy FitRPG UGC block list — owner only; cannot block self; serverTimestamp required.
+      match /blocked/{blockedUid} {
+        allow read, delete: if isUser(userId);
+        allow create, update: if isUser(userId)
+                              && isValidBlockedEntry(request.resource.data, userId, blockedUid);
+      }
+
+      // FitRPG-isolated UGC block list — owner only; cannot block self; serverTimestamp required.
+      match /fitrpg_blocked/{blockedUid} {
+        allow read, delete: if isUser(userId);
+        allow create, update: if isUser(userId)
+                              && isValidBlockedEntry(request.resource.data, userId, blockedUid);
+      }
+
+      // All other subcollections: owner only (Stepper workouts, etc.).
+      // Explicitly exclude `blocked`, `fitrpg_blocked`, and `notifications` so wildcard cannot bypass their validators.
+      match /{subcollection}/{document=**} {
+        allow read, write: if isUser(userId)
+                           && subcollection != 'blocked'
+                           && subcollection != 'fitrpg_blocked'
+                           && subcollection != 'notifications';
+      }
+    }
+
+    // Clans — client read-only; all clan operations go through Cloud Functions (Admin SDK):
+    // createClan, joinClan, leaveClan, kickClanMember, setClanMemberRole,
+    // updateClanDescription, addClanReps, disbandClan, depositClanGold,
+    // activateClanBuff, matchmakeClanWar, etc.
+    match /clans/{clanId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+
+    // World Bosses — client read-only; Cloud Functions (Admin SDK) write
+    match /world_bosses/{bossId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Battles — participants only; server-stamped battles allow only surrenderedBy;
+    // winnerId/rewardsSettled/participantUids/createdByServer immutable; surrender cannot be overwritten.
+    match /battles/{battleId} {
+      allow get: if isSignedIn()
+                 && (resource == null
+                     || (resource.data.participantUids is list
+                         && request.auth.uid in resource.data.participantUids));
+      allow list: if isSignedIn()
+                  && resource.data.participantUids is list
+                  && request.auth.uid in resource.data.participantUids;
+      allow create: if isSignedIn()
+                    && isValidBattleCreate(request.resource.data, battleId);
+      allow update: if isSignedIn()
+                    && isValidBattleUpdate();
       allow delete: if false;
     }
 
-    // =====================================================
-    // RPG FITNESS RULES
-    // =====================================================
-    
-    // Users Collection (and all its subcollections like notifications)
-    match /users/{userId} {
-      // Anyone logged in can read user profiles
-      allow read: if request.auth != null;
-      // Users can only write to their own document
-      allow write: if request.auth != null && request.auth.uid == userId;
-      
-      // Notifications subcollection: any authenticated user can CREATE a notification
-      // for any other user (needed for friend requests, duel invites, team invites)
-      match /notifications/{notifId} {
-        allow read, delete: if request.auth != null && request.auth.uid == userId;
-        allow create, update: if request.auth != null;
-      }
-      
-      // All other subcollections: owner only
-      match /{subcollection}/{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-      }
-    }
-    
-    // Clans Collection
-    match /clans/{clanId} {
-      // Anyone can read clans
-      allow read: if request.auth != null;
-      // Allow writes so users can increment clan totalReps
-      allow write: if request.auth != null;
-    }
-    
-    // World Bosses Collection (client sometimes writes local fallback)
-    match /world_bosses/{bossId} {
-      // Anyone can read and update the active world boss
-      allow read, write: if request.auth != null;
-    }
-    
-    // Battles Collection
-    match /battles/{battleId} {
-      // Allow players to read and write battles they are part of
-      // (For simplicity, allowing authenticated users for now)
-      allow read, write: if request.auth != null;
-    }
-    
-    // Matchmaking Collection
+    // Matchmaking — queue tickets readable by signed-in users; waitingForFriend restricted
+    // strictly to challenger (uid) or target (targetUid); owner create/update/delete
+    // (uid, createdAt, battleId, pendingInvites, targetUid, and team immutable on update;
+    // team restricted to [self] on create; team mutations & invites via Admin SDK CFs)
     match /matchmaking/{ticketId} {
-      // Anyone can read tickets
-      allow read: if request.auth != null;
-      allow create, update, delete: if request.auth != null;
+      allow get: if isSignedIn()
+                 && (resource == null
+                     || resource.data.status in ['searchingOpponent', 'searchingTeammates', 'matched']
+                     || resource.data.uid == request.auth.uid
+                     || resource.data.targetUid == request.auth.uid);
+      allow list: if isSignedIn()
+                  && (resource.data.status in ['searchingOpponent', 'searchingTeammates', 'matched']
+                      || resource.data.uid == request.auth.uid
+                      || resource.data.targetUid == request.auth.uid);
+      allow create: if isSignedIn()
+                    && isValidMatchmakingCreate(request.resource.data);
+      allow update: if isSignedIn()
+                    && isValidMatchmakingUpdate();
+      allow delete: if isSignedIn()
+                    && resource.data.uid == request.auth.uid;
     }
 
+    // FitRPG UGC reports — written exclusively via submitFitRPGReport Cloud Function (Admin SDK).
+    // Legacy FitRPG reports in shared /reports are also gated by isNonAnonymousUser() above.
+    match /fitrpg_reports/{reportId} {
+      allow read, write: if false;
+    }
+
+    // FitRPG PvE combat sessions — server-only (Admin SDK via startPvEBattle / resolvePvEBattle).
+    match /pve_sessions/{sessionId} {
+      allow read, write: if false;
+    }
 
     // =====================================================
     // YOGA (client collections; CF yogaDeleteUserData uses Admin SDK)
     // =====================================================
+    //
+    // Assumed Data Model (Yoga collections):
+    //
+    // Collection: yoga_users
+    // Document ID: {userId} (must match request.auth.uid)
+    // Fields:
+    //   - displayName: string (required, 1..32 chars)
+    //   - totalMinutes: int (required, 0..500000)
+    //   - currentStreak: int (required, 0..5000)
+    //   - totalXP: int (required, 0..50000000)
+    //   - level: int (required, 1..1000)
+    //   - lastUpdated: timestamp (required, FieldValue.serverTimestamp())
+    //
+    // Collection: yoga_leaderboard
+    // Document ID: {entryId} (must match request.auth.uid)
+    // Fields: identical to yoga_users (no PII)
+    //
+    // Collection: yoga_ai_quota
+    // Document ID: {uid}
+    // Access: Admin SDK only (yogaAiProxy / deleteYogaDataForUid); clients denied.
+    //
+
+    function isYogaAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isYogaOwner(id) {
+      return isYogaAuthenticated() && request.auth.uid == id;
+    }
+
+    function isValidYogaStats(data) {
+      let allowedKeys = ["displayName", "totalMinutes", "currentStreak", "totalXP", "level", "lastUpdated"];
+      return data.keys().hasOnly(allowedKeys)
+             && data.keys().hasAll(allowedKeys)
+             && data.displayName is string
+             && data.displayName.size() >= 1
+             && data.displayName.size() <= 64
+             && data.displayName.matches('.*\\S.*')
+             && data.totalMinutes is int
+             && data.totalMinutes >= 0
+             && data.totalMinutes <= 500000
+             && data.currentStreak is int
+             && data.currentStreak >= 0
+             && data.currentStreak <= 5000
+             && data.totalXP is int
+             && data.totalXP >= 0
+             && data.totalXP <= 50000000
+             && data.totalXP <= data.totalMinutes * 50 + 5000
+             && data.level is int
+             && data.level >= 1
+             && data.level <= 1000
+             && (data.level - 1) * (data.level - 1) * 100 <= data.totalXP
+             && isServerTimestamp(data, "lastUpdated");
+    }
+
     match /yoga_users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if isYogaOwner(userId);
+      allow create, update: if isYogaOwner(userId)
+                            && isValidYogaStats(request.resource.data);
+      allow delete: if isYogaOwner(userId);
     }
 
     match /yoga_leaderboard/{entryId} {
-      allow read: if request.auth != null;
-      allow create, update, delete: if request.auth != null
-                                    && request.auth.uid == entryId;
+      allow get: if isYogaAuthenticated();
+      allow list: if isYogaAuthenticated() && request.query.limit <= 50;
+      allow create, update: if isYogaOwner(entryId)
+                            && isValidYogaStats(request.resource.data);
+      allow delete: if isYogaOwner(entryId);
+    }
+
+    match /yoga_ai_quota/{uid} {
+      allow read, write: if false;
+    }
+
+
+    // =====================================================
+    // WARDROBE (additive — do not alter Workout/Food/RPG/Yoga above)
+    // Client: tryon_jobs + garments. Worker/cache: Admin SDK only.
+    // users/{uid} quota merges already allowed via FitRPG sibling rules.
+    // =====================================================
+    function isValidGarment(data) {
+      return data.keys().size() <= 20
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.imageUrl is string
+        && data.imageUrl.size() > 0
+        && data.imageUrl.size() <= 2048
+        && isValidOptionalString(data, 'category', 0, 100)
+        && isValidOptionalString(data, 'color', 0, 100)
+        && isValidOptionalString(data, 'season', 0, 100)
+        && isValidOptionalString(data, 'style', 0, 100);
+    }
+
+    match /tryon_jobs/{jobId} {
+      allow read: if isSignedIn()
+                  && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.keys().hasAll(['userId', 'status', 'bodyPhotoUrl'])
+                    && request.resource.data.status == 'queued';
+      // Updates/deletes: Cloud Functions Admin SDK only
+      allow update, delete: if false;
+    }
+
+    match /garments/{garmentId} {
+      allow read: if isSignedIn()
+                  && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+                    && isValidGarment(request.resource.data);
+      allow update: if isSignedIn()
+                    && resource.data.userId == request.auth.uid
+                    && isValidGarment(request.resource.data);
+      allow delete: if isSignedIn()
+                    && resource.data.userId == request.auth.uid;
+    }
+
+    match /tryon_cache/{cacheId} {
+      allow read, write: if false;
     }
 
     // === Default deny for everything else ===

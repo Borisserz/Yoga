@@ -28,25 +28,48 @@ struct StreakDetailView: View {
         return app.sessions.contains { cal.isDate($0.date, inSameDayAs: date) }
     }
 
-    private func dayLetter(for date: Date) -> String {
+    private static let dayHeaderFormatter: DateFormatter = {
         let fmt = DateFormatter()
-        fmt.locale = .current
-        fmt.dateFormat = "E"
-        return String(fmt.string(from: date).prefix(1))
+        fmt.locale = AppLanguageManager.formattingLocale
+        fmt.dateFormat = "ccc"
+        return fmt
+    }()
+
+    private static let accessibleDateFormatter: DateFormatter = {
+        let fmt = DateFormatter()
+        fmt.locale = AppLanguageManager.formattingLocale
+        fmt.dateStyle = .medium
+        fmt.timeStyle = .none
+        return fmt
+    }()
+
+    private static let dayNumberFormatter: DateFormatter = {
+        let fmt = DateFormatter()
+        fmt.locale = AppLanguageManager.formattingLocale
+        fmt.dateFormat = "d"
+        return fmt
+    }()
+
+    private func dayHeader(for date: Date) -> String {
+        Self.dayHeaderFormatter.locale = AppLanguageManager.formattingLocale
+        return Self.dayHeaderFormatter.string(from: date).localizedCapitalized
     }
 
     private func dayNumber(for date: Date) -> String {
-        let fmt = DateFormatter()
-        fmt.locale = .current
-        fmt.dateFormat = "d"
-        return fmt.string(from: date)
+        Self.dayNumberFormatter.locale = AppLanguageManager.formattingLocale
+        return Self.dayNumberFormatter.string(from: date)
+    }
+
+    private func accessibleDayLabel(for date: Date) -> String {
+        Self.accessibleDateFormatter.locale = AppLanguageManager.formattingLocale
+        return Self.accessibleDateFormatter.string(from: date)
     }
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
 
         ZStack {
-            SanctuaryBackdropView(animate: true)
+            SanctuaryBackdropView(animate: !reduceMotion && app.streakDays > 0)
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
@@ -81,36 +104,48 @@ struct StreakDetailView: View {
     }
 
     private func heroFlameSection(palette: SanctuaryPalette) -> some View {
-        VStack(spacing: 12) {
+        let hasStreak = app.streakDays > 0
+
+        return VStack(spacing: 12) {
             ZStack {
-                Circle()
-                    .fill(Color.orange.opacity(0.12))
-                    .frame(width: 140, height: 140)
-                    .blur(radius: 8)
-                    .scaleEffect(flameScaleOuter * 1.05)
+                if hasStreak {
+                    Circle()
+                        .fill(palette.streakFlame.opacity(0.14))
+                        .frame(width: 140, height: 140)
+                        .blur(radius: 10)
+                        .scaleEffect(flameScaleOuter * 1.05)
 
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 78))
-                    .foregroundStyle(LinearGradient(colors: [.red, .orange.opacity(0.6)], startPoint: .bottom, endPoint: .top))
-                    .opacity(0.55)
-                    .scaleEffect(flameScaleOuter)
-                    .offset(y: flameOffsetOuter)
-                    .rotationEffect(.degrees(flameRotationOuter))
-                    .blur(radius: 1.0)
+                    Image(systemName: "flame.fill")
+                        .font(.system(size: 78))
+                        .foregroundStyle(LinearGradient(colors: [palette.streakFlame, palette.accentGold.opacity(0.55)], startPoint: .bottom, endPoint: .top))
+                        .opacity(0.52)
+                        .scaleEffect(flameScaleOuter)
+                        .offset(y: flameOffsetOuter)
+                        .rotationEffect(.degrees(flameRotationOuter))
+                        .blur(radius: 1.0)
 
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 66))
-                    .foregroundStyle(LinearGradient(colors: [.orange, .yellow.opacity(0.8)], startPoint: .bottom, endPoint: .top))
-                    .opacity(0.85)
-                    .scaleEffect(flameScaleMiddle)
-                    .offset(y: flameOffsetMiddle)
-                    .rotationEffect(.degrees(flameRotationMiddle))
+                    Image(systemName: "flame.fill")
+                        .font(.system(size: 66))
+                        .foregroundStyle(LinearGradient(colors: [palette.streakFlame, palette.accentGold], startPoint: .bottom, endPoint: .top))
+                        .opacity(0.85)
+                        .scaleEffect(flameScaleMiddle)
+                        .offset(y: flameOffsetMiddle)
+                        .rotationEffect(.degrees(flameRotationMiddle))
 
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 52))
-                    .foregroundStyle(LinearGradient(colors: [.yellow, .white], startPoint: .bottom, endPoint: .top))
-                    .scaleEffect(flameScaleInner)
-                    .shadow(color: .orange.opacity(0.45), radius: 6)
+                    Image(systemName: "flame.fill")
+                        .font(.system(size: 52))
+                        .foregroundStyle(LinearGradient(colors: [palette.accentGold, .white], startPoint: .bottom, endPoint: .top))
+                        .scaleEffect(flameScaleInner)
+                        .shadow(color: palette.streakFlame.opacity(0.40), radius: 6)
+                } else {
+                    Circle()
+                        .fill(palette.elevatedSurface.opacity(0.85))
+                        .frame(width: 126, height: 126)
+                        .overlay(Circle().strokeBorder(palette.border, lineWidth: 1.2))
+                    Image(systemName: "flame")
+                        .font(.system(size: 52, weight: .light))
+                        .foregroundStyle(palette.streakEmber)
+                }
             }
             .frame(width: 150, height: 150)
 
@@ -118,9 +153,10 @@ struct StreakDetailView: View {
                 .font(SanctuaryFont.serifDisplay(28))
                 .foregroundStyle(palette.textPrimary)
 
-            Text("You're building a beautiful habit!")
+            Text(hasStreak ? LocalizedStringKey("You're building a beautiful habit!") : LocalizedStringKey("Start your streak with one calm session today"))
                 .font(SanctuaryFont.roundedBody(14))
                 .foregroundStyle(palette.textSecondary)
+                .multilineTextAlignment(.center)
         }
     }
 
@@ -141,56 +177,61 @@ struct StreakDetailView: View {
                     .foregroundStyle(palette.secondaryAccent)
             }
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 7), spacing: 16) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 7), spacing: 12) {
+                ForEach(Array(last14Days.prefix(7)), id: \.self) { date in
+                    Text(dayHeader(for: date))
+                        .font(SanctuaryFont.roundedCaption(10))
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
                 ForEach(last14Days, id: \.self) { date in
                     dayCell(for: date, palette: palette)
                 }
             }
         }
         .padding(20)
-        .sanctuaryGlass(cornerRadius: 28)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.hero)
     }
 
     private func dayCell(for date: Date, palette: SanctuaryPalette) -> some View {
         let completed = didPractice(on: date)
         let isToday = Calendar.current.isDateInToday(date)
+        let flameForeground: Color = palette.isDark ? .black : .white
 
-        return VStack(spacing: 8) {
-            Text(dayLetter(for: date))
-                .font(SanctuaryFont.roundedCaption(10))
-                .foregroundStyle(palette.textSecondary)
+        return ZStack {
+            if completed {
+                Circle()
+                    .fill(LinearGradient(colors: [palette.accentGold, palette.streakFlame], startPoint: .top, endPoint: .bottom))
+                    .frame(width: 38, height: 38)
+                    .shadow(color: palette.streakFlame.opacity(0.32), radius: 5, y: 2)
+                    .overlay(Circle().strokeBorder(isToday ? palette.textPrimary : Color.clear, lineWidth: 1.5))
 
-            ZStack {
-                if completed {
-                    Circle()
-                        .fill(LinearGradient(colors: [.orange, .red], startPoint: .top, endPoint: .bottom))
-                        .frame(width: 38, height: 38)
-                        .shadow(color: .orange.opacity(0.45), radius: 6, y: 2)
-                        .overlay(Circle().strokeBorder(isToday ? palette.textPrimary : Color.clear, lineWidth: 1.5))
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(flameForeground)
+            } else {
+                Circle()
+                    .fill(palette.elevatedSurface)
+                    .frame(width: 38, height: 38)
+                    .overlay(
+                        Circle()
+                            .strokeBorder(
+                                isToday
+                                    ? AnyShapeStyle(palette.secondaryAccent)
+                                    : AnyShapeStyle(palette.border),
+                                lineWidth: isToday ? 1.5 : 1
+                            )
+                    )
 
-                    Image(systemName: "flame.fill")
-                        .font(.system(size: 15))
-                        .foregroundStyle(.white)
-                } else {
-                    Circle()
-                        .fill(palette.elevatedSurface)
-                        .frame(width: 38, height: 38)
-                        .overlay(
-                            Circle()
-                                .strokeBorder(
-                                    isToday
-                                        ? AnyShapeStyle(palette.secondaryAccent)
-                                        : AnyShapeStyle(palette.border),
-                                    lineWidth: isToday ? 1.5 : 1
-                                )
-                        )
-
-                    Text(dayNumber(for: date))
-                        .font(SanctuaryFont.roundedCaption(12))
-                        .foregroundStyle(palette.textSecondary)
-                }
+                Text(dayNumber(for: date))
+                    .font(SanctuaryFont.roundedCaption(12))
+                    .foregroundStyle(palette.textSecondary)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibleDayLabel(for: date))
+        .accessibilityValue(completed ? (isToday ? L("Practiced today") : L("Practiced")) : L("Rest day"))
     }
 
     private func milestonesSection(palette: SanctuaryPalette) -> some View {
@@ -207,34 +248,31 @@ struct StreakDetailView: View {
                 color: palette.primaryAccent,
                 palette: palette
             )
-            .card3DTilt()
 
             MilestoneCard(
                 title: "7-Day Streak",
                 description: "Practice 7 days in a row",
                 unlocked: app.streakDays >= 7 || app.earnedAchievements.contains("achievement.streak_7"),
                 icon: "flame.fill",
-                color: .orange,
+                color: palette.streakFlame,
                 palette: palette
             )
-            .card3DTilt()
 
             MilestoneCard(
                 title: "30-Day Streak",
                 description: "Practice 30 days in a row",
                 unlocked: app.streakDays >= 30 || app.earnedAchievements.contains("achievement.streak_30"),
                 icon: "crown.fill",
-                color: .purple,
+                color: palette.calmIndigo,
                 palette: palette
             )
-            .card3DTilt()
         }
         .padding(20)
-        .sanctuaryGlass(cornerRadius: 28)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.hero)
     }
 
     private func startFlameAnimationsIfAllowed() {
-        guard !reduceMotion else { return }
+        guard !reduceMotion, app.streakDays > 0 else { return }
         withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) {
             flameScaleInner = 1.08
             flameOffsetMiddle = -4
@@ -292,7 +330,7 @@ private struct MilestoneCard: View {
             if unlocked {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.title3)
-                    .foregroundStyle(LinearGradient(colors: [.orange, .yellow], startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(LinearGradient(colors: [palette.accentGold, palette.streakFlame], startPoint: .top, endPoint: .bottom))
             } else {
                 Text("Locked")
                     .font(SanctuaryFont.roundedCaption(10))
@@ -305,6 +343,6 @@ private struct MilestoneCard: View {
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 14)
-        .sanctuaryGlass(cornerRadius: 20, tint: unlocked ? color.opacity(0.08) : nil)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card, elevated: true, tint: unlocked ? color : nil)
     }
 }

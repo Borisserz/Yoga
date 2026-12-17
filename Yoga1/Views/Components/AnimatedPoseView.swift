@@ -4,9 +4,11 @@ struct AnimatedPoseView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     let pose: YogaPose
     let size: CGFloat
+    var animateFrames: Bool = true
 
     @State private var frameIndex = 0
 
@@ -16,7 +18,7 @@ struct AnimatedPoseView: View {
         if exists(f1) && exists(f2) {
             return exists(poseKey) ? [f1, f2, poseKey] : [f1, f2]
         } else if exists(f1) {
-            return [f1]
+            return exists(poseKey) ? [f1, poseKey] : [f1]
         } else if exists(poseKey) {
             return [poseKey]
         } else {
@@ -25,24 +27,29 @@ struct AnimatedPoseView: View {
     }
 
     var body: some View {
-        let frames = Self.preferredAssetNames(for: pose.key) { UIImage(named: $0) != nil }
+        let frames = Self.preferredAssetNames(for: pose.key) { BundledAssetRegistry.hasImage(named: $0) }
+        let shouldCycle = animateFrames && frames.count > 1 && !reduceMotion && scenePhase == .active
 
         ZStack {
-            if frames.count > 1 {
-                let activeName = reduceMotion ? frames[0] : frames[min(frameIndex, frames.count - 1)]
-                poseImage(named: activeName)
-                    .transition(.opacity)
-                    .id("\(pose.key)_frame_\(activeName)")
-            } else if frames.count == 1 {
-                poseImage(named: frames[0])
+            if frames.count > 1 && animateFrames && !reduceMotion {
+                let activeIdx = min(frameIndex, frames.count - 1)
+                ForEach(Array(frames.enumerated()), id: \.offset) { idx, name in
+                    poseImage(named: name)
+                        .opacity(idx == activeIdx ? 1 : 0)
+                }
+            } else if let first = frames.first {
+                poseImage(named: first)
             } else {
                 fallbackMedallion
             }
         }
         .frame(width: size, height: size)
-        .task(id: "\(pose.key)_\(reduceMotion)") {
+        .task(id: "\(pose.key)_\(shouldCycle)") {
+            guard shouldCycle else {
+                frameIndex = 0
+                return
+            }
             frameIndex = 0
-            guard frames.count > 1, !reduceMotion else { return }
             var tickIndex = 0
             let cycleLength = frames.count + 2
             while !Task.isCancelled {
@@ -50,8 +57,10 @@ struct AnimatedPoseView: View {
                 guard !Task.isCancelled else { break }
                 tickIndex = (tickIndex + 1) % cycleLength
                 let nextIndex = min(tickIndex, frames.count - 1)
-                withAnimation(.easeInOut(duration: 0.35)) {
-                    frameIndex = nextIndex
+                if nextIndex != frameIndex {
+                    withAnimation(.easeInOut(duration: 0.35)) {
+                        frameIndex = nextIndex
+                    }
                 }
             }
         }

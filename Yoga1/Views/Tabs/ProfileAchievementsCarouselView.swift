@@ -118,12 +118,14 @@ private struct AchievementCarouselCard: View {
                     .font(SanctuaryFont.roundedTitle(15))
                     .foregroundStyle(isUnlocked ? palette.textPrimary : palette.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Text(achievement.description)
                     .font(SanctuaryFont.roundedBody(11))
                     .foregroundStyle(palette.textSecondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                    .frame(height: 30)
+                    .minimumScaleFactor(0.85)
+                    .frame(minHeight: 30)
             }
             .padding(.horizontal, 12)
 
@@ -156,7 +158,6 @@ private struct AchievementCarouselCard: View {
             }
         }
         .frame(width: 204, height: 236)
-        .sanctuaryGlass(cornerRadius: 24, tint: cardTint)
-        .card3DTilt(maxTilt: 6.0, cornerRadius: 24.0, specularGlare: true)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card, tint: cardTint)
     }
 }

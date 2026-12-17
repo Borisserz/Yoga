@@ -19,4 +19,14 @@ final class VersionManagerTests: XCTestCase {
         XCTAssertEqual(vm.evaluate(current: "1.2.0", minimum: "1.1.0", recommended: "1.2.0"), .noUpdate)
         XCTAssertEqual(vm.evaluate(current: "2.0", minimum: "", recommended: ""), .noUpdate)
     }
+
+    @MainActor
+    func testMalformedVersionsFailClosed() {
+        let vm = VersionManager.shared
+        XCTAssertEqual(vm.evaluate(current: "1.0.0", minimum: "2.0-beta", recommended: "1..2"), .noUpdate)
+        XCTAssertEqual(vm.evaluate(current: "1.0.0", minimum: "invalid", recommended: " 2.0.0 "), .softUpdate)
+        XCTAssertFalse(VersionManager.isVersion("1.0.0", lessThan: "2.0-rc1"))
+        XCTAssertFalse(VersionManager.isVersion("1.0.0", lessThan: "1..5"))
+        XCTAssertFalse(VersionManager.isVersion("1.0.0", lessThan: "1.0."))
+    }
 }

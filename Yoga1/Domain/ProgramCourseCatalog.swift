@@ -28,21 +28,21 @@ enum ProgramCourseCatalog {
             desc: "program.flexibility.desc",
             level: 1,
             daysCount: 14,
-            poses: ["cat_cow", "downward_dog", "cobra", "seated_forward_bend", "seated_twist", "triangle", "pigeon"]
+            poses: ["cat_cow", "seated_side_stretch", "puppy_pose", "downward_dog", "cobra", "low_lunge", "standing_forward_fold"]
         ),
         PredefinedCourseSpec(
             title: "program.strength.title",
             desc: "program.strength.desc",
             level: 2,
             daysCount: 14,
-            poses: ["warrior_i", "warrior_ii", "utkatasana", "plank", "boat", "half_moon", "bakasana"]
+            poses: ["tadasana", "warrior_i", "warrior_ii", "low_lunge", "utkatasana", "plank", "boat"]
         ),
         PredefinedCourseSpec(
             title: "program.calm.title",
             desc: "program.calm.desc",
             level: 1,
             daysCount: 14,
-            poses: ["balasana", "corpse", "cat_cow", "bridge", "seated_forward_bend"]
+            poses: ["cat_cow", "thread_the_needle", "happy_baby", "supine_twist", "legs_up_wall", "balasana", "corpse"]
         ),
         PredefinedCourseSpec(
             title: "program.morning.title",
@@ -66,21 +66,21 @@ enum ProgramCourseCatalog {
             desc: "program.deep_sleep.desc",
             level: 1,
             daysCount: 7,
-            poses: ["balasana", "legs_up_wall", "happy_baby", "supine_twist", "seated_forward_bend", "neck_release", "corpse"]
+            poses: ["neck_release", "thread_the_needle", "happy_baby", "supine_twist", "legs_up_wall", "balasana", "corpse"]
         ),
         PredefinedCourseSpec(
             title: "program.hip_unlock.title",
             desc: "program.hip_unlock.desc",
             level: 2,
             daysCount: 14,
-            poses: ["low_lunge", "lizard_lunge", "malasana", "pigeon", "happy_baby", "supine_twist", "triangle"]
+            poses: ["cat_cow", "low_lunge", "lizard_lunge", "malasana", "triangle", "happy_baby", "supine_twist"]
         ),
         PredefinedCourseSpec(
             title: "program.core_balance.title",
             desc: "program.core_balance.desc",
             level: 2,
             daysCount: 14,
-            poses: ["plank", "boat", "utkatasana", "vrksasana", "malasana", "half_moon", "warrior_ii"]
+            poses: ["tadasana", "vrksasana", "malasana", "warrior_ii", "utkatasana", "plank", "boat"]
         ),
         PredefinedCourseSpec(
             title: "program.stress_detox.title",
@@ -168,8 +168,7 @@ enum ProgramCourseCatalog {
 
     static func localizedDesc(for course: YogaCourse) -> String {
         if course.desc == "course.adaptive.desc" {
-            let format = L(course.desc, course.days.count)
-            return format != course.desc ? format : "A \(course.days.count)-day path tailored to your goal and level."
+            return L(course.desc, course.days.count)
         }
         let resolved = L(course.desc)
         return resolved != course.desc ? resolved : (fallbackCopy[course.title]?.desc ?? course.desc)
@@ -178,10 +177,28 @@ enum ProgramCourseCatalog {
     static func coverImage(for course: YogaCourse) -> UIImage? {
         let key = course.title.lowercased()
         if key.contains("adaptive") { return UIImage(named: "program_adaptive") }
-        if key.contains("flexibility") || key.contains("hip_unlock") || key.contains("desk_spine") {
+        if key.contains("morning") {
+            return UIImage(named: "program_morning") ?? UIImage(named: "program_strength")
+        }
+        if key.contains("desk_spine") {
+            return UIImage(named: "program_desk_spine") ?? UIImage(named: "program_flexibility")
+        }
+        if key.contains("deep_sleep") {
+            return UIImage(named: "program_deep_sleep") ?? UIImage(named: "program_calm")
+        }
+        if key.contains("hip_unlock") {
+            return UIImage(named: "program_hip_unlock") ?? UIImage(named: "program_flexibility")
+        }
+        if key.contains("core_balance") {
+            return UIImage(named: "program_core_balance") ?? UIImage(named: "program_strength")
+        }
+        if key.contains("stress_detox") {
+            return UIImage(named: "program_stress_detox") ?? UIImage(named: "program_calm")
+        }
+        if key.contains("flexibility") {
             return UIImage(named: "program_flexibility") ?? UIImage(named: "category_flexibility")
         }
-        if key.contains("strength") || key.contains("core_balance") || key.contains("morning") {
+        if key.contains("strength") {
             return UIImage(named: "program_strength") ?? UIImage(named: "category_strength")
         }
         return UIImage(named: "program_calm") ?? UIImage(named: "category_restorative")

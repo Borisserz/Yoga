@@ -137,4 +137,72 @@ final class LocalizationPluralizationTests: XCTestCase {
         XCTAssertEqual(plan1.poses.map(\.key), ["cat_cow", "downward_dog", "balasana"])
         XCTAssertNotEqual(plan1.id, plan2.id)
     }
+
+    func testWaveAFixedRussianPluralizations() throws {
+        let ruBundle = try russianBundle()
+        let ruLocale = Locale(identifier: "ru")
+
+        let durationFmt = NSLocalizedString("Duration: %lld minutes", tableName: nil, bundle: ruBundle, value: "", comment: "")
+        XCTAssertEqual(String(format: durationFmt, locale: ruLocale, 1), "Длительность: 1 минута")
+        XCTAssertEqual(String(format: durationFmt, locale: ruLocale, 2), "Длительность: 2 минуты")
+        XCTAssertEqual(String(format: durationFmt, locale: ruLocale, 5), "Длительность: 5 минут")
+
+        let adaptiveFmt = NSLocalizedString("course.adaptive.desc", tableName: nil, bundle: ruBundle, value: "", comment: "")
+        XCTAssertEqual(String(format: adaptiveFmt, locale: ruLocale, 1), "Персональный план на 1 день под вашу цель.")
+        XCTAssertEqual(String(format: adaptiveFmt, locale: ruLocale, 3), "Персональный план на 3 дня под вашу цель.")
+        XCTAssertEqual(String(format: adaptiveFmt, locale: ruLocale, 7), "Персональный план на 7 дней под вашу цель.")
+
+        let completedFmt = NSLocalizedString("Completed: %lld of %lld days", tableName: nil, bundle: ruBundle, value: "", comment: "")
+        XCTAssertEqual(String(format: completedFmt, locale: ruLocale, 1, 1), "Пройдено: 1 из 1 дня")
+        XCTAssertEqual(String(format: completedFmt, locale: ruLocale, 2, 7), "Пройдено: 2 из 7 дней")
+
+        let levelArcFmt = NSLocalizedString("Level %lld %@ arc of %lld poses focusing on %@.", tableName: nil, bundle: ruBundle, value: "", comment: "")
+        XCTAssertEqual(
+            String(format: levelArcFmt, locale: ruLocale, 1, "Утро", 1, "Спина"),
+            "Последовательность уровня 1 (Утро) из 1 позы с фокусом: Спина."
+        )
+        XCTAssertEqual(
+            String(format: levelArcFmt, locale: ruLocale, 2, "Сила", 5, "Кор"),
+            "Последовательность уровня 2 (Сила) из 5 поз с фокусом: Кор."
+        )
+
+        let savedFlowFmt = NSLocalizedString("Saved %lld-minute flow featuring %lld structured poses.", tableName: nil, bundle: ruBundle, value: "", comment: "")
+        XCTAssertEqual(
+            String(format: savedFlowFmt, locale: ruLocale, 10, 1),
+            "Сохранённая 10-минутная практика из 1 структурированной позы."
+        )
+        XCTAssertEqual(
+            String(format: savedFlowFmt, locale: ruLocale, 15, 5),
+            "Сохранённая 15-минутная практика из 5 структурированных поз."
+        )
+    }
+
+    func testWaveAStringsExistInBothEnglishAndRussianBundles() throws {
+        let enBundle = try englishBundle()
+        let ruBundle = try russianBundle()
+
+        let keys = [
+            "BEGINNER",
+            "Intermediate",
+            "Loading leaderboard",
+            "Offline: showing only your standings",
+            "Sessions Done",
+            "Yoga Workouts",
+            "Relaxation Space",
+            "Cloud AI Privacy",
+            "Sent to DeepSeek via Firebase",
+            "Open Settings",
+            "error.network.check_connection",
+            "ai.quota_limit_notice"
+        ]
+
+        for key in keys {
+            let en = NSLocalizedString(key, tableName: nil, bundle: enBundle, value: "__MISSING__", comment: "")
+            let ru = NSLocalizedString(key, tableName: nil, bundle: ruBundle, value: "__MISSING__", comment: "")
+            XCTAssertNotEqual(en, "__MISSING__", "Missing EN translation for '\(key)'")
+            XCTAssertNotEqual(ru, "__MISSING__", "Missing RU translation for '\(key)'")
+            XCTAssertFalse(en.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            XCTAssertFalse(ru.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
 }

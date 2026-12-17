@@ -8,11 +8,20 @@ struct LeaderboardView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @Environment(\.openURL) private var openURL
+
+    private static let hiddenUsersDefaultsKey = "yoga_hidden_leaderboard_users_v1"
+
     @State private var scope: LeaderboardScope = .minutes
     @State private var entries: [LeaderboardEntry] = []
+    @State private var hiddenUserIDs: Set<String> = Set(
+        UserDefaults.standard.stringArray(forKey: hiddenUsersDefaultsKey) ?? []
+    )
     @State private var isLoading = true
     @State private var fetchStatus: LeaderboardFetchResult.Status = .success
     @State private var selectedAchievement: AchievementDefinition?
+    @State private var reloadToken = UUID()
+    @Namespace private var scopeNamespace
 
     private var me: LeaderboardEntry {
         LeaderboardEntry(
@@ -25,8 +34,12 @@ struct LeaderboardView: View {
         )
     }
 
+    private var visibleEntries: [LeaderboardEntry] {
+        entries.filter { $0.id == app.currentUserId || !hiddenUserIDs.contains($0.id) }
+    }
+
     private var myRank: Int? {
-        entries.firstIndex { $0.id == app.currentUserId }.map { $0 + 1 }
+        visibleEntries.firstIndex { $0.id == app.currentUserId }.map { $0 + 1 }
     }
 
     var body: some View {
@@ -39,7 +52,7 @@ struct LeaderboardView: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
                     scopePicker(palette: palette, activeForeground: activeForeground)
-                    ChallengeBanner(scope: scope, leader: entries.first, palette: palette)
+                    ChallengeBanner(scope: scope, leader: visibleEntries.first, palette: palette)
                     achievementsBentoSection(palette: palette)
                     standingsSection(palette: palette)
                 }
@@ -49,7 +62,7 @@ struct LeaderboardView: View {
         .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
         .navigationTitle("Leaderboard")
         .navigationBarTitleDisplayMode(.large)
-        .task(id: scope) { await load() }
+        .task(id: "\(scope.rawValue)-\(reloadToken)") { await load() }
         .sheet(item: $selectedAchievement) { achievement in
             AchievementDetailSheet(achievement: achievement, isUnlocked: app.earnedAchievements.contains(achievement.id))
         }
@@ -72,17 +85,24 @@ struct LeaderboardView: View {
                     Text(s.title)
                         .font(SanctuaryFont.roundedCaption(13))
                         .foregroundStyle(isSelected ? activeForeground : palette.textSecondary)
-                        .padding(.horizontal, 16)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 8)
                         .padding(.vertical, 10)
                         .frame(maxWidth: .infinity)
-                        .background(isSelected ? AnyShapeStyle(palette.primaryAccent) : AnyShapeStyle(Color.clear))
-                        .clipShape(Capsule())
+                        .background {
+                            if isSelected {
+                                Capsule()
+                                    .fill(palette.primaryAccent)
+                                    .matchedGeometryEffect(id: "leaderboardScopePill", in: scopeNamespace)
+                            }
+                        }
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(4)
-        .sanctuaryGlass(cornerRadius: 24)
+        .sanctuaryGlass(cornerRadius: 24, interactive: true)
         .padding(.horizontal, 4)
     }
 
@@ -134,28 +154,45 @@ struct LeaderboardView: View {
                     )
                 }
 
-                if entries.isEmpty {
+                if visibleEntries.isEmpty {
                     FeatureEmptyStateView(
                         systemImage: "person.3",
                         title: "Leaderboard is empty",
                         description: "Finish a practice to appear here. Community standings show up once other players sync.",
                         accent: palette.primaryAccent
                     )
-                    .sanctuaryGlass(cornerRadius: 18)
+                    .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
                 } else {
                     VStack(spacing: 10) {
-                        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                        ForEach(Array(visibleEntries.enumerated()), id: \.element.id) { index, entry in
+                            let isSelf = (entry.id == app.currentUserId)
                             LeaderboardRow(
                                 rank: index + 1,
                                 entry: entry,
                                 scope: scope,
-                                isCurrentUser: entry.id == app.currentUserId,
-                                palette: palette
+                                isCurrentUser: isSelf,
+                                palette: palette,
+                                onHide: isSelf ? nil : { hideUser(entry.id) },
+                                onReport: isSelf ? nil : { reportDisplayName(entry) }
                             )
+                            .contextMenu {
+                                if !isSelf {
+                                    Button(role: .destructive) {
+                                        hideUser(entry.id)
+                                    } label: {
+                                        Label(L("Hide User"), systemImage: "eye.slash")
+                                    }
+                                    Button {
+                                        reportDisplayName(entry)
+                                    } label: {
+                                        Label(L("Report Display Name"), systemImage: "flag")
+                                    }
+                                }
+                            }
                         }
                     }
 
-                    if case .empty = fetchStatus, entries.count <= 1 {
+                    if case .empty = fetchStatus, visibleEntries.count <= 1 {
                         Text("You're first on the board. Keep practicing — the community will catch up.")
                             .font(SanctuaryFont.roundedBody(12))
                             .foregroundStyle(palette.textSecondary)
@@ -176,9 +213,31 @@ struct LeaderboardView: View {
         }
     }
 
+    private func hideUser(_ userID: String) {
+        HapticsManager.shared.playLightImpact()
+        hiddenUserIDs.insert(userID)
+        UserDefaults.standard.set(Array(hiddenUserIDs).sorted(), forKey: Self.hiddenUsersDefaultsKey)
+    }
+
+    private func reportDisplayName(_ entry: LeaderboardEntry) {
+        HapticsManager.shared.playLightImpact()
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = "supportworkouttracker@gmail.com"
+        components.queryItems = [
+            URLQueryItem(name: "subject", value: "Yoga Leaderboard Report"),
+            URLQueryItem(name: "body", value: "Reporting display name \"\(entry.name)\" (user ID: \(entry.id)).")
+        ]
+        if let url = components.url {
+            openURL(url)
+        }
+    }
+
     private func load() async {
+        let requestedScope = scope
         isLoading = true
-        let result = await FirebaseManager.shared.fetchLeaderboard(scope: scope, currentUser: me)
+        let result = await FirebaseManager.shared.fetchLeaderboard(scope: requestedScope, currentUser: me)
+        guard !Task.isCancelled, requestedScope == scope else { return }
         entries = result.entries
         fetchStatus = result.status
         isLoading = false
@@ -196,9 +255,9 @@ struct LeaderboardView: View {
             retryAccessibilityHint: "Retry loading the leaderboard"
         ) {
             HapticsManager.shared.playLightImpact()
-            Task { await load() }
+            reloadToken = UUID()
         }
-        .sanctuaryGlass(cornerRadius: 18)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     @ViewBuilder
@@ -214,7 +273,7 @@ struct LeaderboardView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top) {
                         let imageName = def.id.replacingOccurrences(of: ".", with: "_")
-                        if UIImage(named: imageName) != nil {
+                        if BundledAssetRegistry.hasImage(named: imageName) {
                             SanctuaryArtworkPortal(
                                 assetName: imageName,
                                 size: 36,
@@ -275,9 +334,9 @@ struct LeaderboardView: View {
                     }
                 }
                 .padding(12)
-                .frame(height: 92)
+                .frame(minHeight: 108)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .sanctuaryGlass(cornerRadius: 18, tint: tint)
+                .sanctuaryCard(cornerRadius: SanctuaryRadius.inset, tint: tint)
                 .opacity(isUnlocked ? 1.0 : 0.78)
             }
             .buttonStyle(.plain)
@@ -338,7 +397,7 @@ private struct ChallengeBanner: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .sanctuaryGlass(cornerRadius: 22)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 }
 
@@ -350,6 +409,8 @@ private struct LeaderboardRow: View {
     let scope: LeaderboardScope
     let isCurrentUser: Bool
     let palette: SanctuaryPalette
+    var onHide: (() -> Void)?
+    var onReport: (() -> Void)?
 
     private var metric: String {
         switch scope {
@@ -399,6 +460,7 @@ private struct LeaderboardRow: View {
                 .font(SanctuaryFont.roundedTitle(14))
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
 
             if isCurrentUser {
                 Text("You")
@@ -415,10 +477,28 @@ private struct LeaderboardRow: View {
             Text(metric)
                 .font(SanctuaryFont.roundedCaption(13).monospacedDigit())
                 .foregroundStyle(isCurrentUser ? palette.primaryAccent : palette.textPrimary)
+
+            if !isCurrentUser, let onHide, let onReport {
+                Menu {
+                    Button(role: .destructive, action: onHide) {
+                        Label(L("Hide User"), systemImage: "eye.slash")
+                    }
+                    Button(action: onReport) {
+                        Label(L("Report Display Name"), systemImage: "flag")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(palette.textSecondary)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(L("More options"))
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .sanctuaryGlass(cornerRadius: 16, tint: isCurrentUser ? palette.primaryAccent.opacity(0.12) : nil)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.inset, tint: isCurrentUser ? palette.primaryAccent.opacity(0.12) : nil)
         .overlay(
             RoundedRectangle(cornerRadius: 16)
                 .strokeBorder(isCurrentUser ? palette.primaryAccent.opacity(0.35) : Color.clear, lineWidth: 1)
@@ -459,13 +539,14 @@ private struct AchievementDetailSheet: View {
                             .sanctuaryGlass(cornerRadius: 16)
                     }
                     .buttonStyle(.plain)
+            .accessibilityLabel(L("Close"))
                 }
                 .padding(.top, 16)
 
                 Spacer(minLength: 0)
 
                 let imageName = achievement.id.replacingOccurrences(of: ".", with: "_")
-                if UIImage(named: imageName) != nil {
+                if BundledAssetRegistry.hasImage(named: imageName) {
                     SanctuaryArtworkPortal(
                         assetName: imageName,
                         size: 120,

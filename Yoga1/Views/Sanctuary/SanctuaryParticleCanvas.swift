@@ -7,6 +7,7 @@ struct SanctuaryParticleCanvas: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     let isDarkOverride: Bool?
 
@@ -44,9 +45,10 @@ struct SanctuaryParticleCanvas: View {
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
         let isDark = isDarkOverride ?? palette.isDark
+        let isAnimating = !reduceMotion && scenePhase == .active
 
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
-            let elapsed = reduceMotion ? 0.0 : timeline.date.timeIntervalSince(startDate)
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isAnimating)) { timeline in
+            let elapsed = isAnimating ? timeline.date.timeIntervalSince(startDate) : 0.0
             Canvas { context, size in
                 guard size.width > 0, size.height > 0 else { return }
                 for seed in Self.seeds {

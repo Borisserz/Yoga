@@ -2,6 +2,7 @@ internal import SwiftUI
 
 internal struct Card3DTiltModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @GestureState private var dragOffset: CGSize = .zero
     @State private var motion = MotionParallaxManager.shared
     @State private var isObservingGyro = false
@@ -21,6 +22,11 @@ internal struct Card3DTiltModifier: ViewModifier {
         self.cornerRadius = cornerRadius
         self.specularGlare = specularGlare
         self.enableGyro = enableGyro
+    }
+
+    nonisolated static func tiltDegrees(drag: CGFloat, maxDrag: CGFloat, maxTilt: Double) -> Double {
+        guard drag.isFinite, maxDrag.isFinite, maxTilt.isFinite, maxDrag > 0 else { return 0 }
+        return Double(drag / maxDrag) * maxTilt
     }
 
     internal func body(content: Content) -> some View {
@@ -46,7 +52,9 @@ internal struct Card3DTiltModifier: ViewModifier {
 
         let normX = Double(dragOffset.width / 60.0) + gyroNormX
         let normY = Double(dragOffset.height / 24.0) + gyroNormY
-        let glareOpacity = specularGlare ? min(0.28, (abs(normX) + abs(normY)) * 0.22 + 0.04) : 0.0
+        let glareMax = colorScheme == .dark ? 0.22 : 0.14
+        let glareOpacity = specularGlare ? min(glareMax, (abs(normX) + abs(normY)) * 0.16 + 0.03) : 0.0
+        let glareTint = colorScheme == .dark ? Color.white : Color(hex: 0xFFF2D6)
 
         return content
             .overlay {
@@ -54,7 +62,7 @@ internal struct Card3DTiltModifier: ViewModifier {
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                         .fill(
                             LinearGradient(
-                                colors: [.clear, .white.opacity(glareOpacity), .clear],
+                                colors: [.clear, glareTint.opacity(glareOpacity), .clear],
                                 startPoint: UnitPoint(x: 0.2 + normX * 0.4, y: 0.1 + normY * 0.3),
                                 endPoint: UnitPoint(x: 0.8 + normX * 0.4, y: 0.9 + normY * 0.3)
                             )
@@ -63,22 +71,16 @@ internal struct Card3DTiltModifier: ViewModifier {
                 }
             }
             .rotation3DEffect(
-                .degrees(Double(dragOffset.width / maxTilt) + gyroDegX),
+                .degrees(Self.tiltDegrees(drag: dragOffset.width, maxDrag: 60.0, maxTilt: maxTilt) + gyroDegX),
                 axis: (x: 0.0, y: 1.0, z: 0.0),
                 anchor: .center,
                 perspective: 0.5
             )
             .rotation3DEffect(
-                .degrees(Double(-dragOffset.height / maxTilt) + gyroDegY),
+                .degrees(Self.tiltDegrees(drag: -dragOffset.height, maxDrag: 24.0, maxTilt: maxTilt * 0.65) + gyroDegY),
                 axis: (x: 1.0, y: 0.0, z: 0.0),
                 anchor: .center,
                 perspective: 0.5
-            )
-            .shadow(
-                color: .black.opacity(0.18),
-                radius: 14,
-                x: -dragOffset.width * 0.12 - gyroNormX * 6.0,
-                y: 8 - dragOffset.height * 0.12 - gyroNormY * 6.0
             )
             // Higher minimumDistance + vertical bias gate so ScrollView wins vertical pans.
             .simultaneousGesture(

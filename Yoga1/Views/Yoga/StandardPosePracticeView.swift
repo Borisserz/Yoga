@@ -6,6 +6,7 @@ internal import SwiftUI
 struct StandardPosePracticeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(AppState.self) private var app
     @Environment(YogaAudioEngine.self) private var audioEngine
 
@@ -19,8 +20,12 @@ struct StandardPosePracticeView: View {
     @State private var finished = false
     @State private var logged = false
     @State private var showLeaveConfirm = false
+    @State private var isDiscarding = false
+    @State private var wasPlayingBeforeLeavePrompt = true
     @State private var showAudioMixer = false
     @State private var stepIndex = 0
+    @State private var keepAwakeToken: UUID?
+    @State private var backgroundTimestamp: Date?
 
     private let palette = SanctuaryPalette.night
 
@@ -41,6 +46,7 @@ struct StandardPosePracticeView: View {
                 StandardPoseCompletionView(pose: pose, elapsedSeconds: elapsedSeconds) {
                     HapticsManager.shared.playSuccess()
                     dismiss()
+                    AppReviewManager.shared.requestReviewIfPending()
                 }
                 .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
             } else {
@@ -52,6 +58,7 @@ struct StandardPosePracticeView: View {
         .onAppear {
             startEntrance()
             startPractice()
+            PracticeKeepAwakeManager.shared.setActive(isPlaying && !finished, token: &keepAwakeToken)
             audioEngine.playSFX(.bowlStart)
             VoiceCoach.shared.speak(
                 cue: .pose(pose.key),
@@ -59,20 +66,62 @@ struct StandardPosePracticeView: View {
                 force: true
             )
         }
+        .onChange(of: isPlaying) { _, playing in
+            if !playing {
+                VoiceCoach.shared.stopSpeech()
+            }
+            PracticeKeepAwakeManager.shared.setActive(playing && !finished, token: &keepAwakeToken)
+        }
+        .onChange(of: finished) { _, isFinished in
+            PracticeKeepAwakeManager.shared.setActive(isPlaying && !isFinished, token: &keepAwakeToken)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .background {
+                if isPlaying, !finished {
+                    backgroundTimestamp = Date()
+                }
+                PracticeKeepAwakeManager.shared.end(keepAwakeToken)
+                keepAwakeToken = nil
+            } else if newPhase == .active {
+                if let bg = backgroundTimestamp {
+                    backgroundTimestamp = nil
+                    let delta = Date().timeIntervalSince(bg)
+                    if delta > 0.3, isPlaying, !finished {
+                        progress = min(1, progress + delta / Double(holdSeconds))
+                        syncStep()
+                        if progress >= 1 {
+                            completePractice(fullHold: true)
+                        }
+                    }
+                }
+                PracticeKeepAwakeManager.shared.setActive(isPlaying && !finished, token: &keepAwakeToken)
+            }
+        }
         .onDisappear {
             stopTimer()
+            PracticeKeepAwakeManager.shared.end(keepAwakeToken)
+            keepAwakeToken = nil
             VoiceCoach.shared.stopSpeech()
         }
         .sheet(isPresented: $showAudioMixer) { AudioMixerSheet() }
         .confirmationDialog("Leave Session?", isPresented: $showLeaveConfirm, titleVisibility: .visible) {
             Button("Discard", role: .destructive) {
+                isDiscarding = true
                 stopTimer()
                 VoiceCoach.shared.stopSpeech()
                 dismiss()
             }
-            Button("Keep Training", role: .cancel) {}
+            Button("Keep Training", role: .cancel) {
+                isPlaying = wasPlayingBeforeLeavePrompt
+            }
         } message: {
             Text("Are you sure you want to discard this session?")
+        }
+        .onChange(of: showLeaveConfirm) { _, isShowing in
+            guard !isDiscarding else { return }
+            if !isShowing && !finished && !isPlaying && wasPlayingBeforeLeavePrompt {
+                isPlaying = true
+            }
         }
     }
 
@@ -105,6 +154,9 @@ struct StandardPosePracticeView: View {
             onClose: {
                 HapticsManager.shared.playLightImpact()
                 if progress > 0.02 && !finished {
+                    wasPlayingBeforeLeavePrompt = isPlaying
+                    isPlaying = false
+                    VoiceCoach.shared.stopSpeech()
                     showLeaveConfirm = true
                 } else {
                     stopTimer()

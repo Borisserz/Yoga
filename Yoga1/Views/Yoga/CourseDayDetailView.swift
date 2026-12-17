@@ -10,11 +10,20 @@ struct CourseDayDetailView: View {
     @Environment(ThemeManager.self) private var themeManager
 
     @Bindable var day: CourseDay
+    let courseTitleKey: String?
+    let courseLevel: Int?
     @State private var breathingPulse = false
     @State private var showPractice = false
+    @State private var shouldDismissAfterCover = false
 
-    init(day: CourseDay) {
+    init(day: CourseDay, courseTitleKey: String? = nil, courseLevel: Int? = nil) {
         self.day = day
+        self.courseTitleKey = courseTitleKey
+        self.courseLevel = courseLevel
+    }
+
+    private var plannedSession: DailyPlan {
+        CourseSessionPlanner.buildPlan(for: day, courseTitleKey: courseTitleKey, courseLevel: courseLevel)
     }
 
     var body: some View {
@@ -26,8 +35,9 @@ struct CourseDayDetailView: View {
         ZStack {
             SanctuaryBackdropView(animate: false)
 
-            VStack(spacing: 24) {
-                Spacer()
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 24) {
+                    Spacer(minLength: 8)
 
                 ZStack {
                     Circle()
@@ -87,7 +97,7 @@ struct CourseDayDetailView: View {
                             Text("TARGET DURATION")
                                 .font(SanctuaryFont.roundedCaption(10))
                                 .foregroundStyle(palette.textSecondary)
-                            Label("\(day.durationMinutes) Minutes", systemImage: "clock")
+                            Label(L("%lld min", day.durationMinutes), systemImage: "clock")
                                 .font(SanctuaryFont.roundedTitle(15))
                                 .foregroundStyle(palette.textPrimary)
                         }
@@ -119,31 +129,63 @@ struct CourseDayDetailView: View {
                                 Text("XP REWARD")
                                     .font(SanctuaryFont.roundedCaption(10))
                                     .foregroundStyle(palette.textSecondary)
-                                Text("+\(day.durationMinutes * 15) XP")
+                                Text(L("+%lld XP", day.durationMinutes * AppState.xpPerMinute))
                                     .font(SanctuaryFont.roundedTitle(15))
                                     .foregroundStyle(palette.secondaryAccent)
+                            }
+                        }
+
+                        Divider().overlay(palette.border)
+
+                        HStack {
+                            Label(L("%lld poses", plannedSession.poses.count), systemImage: "figure.yoga")
+                                .font(SanctuaryFont.roundedCaption(12))
+                                .foregroundStyle(palette.textPrimary)
+                            Spacer()
+                            if let breath = plannedSession.breath {
+                                Label(breath.title, systemImage: "wind")
+                                    .font(SanctuaryFont.roundedCaption(12))
+                                    .foregroundStyle(palette.primaryAccent)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
                             }
                         }
                     }
                 }
                 .padding(22)
-                .sanctuaryGlass(cornerRadius: 24)
+                .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
                 .padding(.horizontal, 24)
 
-                Spacer()
+                Spacer(minLength: 8)
 
                 if day.isCompleted {
-                    HStack(spacing: 8) {
-                        Image(systemName: "checkmark.seal.fill")
-                            .font(.title2)
-                        Text("Day Completed")
-                            .font(SanctuaryFont.roundedTitle(16))
+                    VStack(spacing: 12) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark.seal.fill")
+                                .font(.title2)
+                            Text("Day Completed")
+                                .font(SanctuaryFont.roundedTitle(16))
+                        }
+                        .foregroundStyle(palette.primaryAccent)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity)
+                        .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+                        .overlay(Capsule().strokeBorder(palette.primaryAccent.opacity(0.35), lineWidth: 1.5))
+
+                        Button {
+                            HapticsManager.shared.playLightImpact()
+                            showPractice = true
+                        } label: {
+                            Text(L("Practice Again"))
+                                .font(SanctuaryFont.roundedTitle(16))
+                                .foregroundStyle(palette.isDark ? .black : .white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 15)
+                                .background(palette.primaryAccent, in: Capsule())
+                                .shadow(color: palette.primaryAccent.opacity(0.32), radius: 10, y: 4)
+                        }
+                        .buttonStyle(.tactile)
                     }
-                    .foregroundStyle(palette.primaryAccent)
-                    .padding(.vertical, 16)
-                    .frame(maxWidth: .infinity)
-                    .background(palette.primaryAccent.opacity(0.14), in: Capsule())
-                    .overlay(Capsule().strokeBorder(palette.primaryAccent.opacity(0.35), lineWidth: 1.5))
                     .padding(.horizontal, 24)
                     .padding(.bottom, 24)
                 } else {
@@ -163,88 +205,48 @@ struct CourseDayDetailView: View {
                     .padding(.horizontal, 24)
                     .padding(.bottom, 24)
                 }
+                }
+                .padding(.vertical, 12)
             }
         }
         .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
         .navigationTitle("Session Focus")
         .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(isPresented: $showPractice) {
-            let plan = practicePlan(palette: poseColors)
-            GuidedSessionView(plan: plan) { minutes, completedPoses in
-                let majority = max(1, (day.durationMinutes + 1) / 2)
-                let allPosesHeld = !plan.poses.isEmpty && completedPoses >= plan.poses.count
-                guard minutes >= majority || allPosesHeld else { return }
-                withAnimation {
-                    day.isCompleted = true
-                    try? modelContext.save()
-                }
-                HapticsManager.shared.playSuccess()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+        .fullScreenCover(
+            isPresented: $showPractice,
+            onDismiss: {
+                if shouldDismissAfterCover {
+                    shouldDismissAfterCover = false
                     dismiss()
                 }
+            },
+            content: {
+                let plan = plannedSession
+                GuidedSessionView(plan: plan) { minutes, completedPoses in
+                    let majority = max(1, (day.durationMinutes + 1) / 2)
+                    let allPosesHeld = !plan.poses.isEmpty && completedPoses >= plan.poses.count
+                    guard minutes >= majority || allPosesHeld else { return }
+                    withAnimation {
+                        day.isCompleted = true
+                        try? modelContext.save()
+                    }
+                    HapticsManager.shared.playSuccess()
+                    shouldDismissAfterCover = true
+                }
+                .environment(app)
             }
-            .environment(app)
-        }
-    }
-
-    private func practicePlan(palette: [Color]) -> DailyPlan {
-        let targetSeconds = max(60, day.durationMinutes * 60)
-        var poses: [YogaPose] = []
-        if let primary = YogaLibrary.poses.first(where: { $0.key == day.poseName }) {
-            poses.append(primary)
-        }
-        var seconds = poses.reduce(0) { $0 + $1.holdSeconds }
-        let pool = YogaLibrary.poses.filter { $0.key != day.poseName }
-        var i = 0
-        while seconds < targetSeconds && !pool.isEmpty && poses.count < 8 {
-            let next = pool[i % pool.count]
-            poses.append(next)
-            seconds += next.holdSeconds
-            i += 1
-        }
-        if poses.isEmpty, let fallback = YogaLibrary.poses.first {
-            poses = [fallback]
-            seconds = fallback.holdSeconds
-        }
-        if seconds < targetSeconds, let last = poses.last {
-            let extra = targetSeconds - seconds
-            poses[poses.count - 1] = YogaPose(
-                key: last.key,
-                sanskrit: last.sanskrit,
-                level: last.level,
-                holdSeconds: last.holdSeconds + extra,
-                gradient: last.gradient,
-                category: last.category,
-                stepCount: last.stepCount
-            )
-        }
-        return DailyPlan(
-            title: YogaLibrary.displayName(forKey: day.poseName),
-            focusLabel: L("Day %lld", day.dayNumber),
-            poses: poses,
-            breath: nil,
-            totalMinutes: day.durationMinutes,
-            rationaleChips: [],
-            isEaseBack: false,
-            intensity: .balanced,
-            gradient: palette
         )
     }
 
     private func poseDifficulty(_ level: Int) -> String {
         switch level {
-        case 3: return "Advanced"
-        case 2: return "Intermediate"
-        default: return "Beginner"
+        case 3: return L("Advanced")
+        case 2: return L("Intermediate")
+        default: return L("Beginner")
         }
     }
 
     private func poseCategoryName(_ category: PoseCategory) -> String {
-        switch category {
-        case .strength: return "Strength"
-        case .flexibility: return "Flexibility"
-        case .balance: return "Balance"
-        case .restorative: return "Restorative"
-        }
+        category.title
     }
 }

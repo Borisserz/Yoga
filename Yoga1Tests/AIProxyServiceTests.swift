@@ -151,6 +151,10 @@ final class AIProxyServiceTests: XCTestCase {
             AIProxyService.validatedEndpoint(from: "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net/yogaAiProxyV2").absoluteString,
             "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net/yogaAiProxyV2"
         )
+        XCTAssertEqual(
+            AIProxyService.validatedEndpoint(from: "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net/otherAppFunction").absoluteString,
+            fallback
+        )
     }
 
     @MainActor
@@ -384,10 +388,97 @@ extension AIProxyServiceTests {
 
             let service = AIProxyService(defaults: defaults, session: makeSession(), endpointProvider: { endpoint }, tokenProvider: { "jwt" })
             service.hasCloudAIConsent = true
-            let result = await service.reflectOnJournal(entries: [(moodKey: "tired", text: "Long day at the desk")], localeCode: "en")
+            let result = await service.reflectOnJournal(entries: [(moodKey: "mood.tired", text: "Long day at the desk")], localeCode: "en")
             XCTAssertFalse(result.isAIGenerated)
             XCTAssertFalse(result.reflection.isEmpty)
-            XCTAssertNotNil(result.suggestedFocus)
+            XCTAssertEqual(result.suggestedFocus, "Slow restorative breathing")
+            if statusCode == 429 {
+                XCTAssertEqual(service.lastFallbackReason, "ai.quota_limit_notice")
+            }
         }
+    }
+
+    @MainActor
+    func testAttachesAppCheckHeaderAndRetriesOn401WithForcedRefresh() async throws {
+        let defaults = try XCTUnwrap(testDefaults)
+        let testID = UUID().uuidString
+        let endpoint = try XCTUnwrap(URL(string: "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net/\(testID)"))
+
+        MockURLProtocol.register(id: testID) { req in
+            XCTAssertEqual(req.value(forHTTPHeaderField: "X-Firebase-AppCheck"), "app-check-jwt")
+            let auth = req.value(forHTTPHeaderField: "Authorization")
+            if auth == "Bearer stale-jwt" {
+                return (try Self.makeHTTPResponse(url: endpoint, statusCode: 401), Data("{\"error\":\"unauthorized\"}".utf8))
+            }
+            XCTAssertEqual(auth, "Bearer fresh-jwt")
+            let data = try JSONSerialization.data(withJSONObject: [
+                "reflection": "Fresh token succeeded.",
+                "suggestedFocus": "Steady breath"
+            ])
+            return (try Self.makeHTTPResponse(url: endpoint, statusCode: 200), data)
+        }
+        defer { MockURLProtocol.unregister(id: testID) }
+
+        let service = AIProxyService(
+            defaults: defaults,
+            session: makeSession(),
+            endpointProvider: { endpoint },
+            refreshingTokenProvider: { forceRefresh in
+                forceRefresh ? "fresh-jwt" : "stale-jwt"
+            },
+            appCheckTokenProvider: { "app-check-jwt" },
+            cloudEnabledProvider: { true }
+        )
+        service.hasCloudAIConsent = true
+        let result = await service.reflectOnJournal(entries: [(moodKey: "mood.calm", text: "Steady")], localeCode: "en")
+        XCTAssertTrue(result.isAIGenerated)
+        XCTAssertEqual(result.reflection, "Fresh token succeeded.")
+        XCTAssertEqual(MockURLProtocol.count(for: testID), 2)
+    }
+
+    @MainActor
+    func testRefreshesAppCheckTokenOn401AndRespectsKillSwitch() async throws {
+        let defaults = try XCTUnwrap(testDefaults)
+        let testID = UUID().uuidString
+        let endpoint = try XCTUnwrap(URL(string: "https://us-central1-serzhanovich-ecosystem-ce700.cloudfunctions.net/\(testID)"))
+
+        MockURLProtocol.register(id: testID) { req in
+            XCTAssertFalse((req.value(forHTTPHeaderField: "X-Device-Install-ID") ?? "").isEmpty)
+            if req.value(forHTTPHeaderField: "X-Firebase-AppCheck") == "stale-appcheck" {
+                return (try Self.makeHTTPResponse(url: endpoint, statusCode: 401), Data("{\"error\":\"unauthorized_app_check\"}".utf8))
+            }
+            XCTAssertEqual(req.value(forHTTPHeaderField: "X-Firebase-AppCheck"), "fresh-appcheck")
+            let data = try JSONSerialization.data(withJSONObject: [
+                "reflection": "Fresh App Check succeeded.",
+                "suggestedFocus": "Steady breath"
+            ])
+            return (try Self.makeHTTPResponse(url: endpoint, statusCode: 200), data)
+        }
+        defer { MockURLProtocol.unregister(id: testID) }
+
+        let service = AIProxyService(
+            defaults: defaults,
+            session: makeSession(),
+            endpointProvider: { endpoint },
+            refreshingTokenProvider: { _ in "valid-jwt" },
+            refreshingAppCheckTokenProvider: { force in force ? "fresh-appcheck" : "stale-appcheck" },
+            cloudEnabledProvider: { true }
+        )
+        service.hasCloudAIConsent = true
+        let result = await service.reflectOnJournal(entries: [(moodKey: "mood.calm", text: "Steady")], localeCode: "en")
+        XCTAssertTrue(result.isAIGenerated)
+        XCTAssertEqual(MockURLProtocol.count(for: testID), 2)
+
+        let killSwitched = AIProxyService(
+            defaults: defaults,
+            session: makeSession(),
+            endpointProvider: { endpoint },
+            tokenProvider: { "valid-jwt" },
+            cloudEnabledProvider: { false }
+        )
+        killSwitched.hasCloudAIConsent = true
+        let offline = await killSwitched.reflectOnJournal(entries: [(moodKey: "mood.calm", text: "Steady")], localeCode: "en")
+        XCTAssertFalse(offline.isAIGenerated)
+        XCTAssertEqual(MockURLProtocol.count(for: testID), 2)
     }
 }

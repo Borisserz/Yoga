@@ -64,7 +64,7 @@ struct OnboardingStepViews: View {
         }
     }
     private func goalStep(palette: SanctuaryPalette) -> some View {
-        let header: AnyView = UIImage(named: "onb_goal") != nil
+        let header: AnyView = BundledAssetRegistry.hasImage(named: "onb_goal")
             ? AnyView(OnboardingHeroArtwork(assetName: "onb_goal", fallbackSymbol: "target", palette: palette, size: 112))
             : AnyView(GoalIndicatorView())
         return StepScaffold(title: "Main goal?", headerIcon: header) {
@@ -133,7 +133,7 @@ private struct OnboardingHeroArtwork: View {
     var size: CGFloat = 136
 
     var body: some View {
-        if UIImage(named: assetName) != nil {
+        if BundledAssetRegistry.hasImage(named: assetName) {
             SanctuaryArtworkPortal(assetName: assetName, size: size, shape: .rounded(size * 0.24), shadowRadius: 14)
         } else {
             ZStack {
@@ -193,12 +193,13 @@ private struct OnboardingOptionGridView: View {
                             Spacer()
                             Text("\(item.value)").font(SanctuaryFont.roundedMetric(20))
                         }
-                        Text(item.title).font(SanctuaryFont.roundedTitle(13)).lineLimit(1)
+                        Text(item.title).font(SanctuaryFont.roundedTitle(13))
+                            .lineLimit(1).minimumScaleFactor(0.75)
                         Text(item.subtitle).font(SanctuaryFont.roundedCaption(10))
                             .foregroundStyle(isActive ? activeText.opacity(0.8) : palette.textSecondary)
-                            .lineLimit(2).multilineTextAlignment(.leading)
+                            .lineLimit(2).minimumScaleFactor(0.82).multilineTextAlignment(.leading)
                     }
-                    .padding(14).frame(maxWidth: .infinity, alignment: .leading).frame(height: 104)
+                    .padding(14).frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
                     .background(
                         isActive ? AnyShapeStyle(palette.primaryAccent) : AnyShapeStyle(palette.elevatedSurface.opacity(0.75)),
                         in: RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -234,7 +235,10 @@ private struct OnboardingCadenceStepView: View {
 }
 
 private struct OnboardingLengthStepView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
     @Binding var sessionLength: Int
+
     private var options: [OnboardingGridOption] {
         [
             OnboardingGridOption(value: 5, icon: "wind", title: L("Quick Release"), subtitle: L("Perfect for busy, demanding days")),
@@ -244,8 +248,19 @@ private struct OnboardingLengthStepView: View {
         ]
     }
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
         StepScaffold(title: "Session length?", headerIcon: AnyView(LengthIndicatorView())) {
-            OnboardingOptionGridView(options: options, selection: $sessionLength)
+            VStack(spacing: 14) {
+                SanctuaryTapeRuler(
+                    title: "Session Duration",
+                    unit: "min",
+                    range: 5...45,
+                    step: 1,
+                    value: $sessionLength,
+                    palette: palette
+                )
+                OnboardingOptionGridView(options: options, selection: $sessionLength)
+            }
         }
     }
 }
@@ -266,6 +281,12 @@ private struct OnboardingProfileStepView: View {
             VStack(spacing: 20) {
                 TextField("Your name", text: $nameInput)
                     .font(SanctuaryFont.roundedTitle(16)).foregroundStyle(palette.textPrimary)
+                    .submitLabel(.done)
+                    .onChange(of: nameInput) { _, newValue in
+                        if newValue.count > 32 {
+                            nameInput = String(newValue.prefix(32))
+                        }
+                    }
                     .padding(.horizontal, 16).padding(.vertical, 14)
                     .background(palette.elevatedSurface.opacity(0.8), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.border, lineWidth: 1.2))
@@ -317,7 +338,7 @@ private struct OnboardingGeneratingStepView: View {
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
-        let header: AnyView = UIImage(named: "onb_sanctuary") != nil
+        let header: AnyView = BundledAssetRegistry.hasImage(named: "onb_sanctuary")
             ? AnyView(OnboardingHeroArtwork(assetName: "onb_sanctuary", fallbackSymbol: "leaf.fill", palette: palette, size: 112))
             : AnyView(GeneratingIndicatorView(progress: progress))
 

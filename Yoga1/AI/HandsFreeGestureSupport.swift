@@ -59,11 +59,16 @@ nonisolated struct HandJointSample: Sendable {
 nonisolated enum HandsFreeOpenPalmDetector {
     static let minimumConfidence: Float = 0.35
     static let minimumExtendedFingers = 4
+    static let minimumPalmSpan: CGFloat = 0.14
 
-    static func isOpenPalm(points: [VNHumanHandPoseObservation.JointName: HandJointSample]) -> Bool {
+    static func isOpenPalm(
+        points: [VNHumanHandPoseObservation.JointName: HandJointSample],
+        aspectRatio: CGFloat = 1.0
+    ) -> Bool {
         guard let wrist = points[.wrist], wrist.confidence >= minimumConfidence else {
             return false
         }
+        let scaleX = aspectRatio > 0 ? aspectRatio : 1.0
 
         let fingers: [(tip: VNHumanHandPoseObservation.JointName, pip: VNHumanHandPoseObservation.JointName)] = [
             (.indexTip, .indexPIP),
@@ -73,30 +78,32 @@ nonisolated enum HandsFreeOpenPalmDetector {
         ]
 
         var extendedCount = 0
+        var maxFingerSpan: CGFloat = 0
         for (tipName, pipName) in fingers {
             guard let tip = points[tipName], tip.confidence >= minimumConfidence,
                   let pip = points[pipName], pip.confidence >= minimumConfidence else {
                 continue
             }
-            let tipDist = hypot(tip.location.x - wrist.location.x, tip.location.y - wrist.location.y)
-            let pipDist = hypot(pip.location.x - wrist.location.x, pip.location.y - wrist.location.y)
+            let tipDist = hypot((tip.location.x - wrist.location.x) * scaleX, tip.location.y - wrist.location.y)
+            let pipDist = hypot((pip.location.x - wrist.location.x) * scaleX, pip.location.y - wrist.location.y)
             if tip.location.y > wrist.location.y,
                tip.location.y > pip.location.y,
                tipDist > pipDist * 1.15 {
                 extendedCount += 1
+                maxFingerSpan = max(maxFingerSpan, tipDist)
             }
         }
 
         if let thumbTip = points[.thumbTip], thumbTip.confidence >= minimumConfidence,
            let thumbIP = points[.thumbIP], thumbIP.confidence >= minimumConfidence {
-            let tipDist = hypot(thumbTip.location.x - wrist.location.x, thumbTip.location.y - wrist.location.y)
-            let ipDist = hypot(thumbIP.location.x - wrist.location.x, thumbIP.location.y - wrist.location.y)
+            let tipDist = hypot((thumbTip.location.x - wrist.location.x) * scaleX, thumbTip.location.y - wrist.location.y)
+            let ipDist = hypot((thumbIP.location.x - wrist.location.x) * scaleX, thumbIP.location.y - wrist.location.y)
             if thumbTip.location.y > wrist.location.y, tipDist > ipDist * 1.1 {
                 extendedCount += 1
             }
         }
 
-        return extendedCount >= minimumExtendedFingers
+        return extendedCount >= minimumExtendedFingers && maxFingerSpan >= minimumPalmSpan
     }
 }
 
@@ -126,5 +133,19 @@ nonisolated final class AtomicBoolBox: @unchecked Sendable {
 
 nonisolated struct VisionFrameResult: Sendable {
     let joints: [VNHumanBodyPoseObservation.JointName: CGPoint]?
+    let jointConfidences: [VNHumanBodyPoseObservation.JointName: Float]?
     let isOpenPalmDetected: Bool?
+    let videoAspectRatio: CGFloat?
+
+    init(
+        joints: [VNHumanBodyPoseObservation.JointName: CGPoint]?,
+        jointConfidences: [VNHumanBodyPoseObservation.JointName: Float]? = nil,
+        isOpenPalmDetected: Bool?,
+        videoAspectRatio: CGFloat? = nil
+    ) {
+        self.joints = joints
+        self.jointConfidences = jointConfidences
+        self.isOpenPalmDetected = isOpenPalmDetected
+        self.videoAspectRatio = videoAspectRatio
+    }
 }

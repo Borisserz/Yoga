@@ -36,7 +36,7 @@ struct BuilderGoalSelectorCard: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
-        .sanctuaryGlass(cornerRadius: 24)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     private func goalChip(_ goal: FlowGoal) -> some View {
@@ -115,6 +115,18 @@ struct BuilderFocusZonesCard: View {
                 }
             }
 
+            YogaBodyMapView(
+                mode: .selector(selected: selectedZones) { zone in
+                    if selectedZones.contains(zone) {
+                        selectedZones.remove(zone)
+                    } else {
+                        selectedZones.insert(zone)
+                    }
+                },
+                palette: palette,
+                height: 272
+            )
+
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(BodyFocusZone.allCases) { zone in
                     zoneChip(zone)
@@ -122,7 +134,7 @@ struct BuilderFocusZonesCard: View {
             }
         }
         .padding(18)
-        .sanctuaryGlass(cornerRadius: 24)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     private func zoneChip(_ zone: BodyFocusZone) -> some View {
@@ -212,22 +224,49 @@ struct BuilderParametersCard: View {
             engineSection
         }
         .padding(18)
-        .sanctuaryGlass(cornerRadius: 24)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
+    private var intDurationBinding: Binding<Int> {
+        Binding(
+            get: { SanctuaryTapeRuler.snappedValue(raw: Int(durationMinutes.rounded()), in: 5...45) },
+            set: { newValue in durationMinutes = Double(newValue) }
+        )
+    }
+
+    private let durationPresets = [10, 15, 25, 35]
+
     private var durationSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Session Duration")
-                    .font(SanctuaryFont.roundedTitle(14))
-                    .foregroundStyle(palette.textPrimary)
-                Spacer()
-                Text(L("%lld min", Int(durationMinutes)))
-                    .font(SanctuaryFont.roundedMetric(15))
-                    .foregroundStyle(palette.primaryAccent)
+        VStack(alignment: .leading, spacing: 10) {
+            SanctuaryTapeRuler(
+                title: "Session Duration",
+                unit: "min",
+                range: 5...45,
+                step: 1,
+                value: intDurationBinding,
+                palette: palette
+            )
+
+            HStack(spacing: 8) {
+                ForEach(durationPresets, id: \.self) { preset in
+                    let isSelected = Int(durationMinutes.rounded()) == preset
+                    Button {
+                        HapticsManager.shared.playSelection()
+                        durationMinutes = Double(preset)
+                    } label: {
+                        Text(L("%lld min", preset))
+                            .font(SanctuaryFont.roundedCaption(11).monospacedDigit())
+                            .foregroundStyle(isSelected ? (palette.isDark ? Color.black : Color.white) : palette.textSecondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(
+                                Capsule().fill(isSelected ? palette.primaryAccent : palette.elevatedSurface.opacity(0.75))
+                            )
+                            .overlay(Capsule().strokeBorder(isSelected ? Color.clear : palette.border, lineWidth: 1))
+                    }
+                    .buttonStyle(.tactile)
+                }
             }
-            Slider(value: $durationMinutes, in: 5...45, step: 5)
-                .tint(palette.primaryAccent)
         }
     }
 

@@ -7,6 +7,7 @@ final class SessionRecordModel {
     var date: Date
     var durationMinutes: Int
     var poseKey: String?
+    var poseKeys: [String] = []
     var programId: UUID?
     var accuracy: Double?
     var source: String
@@ -16,6 +17,7 @@ final class SessionRecordModel {
         date: Date = Date(),
         durationMinutes: Int,
         poseKey: String? = nil,
+        poseKeys: [String] = [],
         programId: UUID? = nil,
         accuracy: Double? = nil,
         source: String = "practice"
@@ -24,6 +26,7 @@ final class SessionRecordModel {
         self.date = date
         self.durationMinutes = durationMinutes
         self.poseKey = poseKey
+        self.poseKeys = poseKeys
         self.programId = programId
         self.accuracy = accuracy
         self.source = source
@@ -102,22 +105,45 @@ final class SanctuaryStateModel {
     }
 }
 
-enum YogaModelContainer {
-    static let models: [any PersistentModel.Type] = [
-        YogaCourse.self,
-        CourseDay.self,
-        SessionRecordModel.self,
-        JournalEntryModel.self,
-        CustomFlowModel.self,
-        SanctuaryStateModel.self
-    ]
+nonisolated enum YogaSchemaV1: VersionedSchema {
+    static let versionIdentifier = Schema.Version(1, 0, 0)
+
+    static var models: [any PersistentModel.Type] {
+        [
+            YogaCourse.self,
+            CourseDay.self,
+            SessionRecordModel.self,
+            JournalEntryModel.self,
+            CustomFlowModel.self,
+            SanctuaryStateModel.self
+        ]
+    }
+}
+
+nonisolated enum YogaMigrationPlan: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] {
+        [YogaSchemaV1.self]
+    }
+
+    static var stages: [MigrationStage] {
+        []
+    }
+}
+
+nonisolated enum YogaModelContainer {
+    static let models: [any PersistentModel.Type] = YogaSchemaV1.models
 
     static func makeSchema() -> Schema {
-        Schema(models)
+        Schema(versionedSchema: YogaSchemaV1.self)
     }
 
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
-        let config = ModelConfiguration(schema: makeSchema(), isStoredInMemoryOnly: inMemory)
-        return try ModelContainer(for: makeSchema(), configurations: [config])
+        let schema = makeSchema()
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
+        return try ModelContainer(
+            for: schema,
+            migrationPlan: YogaMigrationPlan.self,
+            configurations: [config]
+        )
     }
 }

@@ -7,20 +7,32 @@ struct MoodCheckInView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @State private var dismissTask: Task<Void, Never>?
+
     struct MoodOption: Identifiable {
-        let id = UUID()
+        var id: String { key }
         let key: String
         let systemImage: String
-        let color: Color
+
+        func color(in palette: SanctuaryPalette) -> Color {
+            switch key {
+            case "mood.calm": return palette.primaryAccent
+            case "mood.energized": return palette.streakFlame
+            case "mood.focused": return palette.calmIndigo
+            case "mood.relaxed": return palette.heatLow
+            case "mood.tired": return palette.textSecondary
+            default: return palette.accessibleTerracotta
+            }
+        }
     }
 
     private let moodOptions = [
-        MoodOption(key: "mood.calm", systemImage: "figure.mind.and.body", color: .mint),
-        MoodOption(key: "mood.energized", systemImage: "bolt.fill", color: .orange),
-        MoodOption(key: "mood.focused", systemImage: "target", color: .purple),
-        MoodOption(key: "mood.relaxed", systemImage: "leaf.fill", color: .teal),
-        MoodOption(key: "mood.tired", systemImage: "moon.zzz.fill", color: .indigo),
-        MoodOption(key: "mood.happy", systemImage: "sun.max.fill", color: .pink)
+        MoodOption(key: "mood.calm", systemImage: "figure.mind.and.body"),
+        MoodOption(key: "mood.energized", systemImage: "bolt.fill"),
+        MoodOption(key: "mood.focused", systemImage: "target"),
+        MoodOption(key: "mood.relaxed", systemImage: "leaf.fill"),
+        MoodOption(key: "mood.tired", systemImage: "moon.zzz.fill"),
+        MoodOption(key: "mood.happy", systemImage: "sun.max.fill")
     ]
 
     var body: some View {
@@ -40,7 +52,7 @@ struct MoodCheckInView: View {
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(palette.textSecondary)
                             .padding(10)
-                            .sanctuaryGlass(cornerRadius: 20)
+                            .sanctuaryGlass(cornerRadius: 20, interactive: true)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Close")
@@ -60,36 +72,43 @@ struct MoodCheckInView: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
                     ForEach(moodOptions) { option in
                         let isSelected = (app.moodKey == option.key)
+                        let accent = option.color(in: palette)
 
                         Button {
                             withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7)) {
                                 app.updateMoodKey(option.key)
                             }
                             HapticsManager.shared.playSuccess()
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            dismissTask?.cancel()
+                            dismissTask = Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(280))
+                                guard !Task.isCancelled else { return }
                                 dismiss()
                             }
                         } label: {
                             VStack(spacing: 12) {
                                 Image(systemName: option.systemImage)
                                     .font(.system(size: 28, weight: .semibold))
-                                    .foregroundStyle(isSelected ? option.color : palette.textSecondary)
+                                    .foregroundStyle(isSelected ? accent : palette.textSecondary)
                                     .symbolRenderingMode(.hierarchical)
                                     .accessibilityHidden(true)
 
                                 Text(L(option.key))
                                     .font(SanctuaryFont.roundedTitle(14))
-                                    .foregroundStyle(isSelected ? option.color : palette.textPrimary)
+                                    .foregroundStyle(isSelected ? accent : palette.textPrimary)
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 20)
-                            .sanctuaryGlass(cornerRadius: 24, tint: isSelected ? option.color.opacity(0.18) : nil)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                    .strokeBorder(isSelected ? option.color.opacity(0.85) : Color.clear, lineWidth: 2)
+                            .sanctuaryCard(
+                                cornerRadius: SanctuaryRadius.card,
+                                elevated: isSelected,
+                                tint: isSelected ? accent : nil
                             )
-                            .shadow(color: isSelected ? option.color.opacity(0.2) : Color.clear, radius: 10, y: 5)
-                            .scaleEffect(isSelected ? 1.03 : 1.0)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: SanctuaryRadius.card, style: .continuous)
+                                    .strokeBorder(isSelected ? accent.opacity(0.85) : Color.clear, lineWidth: 2)
+                            )
+                            .scaleEffect(isSelected && !reduceMotion ? 1.03 : 1.0)
                         }
                         .buttonStyle(.tactile)
                         .accessibilityLabel(L(option.key))
@@ -100,6 +119,10 @@ struct MoodCheckInView: View {
 
                 Spacer()
             }
+        }
+        .onDisappear {
+            dismissTask?.cancel()
+            dismissTask = nil
         }
     }
 }

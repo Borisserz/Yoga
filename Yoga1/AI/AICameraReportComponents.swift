@@ -56,40 +56,48 @@ struct CameraSimulatorGuideView: View {
 
 struct CameraPermissionDeniedView: View {
     let palette: SanctuaryPalette
+    var isRestricted: Bool = false
     let onDismiss: () -> Void
 
     var body: some View {
+        let coral = Color(hex: 0xF07167)
         VStack(spacing: 20) {
             Image(systemName: "camera.slash.fill")
                 .font(.system(size: 48))
-                .foregroundStyle(.red)
+                .foregroundStyle(coral)
                 .padding(18)
-                .background(Color.red.opacity(0.14), in: Circle())
-            Text("Camera Access Required")
+                .background(coral.opacity(0.14), in: Circle())
+            Text(isRestricted ? L("camera.restricted_title") : L("Camera Access Required"))
                 .font(SanctuaryFont.serifTitle(22))
                 .foregroundStyle(palette.textPrimary)
-            Text(
-                "Pose practice needs camera access to show your body outline and give form tips "
-                    + "when available for this pose. Please enable it in Settings."
-            )
+            Text(isRestricted ? L("camera.restricted_body") : L("Pose practice needs camera access to show your body outline and give form tips when available for this pose. Please enable it in Settings."))
             .font(SanctuaryFont.roundedBody(14))
             .multilineTextAlignment(.center)
             .foregroundStyle(palette.textSecondary)
-            Button {
-                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-            } label: {
-                Text("Open Settings")
-                    .font(SanctuaryFont.roundedTitle(15))
-                    .foregroundStyle(palette.isDark ? .black : .white)
-                    .padding(.vertical, 13)
-                    .padding(.horizontal, 28)
-                    .background(palette.primaryAccent, in: Capsule())
+            if !isRestricted {
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                } label: {
+                    Text("Open Settings")
+                        .font(SanctuaryFont.roundedTitle(15))
+                        .foregroundStyle(palette.isDark ? .black : .white)
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, 28)
+                        .background(palette.primaryAccent, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.tactile)
             }
-            .buttonStyle(.plain)
-            Button(L("Close"), action: onDismiss)
-                .font(SanctuaryFont.roundedCaption(14))
-                .foregroundStyle(palette.textSecondary)
-                .buttonStyle(.plain)
+            Button(action: onDismiss) {
+                Text(L("Close"))
+                    .font(SanctuaryFont.roundedTitle(14))
+                    .foregroundStyle(palette.textSecondary)
+                    .frame(minHeight: 44)
+                    .padding(.horizontal, 28)
+                    .sanctuaryGlass(cornerRadius: 22)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.tactile)
         }
         .padding(24)
         .sanctuaryGlass(cornerRadius: 28)
@@ -104,7 +112,7 @@ struct SessionReportCard: View {
     let poseName: String
     let score: Int?
     let holdSeconds: Int
-    let xpEarned: Int
+    let xpEarned: Int?
     let onDone: () -> Void
 
     var body: some View {
@@ -129,7 +137,9 @@ struct SessionReportCard: View {
             HStack(spacing: 24) {
                 ReportStat(title: score != nil ? "Accuracy" : "Mode", value: score.map { L("score.percent", $0) } ?? L("Guide mode"), palette: palette)
                 ReportStat(title: "Hold time", value: L("%lld s", holdSeconds), palette: palette)
-                ReportStat(title: "XP", value: L("xp.earned", xpEarned), palette: palette)
+                if let xpEarned {
+                    ReportStat(title: "XP", value: L("xp.earned", xpEarned), palette: palette)
+                }
             }
             Button(action: onDone) {
                 Text(L("Done"))
@@ -162,28 +172,42 @@ private struct ReportStat: View {
 }
 
 struct ScoreRing: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let score: Int
 
-    private var tint: Color {
-        switch score {
-        case 80...: return Color(hex: 0x3DD6B5)
-        case 50..<80: return Color(hex: 0xE5B869)
-        default: return Color(hex: 0xE06D53)
+    private var clampedScore: Int { min(100, max(0, score)) }
+
+    private func tint(for palette: SanctuaryPalette) -> Color {
+        switch clampedScore {
+        case 80...: return palette.primaryAccent
+        case 60..<80: return palette.accessibleTerracotta
+        default: return palette.isDark ? Color(hex: 0xF0785A) : Color(hex: 0xB8432A)
         }
     }
 
     var body: some View {
+        let palette = themeManager.palette(for: colorScheme)
+        let ringColor = tint(for: palette)
+
         ZStack {
-            Circle().stroke(Color.primary.opacity(0.14), lineWidth: 11)
+            Circle().stroke(palette.border, lineWidth: 11)
             Circle()
-                .trim(from: 0, to: CGFloat(score) / 100.0)
-                .stroke(tint, style: StrokeStyle(lineWidth: 11, lineCap: .round))
+                .trim(from: 0, to: CGFloat(clampedScore) / 100.0)
+                .stroke(ringColor, style: StrokeStyle(lineWidth: 11, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Text("\(score)")
-                .font(.system(size: 32, weight: .bold, design: .rounded))
-                .foregroundStyle(tint)
+            Text("\(clampedScore)%")
+                .font(SanctuaryFont.roundedMetric(26))
+                .foregroundStyle(ringColor)
+                .minimumScaleFactor(0.75)
+                .lineLimit(1)
         }
-        .animation(.easeOut(duration: 0.6), value: score)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: clampedScore)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("Accuracy"))
+        .accessibilityValue(L("score.percent", clampedScore))
     }
 }
 

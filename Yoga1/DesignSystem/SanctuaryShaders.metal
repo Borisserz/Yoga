@@ -40,17 +40,37 @@ using namespace metal;
     return half4(currentColor.rgb + highlight * currentColor.a, currentColor.a);
 }
 
-/// Gentle water-surface shimmer for floating 3D Sanctuary dioramas.
+/// Gentle water-surface shimmer plus interactive touch ripples for floating 3D Sanctuary dioramas.
 [[ stitchable ]] float2 waterRipple(
     float2 position,
     float2 size,
     float time,
-    float amplitude
+    float amplitude,
+    float2 touchPos,
+    float touchElapsed,
+    float touchStrength
 ) {
-    float2 uv = position / max(size, float2(1.0));
-    // Restrict subtle shimmer to the lower water/mist portion of the diorama.
-    float mask = smoothstep(0.45, 0.95, uv.y);
+    float2 safeSize = max(size, float2(1.0));
+    float2 uv = position / safeSize;
+    // Fade shimmer cleanly to zero at all edges so rounded corners never warp.
+    float edgeFade = smoothstep(0.0, 0.08, uv.x)
+        * smoothstep(1.0, 0.92, uv.x)
+        * smoothstep(1.0, 0.92, uv.y);
+    float mask = smoothstep(0.45, 0.92, uv.y) * edgeFade;
     float dx = sin(uv.y * 28.0 + time * 1.8) * amplitude * mask;
     float dy = cos(uv.x * 22.0 - time * 1.4) * (amplitude * 0.45) * mask;
+
+    if (touchStrength > 0.001 && touchElapsed >= 0.0 && touchElapsed < 1.8) {
+        float2 delta = position - touchPos;
+        float dist = length(delta);
+        float waveRadius = touchElapsed * 150.0;
+        float ring = exp(-pow((dist - waveRadius) / 22.0, 2.0));
+        float decay = exp(-touchElapsed * 2.2) * edgeFade;
+        float2 dir = dist > 0.5 ? (delta / dist) : float2(0.0, 0.0);
+        float push = sin((dist - waveRadius) * 0.18) * ring * decay * touchStrength;
+        dx += dir.x * push;
+        dy += dir.y * push;
+    }
+
     return float2(position.x + dx, position.y + dy);
 }

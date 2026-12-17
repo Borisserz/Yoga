@@ -48,6 +48,8 @@ struct PracticeBuilderView: View {
     @State private var showAIConsent = false
     @State private var animateBackground = false
     @State private var hasInitialized = false
+    @State private var networkMonitor = NetworkMonitor.shared
+    @State private var generateTask: Task<Void, Never>?
 
     init(showsCloseButton: Bool = false) {
         self.showsCloseButton = showsCloseButton
@@ -73,7 +75,40 @@ struct PracticeBuilderView: View {
                         onRequestConsent: { showAIConsent = true }
                     )
                     BuilderGenerateButton(isGenerating: isGenerating, palette: palette) {
-                        Task { await generateFlow() }
+                        generateTask?.cancel()
+                        generateTask = Task { await generateFlow() }
+                    }
+
+                    if !networkMonitor.isConnected && useCloudAI {
+                        HStack(spacing: 8) {
+                            Image(systemName: "wifi.slash")
+                                .foregroundStyle(palette.secondaryAccent)
+                            Text("Offline — Smart Offline mode ready")
+                                .font(SanctuaryFont.roundedCaption(12))
+                                .foregroundStyle(palette.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 4)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.9), in: Capsule())
+                        .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+                    }
+
+                    if let noticeKey = aiProxy.lastFallbackReason, !noticeKey.isEmpty {
+                        HStack(spacing: 8) {
+                            Image(systemName: "info.circle.fill")
+                                .foregroundStyle(palette.secondaryAccent)
+                            Text(LocalizedStringKey(noticeKey))
+                                .font(SanctuaryFont.roundedCaption(12))
+                                .foregroundStyle(palette.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 4)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
                     }
 
                     if let generatedPlan {
@@ -146,6 +181,11 @@ struct PracticeBuilderView: View {
                 useCloudAI = aiProxy.hasCloudAIConsent
             }
         }
+        .onDisappear {
+            animateBackground = false
+            generateTask?.cancel()
+            generateTask = nil
+        }
     }
 
     private func generateFlow() async {
@@ -163,6 +203,10 @@ struct PracticeBuilderView: View {
             request: request,
             preferCloud: useCloudAI && aiProxy.hasCloudAIConsent
         )
+        guard !Task.isCancelled else {
+            isGenerating = false
+            return
+        }
         let anim: Animation? = reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.8)
         withAnimation(anim) {
             generatedPlan = plan
@@ -179,13 +223,17 @@ struct PracticeBuilderView: View {
     }
 
     private func startPractice(_ plan: GeneratedFlowPlan) {
+        let daily = plan.toDailyPlan()
+        guard !daily.poses.isEmpty else { return }
         HapticsManager.shared.playLightImpact()
-        activeLaunch = .guided(plan.toDailyPlan())
+        activeLaunch = .guided(daily)
     }
 
     private func startCameraFlow(_ plan: GeneratedFlowPlan) {
+        let daily = plan.toDailyPlan()
+        guard !daily.poses.isEmpty else { return }
         HapticsManager.shared.playLightImpact()
-        activeLaunch = .aiCamera(plan.toDailyPlan())
+        activeLaunch = .aiCamera(daily)
     }
 
     private func deleteFlow(_ flow: CustomFlowModel) {

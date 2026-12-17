@@ -58,6 +58,7 @@ private struct SavedFlowQuickResumeCard: View {
                             .font(SanctuaryFont.roundedTitle(14))
                             .foregroundStyle(palette.textPrimary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.82)
                         if flow.isAIGenerated {
                             Image(systemName: "sparkles")
                                 .font(.system(size: 10, weight: .bold))
@@ -72,11 +73,12 @@ private struct SavedFlowQuickResumeCard: View {
                     .font(SanctuaryFont.roundedCaption(11))
                     .foregroundStyle(palette.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.82)
                 }
             }
             .padding(.horizontal, 13)
             .padding(.vertical, 10)
-            .sanctuaryGlass(cornerRadius: 18, tint: palette.primaryAccent.opacity(palette.isDark ? 0.12 : 0.08))
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.inset, tint: palette.primaryAccent.opacity(palette.isDark ? 0.12 : 0.08))
         }
         .buttonStyle(.tactile)
         .accessibilityIdentifier("today.savedFlow.\(flow.flowId.uuidString)")

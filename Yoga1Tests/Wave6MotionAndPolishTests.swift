@@ -157,4 +157,51 @@ final class Wave6MotionAndPolishTests: XCTestCase {
             XCTAssertGreaterThan(image.size.height, 0, "Zero-height image for \(assetName)")
         }
     }
+
+    func testCard3DTiltMathIncreasesWithMaxTiltAndRejectsInvalidMaxDrag() {
+        let smallMax = Card3DTiltModifier.tiltDegrees(drag: 30, maxDrag: 60, maxTilt: 6)
+        let largeMax = Card3DTiltModifier.tiltDegrees(drag: 30, maxDrag: 60, maxTilt: 12)
+        XCTAssertEqual(smallMax, 3.0, accuracy: 1e-6)
+        XCTAssertEqual(largeMax, 6.0, accuracy: 1e-6)
+        XCTAssertGreaterThan(largeMax, smallMax)
+        XCTAssertEqual(Card3DTiltModifier.tiltDegrees(drag: 30, maxDrag: 0, maxTilt: 12), 0.0)
+        XCTAssertEqual(Card3DTiltModifier.tiltDegrees(drag: .nan, maxDrag: 60, maxTilt: 12), 0.0)
+    }
+
+    func testMinutesNextMilestoneProgressesPast100Minutes() {
+        XCTAssertEqual(MinutesStatsDetailView.nextMilestone(for: 0), 60)
+        XCTAssertEqual(MinutesStatsDetailView.nextMilestone(for: 59), 60)
+        XCTAssertEqual(MinutesStatsDetailView.nextMilestone(for: 60), 150)
+        XCTAssertEqual(MinutesStatsDetailView.nextMilestone(for: 149), 150)
+        XCTAssertEqual(MinutesStatsDetailView.nextMilestone(for: 150), 300)
+        XCTAssertEqual(MinutesStatsDetailView.nextMilestone(for: 999), 1000)
+        XCTAssertEqual(MinutesStatsDetailView.nextMilestone(for: 1000), 2000)
+        XCTAssertEqual(MinutesStatsDetailView.nextMilestone(for: 5200), 6000)
+    }
+
+    @MainActor
+    func testSharePostcardRendersOpaqueCardAndStory9x16Bitmaps() throws {
+        let cardView = AchievementCard(
+            achievementKey: "achievement.first_step",
+            achievementTitle: "First Step",
+            userName: "Maya",
+            level: 3,
+            streak: 7,
+            minutes: 120
+        )
+        let cardImage = try XCTUnwrap(AchievementShareSheet.renderUIImage(for: cardView, scale: 2))
+        XCTAssertEqual(cardImage.size.width / cardImage.size.height, 340.0 / 420.0, accuracy: 0.02)
+
+        let storyView = SanctuaryPostcardView(
+            achievementKey: "achievement.first_step",
+            achievementTitle: "First Step",
+            userName: "Maya",
+            level: 3,
+            streak: 7,
+            minutes: 120,
+            stage: .stoneCourtyard
+        )
+        let storyImage = try XCTUnwrap(AchievementShareSheet.renderUIImage(for: storyView, scale: 2))
+        XCTAssertEqual(storyImage.size.width / storyImage.size.height, 9.0 / 16.0, accuracy: 0.01)
+    }
 }

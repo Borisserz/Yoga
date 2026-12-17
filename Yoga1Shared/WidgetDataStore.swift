@@ -15,6 +15,35 @@ nonisolated struct WidgetSanctuarySnapshot: Codable, Equatable, Sendable {
     var suggestedPracticeTitle: String
     var suggestedMinutes: Int
     var updatedAt: Date
+    var lastSessionDate: Date?
+
+    init(
+        streakDays: Int,
+        sessionsThisWeek: Int,
+        weeklyTargetDays: Int,
+        sanctuaryStageRawValue: Int,
+        sanctuaryStageTitle: String,
+        totalXP: Int,
+        xpToNextStage: Int,
+        practicedToday: Bool,
+        suggestedPracticeTitle: String,
+        suggestedMinutes: Int,
+        updatedAt: Date,
+        lastSessionDate: Date? = nil
+    ) {
+        self.streakDays = streakDays
+        self.sessionsThisWeek = sessionsThisWeek
+        self.weeklyTargetDays = weeklyTargetDays
+        self.sanctuaryStageRawValue = sanctuaryStageRawValue
+        self.sanctuaryStageTitle = sanctuaryStageTitle
+        self.totalXP = totalXP
+        self.xpToNextStage = xpToNextStage
+        self.practicedToday = practicedToday
+        self.suggestedPracticeTitle = suggestedPracticeTitle
+        self.suggestedMinutes = suggestedMinutes
+        self.updatedAt = updatedAt
+        self.lastSessionDate = lastSessionDate
+    }
 
     static var placeholder: WidgetSanctuarySnapshot {
         WidgetSanctuarySnapshot(
@@ -22,11 +51,11 @@ nonisolated struct WidgetSanctuarySnapshot: Codable, Equatable, Sendable {
             sessionsThisWeek: 3,
             weeklyTargetDays: 4,
             sanctuaryStageRawValue: 2,
-            sanctuaryStageTitle: String(localized: "Sprout"),
+            sanctuaryStageTitle: "Stone Courtyard",
             totalXP: 180,
             xpToNextStage: 170,
             practicedToday: false,
-            suggestedPracticeTitle: String(localized: "Morning Flow"),
+            suggestedPracticeTitle: "Morning Flow",
             suggestedMinutes: 10,
             updatedAt: Date()
         )
@@ -38,14 +67,34 @@ nonisolated struct WidgetSanctuarySnapshot: Codable, Equatable, Sendable {
             sessionsThisWeek: 0,
             weeklyTargetDays: 3,
             sanctuaryStageRawValue: 1,
-            sanctuaryStageTitle: String(localized: "Seed"),
+            sanctuaryStageTitle: "Seedling",
             totalXP: 0,
             xpToNextStage: 100,
             practicedToday: false,
-            suggestedPracticeTitle: String(localized: "Daily Yoga"),
+            suggestedPracticeTitle: "Daily Yoga",
             suggestedMinutes: 10,
             updatedAt: Date(timeIntervalSince1970: 0)
         )
+    }
+
+    func normalized(at referenceDate: Date = Date(), calendar: Calendar = .current) -> WidgetSanctuarySnapshot {
+        var copy = self
+        let anchorDate = lastSessionDate ?? updatedAt
+        if !calendar.isDate(anchorDate, inSameDayAs: referenceDate) {
+            copy.practicedToday = false
+            let days = calendar.dateComponents(
+                [.day],
+                from: calendar.startOfDay(for: anchorDate),
+                to: calendar.startOfDay(for: referenceDate)
+            ).day ?? 0
+            if days > 1 {
+                copy.streakDays = 0
+            }
+        }
+        if anchorDate < referenceDate && !calendar.isDate(anchorDate, equalTo: referenceDate, toGranularity: .weekOfYear) {
+            copy.sessionsThisWeek = 0
+        }
+        return copy
     }
 }
 
@@ -66,13 +115,13 @@ nonisolated enum WidgetDataStore {
         }
     }
 
-    static func load(defaults: UserDefaults? = nil) -> WidgetSanctuarySnapshot {
+    static func load(defaults: UserDefaults? = nil, now: Date = Date()) -> WidgetSanctuarySnapshot {
         let targetDefaults = defaults ?? sharedDefaults()
         guard let data = targetDefaults.data(forKey: snapshotKey),
               let snapshot = try? JSONDecoder().decode(WidgetSanctuarySnapshot.self, from: data) else {
             return .emptyDefault
         }
-        return snapshot
+        return snapshot.normalized(at: now)
     }
 
     static func clear(defaults: UserDefaults? = nil) {

@@ -4,7 +4,7 @@ import XCTest
 
 final class AssetCatalogIntegrityTests: XCTestCase {
 
-    private static let animatedLegacyPoseKeys: Set<String> = [
+    private static let bundledAnimatedPosePairs: Set<String> = [
         "balasana",
         "bridge",
         "cat_cow",
@@ -12,25 +12,47 @@ final class AssetCatalogIntegrityTests: XCTestCase {
         "corpse",
         "downward_dog",
         "tadasana",
-        "vrksasana"
+        "vrksasana",
+        "warrior_i",
+        "warrior_ii",
+        "boat",
+        "plank",
+        "seated_forward_bend",
+        "seated_twist",
+        "triangle"
     ]
 
-    private static let bundledAchievementAssetNames: Set<String> = [
-        "achievement_first_step",
-        "achievement_streak_7",
-        "achievement_streak_30",
-        "achievement_zen",
-        "achievement_mastery_5",
-        "achievement_breath_guru",
-        "achievement_early_yogi",
-        "achievement_journal_entry"
+    private static let bundledSingleFrameOnes: Set<String> = [
+        "utkatasana_1",
+        "half_moon_1"
     ]
 
-    private static let bundledMeditationAssets: Set<String> = [
-        "med_cat_morning",
-        "med_cat_focus",
-        "med_cat_sleep"
+    private static let bundledWave4PoseKeys: Set<String> = [
+        "thread_the_needle",
+        "puppy_pose",
+        "lizard_lunge",
+        "malasana",
+        "happy_baby",
+        "supine_twist",
+        "legs_up_wall",
+        "neck_release",
+        "seated_side_stretch",
+        "low_lunge",
+        "sphinx",
+        "standing_forward_fold"
     ]
+
+    private static let deferredWave4PoseKeys: Set<String> = []
+
+    @MainActor
+    private static var bundledAchievementAssetNames: Set<String> {
+        Set(AchievementDefinition.allAchievements.map { $0.id.replacingOccurrences(of: ".", with: "_") })
+    }
+
+    @MainActor
+    private static var bundledMeditationAssets: Set<String> {
+        Set(MeditationCategory.allCases.map { "med_cat_\($0.rawValue)" })
+    }
 
     @MainActor
     private static var fallbackCategoryAssetNames: [String] {
@@ -39,25 +61,14 @@ final class AssetCatalogIntegrityTests: XCTestCase {
 
     @MainActor
     private static var deferredPostQuotaAssets: [String] {
-        let meditationCategories = MeditationCategory.allCases
-            .map { "med_cat_\($0.rawValue)" }
-            .filter { !bundledMeditationAssets.contains($0) }
-        let breathCoaches = YogaLibrary.breathPatterns.map { $0.titleKey.replacingOccurrences(of: ".", with: "_") }
-        let quests = YogaLibrary.quests.map { $0.keyPrefix.replacingOccurrences(of: ".", with: "_") }
-        let onboarding = ["onb_welcome", "onb_goal", "onb_sanctuary", "onb_ready"]
-        let deferredAchievements = AchievementDefinition.allAchievements
-            .map { $0.id.replacingOccurrences(of: ".", with: "_") }
-            .filter { !bundledAchievementAssetNames.contains($0) }
-        let deferredPoseFrames = YogaLibrary.originalBundledPoseKeys
-            .filter { !animatedLegacyPoseKeys.contains($0) }
-            .flatMap { ["\($0)_1", "\($0)_2"] }
-
-        return meditationCategories
-            + breathCoaches
-            + quests
-            + onboarding
-            + deferredAchievements
-            + deferredPoseFrames
+        let wave2DeferredPoseFrames = [
+            "utkatasana_2",
+            "bakasana_1", "bakasana_2",
+            "camel_1", "camel_2",
+            "half_moon_2",
+            "pigeon_1", "pigeon_2"
+        ]
+        return wave2DeferredPoseFrames + deferredWave4PoseKeys.sorted()
     }
 
     @MainActor
@@ -65,6 +76,9 @@ final class AssetCatalogIntegrityTests: XCTestCase {
         XCTAssertEqual(YogaLibrary.poses.count, 32)
         XCTAssertEqual(YogaLibrary.originalBundledPoseKeys.count, 20)
         XCTAssertEqual(YogaLibrary.wave4MobilityPoseKeys.count, 12)
+        XCTAssertEqual(Self.bundledWave4PoseKeys.count, 12)
+        XCTAssertEqual(Self.deferredWave4PoseKeys.count, 0)
+        XCTAssertEqual(Self.bundledWave4PoseKeys.union(Self.deferredWave4PoseKeys), YogaLibrary.wave4MobilityPoseKeys)
         XCTAssertTrue(YogaLibrary.originalBundledPoseKeys.isDisjoint(with: YogaLibrary.wave4MobilityPoseKeys))
         XCTAssertEqual(
             YogaLibrary.originalBundledPoseKeys.union(YogaLibrary.wave4MobilityPoseKeys),
@@ -78,17 +92,20 @@ final class AssetCatalogIntegrityTests: XCTestCase {
             XCTAssertNotEqual(pose.name, "pose.\(pose.key).name", "Missing localized name for \(pose.key)")
         }
 
-        for poseKey in YogaLibrary.originalBundledPoseKeys.sorted() {
+        for poseKey in YogaLibrary.originalBundledPoseKeys.union(Self.bundledWave4PoseKeys).sorted() {
             XCTAssertNotNil(UIImage(named: poseKey), "Missing base image for \(poseKey)")
         }
-        for poseKey in YogaLibrary.wave4MobilityPoseKeys.sorted() {
-            XCTAssertNil(UIImage(named: poseKey), "Wave 4 mobility pose \(poseKey) should use Dual Sanctuary fallback")
+        for poseKey in Self.deferredWave4PoseKeys.sorted() {
+            XCTAssertNil(UIImage(named: poseKey), "Deferred mobility pose \(poseKey) should use Dual Sanctuary fallback")
         }
 
-        XCTAssertEqual(Self.animatedLegacyPoseKeys.count, 8)
-        for poseKey in Self.animatedLegacyPoseKeys.sorted() {
+        XCTAssertEqual(Self.bundledAnimatedPosePairs.count, 15)
+        for poseKey in Self.bundledAnimatedPosePairs.sorted() {
             XCTAssertNotNil(UIImage(named: "\(poseKey)_1"), "Missing _1 frame for \(poseKey)")
             XCTAssertNotNil(UIImage(named: "\(poseKey)_2"), "Missing _2 frame for \(poseKey)")
+        }
+        for frameName in Self.bundledSingleFrameOnes.sorted() {
+            XCTAssertNotNil(UIImage(named: frameName), "Missing \(frameName)")
         }
     }
 
@@ -99,12 +116,27 @@ final class AssetCatalogIntegrityTests: XCTestCase {
             XCTAssertNotNil(UIImage(named: stage.assetName), "Missing \(stage.assetName)")
         }
 
-        for cover in ["studio_hero", "program_adaptive", "program_flexibility", "program_strength", "program_calm"] {
+        for cover in [
+            "studio_hero", "program_adaptive", "program_flexibility", "program_strength", "program_calm",
+            "program_morning", "program_desk_spine",
+            "program_core_balance", "program_deep_sleep", "program_hip_unlock", "program_stress_detox",
+            "scene_temple_rain", "scene_cedar_forest", "scene_tibetan_bowls",
+            "scene_ocean_dusk", "scene_morning_birds", "scene_night_cosmos"
+        ] {
             XCTAssertNotNil(UIImage(named: cover), "Missing \(cover)")
         }
 
         for medAsset in Self.bundledMeditationAssets.sorted() {
             XCTAssertNotNil(UIImage(named: medAsset), "Missing \(medAsset)")
+        }
+
+        for asset in [
+            "breath_box", "breath_deep", "breath_fire",
+            "breath_relax_478", "breath_coherent", "breath_alternate",
+            "quest_1", "quest_2", "quest_3",
+            "onb_welcome", "onb_goal", "onb_sanctuary", "onb_ready"
+        ] {
+            XCTAssertNotNil(UIImage(named: asset), "Missing \(asset)")
         }
 
         XCTAssertEqual(PoseCategory.allCases.count, 4)
@@ -140,8 +172,8 @@ final class AssetCatalogIntegrityTests: XCTestCase {
     @MainActor
     func testDeferredPostQuotaAssetManifestAndExpandedCatalogInvariants() throws {
         let deferred = Self.deferredPostQuotaAssets
-        XCTAssertEqual(deferred.count, 50)
-        XCTAssertEqual(Set(deferred).count, 50)
+        XCTAssertEqual(deferred.count, 8)
+        XCTAssertEqual(Set(deferred).count, 8)
 
         XCTAssertEqual(MeditationCategory.allCases.count, 6)
         XCTAssertEqual(MeditationLibrary.all.count, 15)
@@ -150,22 +182,20 @@ final class AssetCatalogIntegrityTests: XCTestCase {
         XCTAssertEqual(YogaLibrary.quests.count, 3)
 
         let coherent = try XCTUnwrap(YogaLibrary.breathPatterns.first { $0.titleKey == "breath.coherent" })
-        XCTAssertEqual(BreathPattern.formattedSeconds(coherent.inhale), "5.5")
+        XCTAssertEqual(BreathPattern.formattedSeconds(coherent.inhale, locale: Locale(identifier: "en_US")), "5.5")
+        XCTAssertEqual(BreathPattern.formattedSeconds(coherent.inhale, locale: Locale(identifier: "ru_RU")), "5,5")
         XCTAssertEqual(BreathPattern.formattedSeconds(coherent.hold), "0")
-        XCTAssertEqual(BreathPattern.formattedSeconds(coherent.exhale), "5.5")
+        XCTAssertEqual(BreathPattern.formattedSeconds(coherent.exhale, locale: Locale(identifier: "en_US")), "5.5")
+        XCTAssertEqual(BreathPattern.formattedSeconds(coherent.exhale, locale: Locale(identifier: "ru_RU")), "5,5")
 
-        let expectedStaticPoseCount = YogaLibrary.originalBundledPoseKeys.count - Self.animatedLegacyPoseKeys.count
-        XCTAssertEqual(expectedStaticPoseCount, 12)
-
-        let expectedDeferredAchievements = AchievementDefinition.allAchievements.count - Self.bundledAchievementAssetNames.count
-        XCTAssertEqual(expectedDeferredAchievements, 10)
-
-        XCTAssertTrue(deferred.contains("med_cat_stress"))
-        XCTAssertTrue(deferred.contains("quest_1"))
-        XCTAssertTrue(deferred.contains("breath_coherent"))
-
-        // Post-quota activation: replace this XCTAssertFalse check with:
-        // for name in deferred { XCTAssertNotNil(UIImage(named: name), "Missing \(name)") }
-        XCTAssertFalse(deferred.isEmpty)
+        XCTAssertTrue(deferred.contains("bakasana_1"))
+        XCTAssertNotNil(UIImage(named: "scene_night_cosmos"))
+        XCTAssertNotNil(UIImage(named: "half_moon_1"))
+        XCTAssertNotNil(UIImage(named: "breath_coherent"))
+        XCTAssertNotNil(UIImage(named: "thread_the_needle"))
+        XCTAssertNotNil(UIImage(named: "malasana"))
+        for name in deferred {
+            XCTAssertNil(UIImage(named: name), "Deferred asset \(name) should not be present yet")
+        }
     }
 }

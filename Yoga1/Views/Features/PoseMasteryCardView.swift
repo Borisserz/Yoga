@@ -28,8 +28,7 @@ struct PoseMasteryCardView: View {
             poseGrid(practiced: practiced, palette: palette)
         }
         .padding(20)
-        .sanctuaryGlass(cornerRadius: 26)
-        .card3DTilt(maxTilt: 6.0, cornerRadius: 26.0, specularGlare: true)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     private func headerRow(
@@ -71,7 +70,7 @@ struct PoseMasteryCardView: View {
                             endPoint: .trailing
                         )
                     )
-                    .frame(width: max(6, geo.size.width * CGFloat(clampedRatio)))
+                    .frame(width: clampedRatio > 0 ? max(6, geo.size.width * CGFloat(clampedRatio)) : 0)
             }
         }
         .frame(height: 6)
@@ -98,7 +97,7 @@ struct PoseMasteryCardView: View {
         } label: {
             VStack(spacing: 6) {
                 ZStack(alignment: .bottomTrailing) {
-                    AnimatedPoseView(pose: pose, size: 46)
+                    AnimatedPoseView(pose: pose, size: 46, animateFrames: false)
                         .opacity(isPracticed ? 1.0 : 0.45)
                         .saturation(isPracticed ? 1.0 : 0.35)
                         .overlay(
@@ -129,6 +128,7 @@ struct PoseMasteryCardView: View {
                     .font(SanctuaryFont.roundedCaption(10))
                     .foregroundStyle(isPracticed ? palette.textPrimary : palette.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .multilineTextAlignment(.center)
             }
             .padding(.vertical, 6)
@@ -139,5 +139,6 @@ struct PoseMasteryCardView: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityValue(isPracticed ? L("Practiced") : L("Locked"))
     }
 }

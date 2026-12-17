@@ -92,12 +92,13 @@ struct AIPoseGuideView: View {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(palette.textSecondary)
-                    .frame(width: 32, height: 32)
-                    .sanctuaryGlass(cornerRadius: 16, paletteOverride: .night)
+                    .frame(width: 44, height: 44)
+                    .sanctuaryGlass(cornerRadius: 22, interactive: true, paletteOverride: .night)
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.tactile)
             .accessibilityLabel(L("Close"))
         }
         .padding(.top, 16)
@@ -132,10 +133,8 @@ struct AIPoseGuideView: View {
             if let onStartCamera {
                 Button {
                     HapticsManager.shared.playSuccess()
+                    onStartCamera()
                     dismiss()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        onStartCamera()
-                    }
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "camera.viewfinder")
@@ -162,10 +161,8 @@ struct AIPoseGuideView: View {
             if let onStartPractice {
                 Button {
                     HapticsManager.shared.playLightImpact()
+                    onStartPractice()
                     dismiss()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        onStartPractice()
-                    }
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "play.fill")
@@ -236,6 +233,13 @@ struct AIPoseGuideView: View {
                 aiData: aiData,
                 categoryData: categoryData
             )
+
+            Text(L("wellness.disclaimer.short"))
+                .font(SanctuaryFont.roundedBody(11))
+                .foregroundStyle(palette.textSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
         }
         .padding(.bottom, 24)
     }

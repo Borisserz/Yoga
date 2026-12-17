@@ -9,7 +9,7 @@ final class VoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
     private var lastSpokenPhrase: String = ""
     private var lastSpokenCue: YogaVoiceCue?
     private var lastSpokenTime: Date = .distantPast
-    private var activeUtteranceID: ObjectIdentifier?
+    private var activeUtterance: AVSpeechUtterance?
     private(set) var isDuckingForSpeech: Bool = false
 
     private override init() {
@@ -70,8 +70,8 @@ final class VoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     func stopSynthesizer() {
-        if activeUtteranceID != nil || synthesizer.isSpeaking {
-            activeUtteranceID = nil
+        if activeUtterance != nil || synthesizer.isSpeaking {
+            activeUtterance = nil
             synthesizer.stopSpeaking(at: .immediate)
         }
         endDuckingForSpeechIfNeeded()
@@ -80,18 +80,23 @@ final class VoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
     // MARK: - AVSpeechSynthesizerDelegate
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        let utteranceID = ObjectIdentifier(utterance)
+        let box = UncheckedUtteranceBox(utterance)
         Task { @MainActor [weak self] in
-            self?.handleUtteranceEnded(id: utteranceID)
+            self?.handleUtteranceEnded(box.utterance)
         }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        let utteranceID = ObjectIdentifier(utterance)
+        let box = UncheckedUtteranceBox(utterance)
         Task { @MainActor [weak self] in
-            self?.handleUtteranceEnded(id: utteranceID)
+            self?.handleUtteranceEnded(box.utterance)
         }
     }
+}
+
+nonisolated private struct UncheckedUtteranceBox: @unchecked Sendable {
+    let utterance: AVSpeechUtterance
+    init(_ utterance: AVSpeechUtterance) { self.utterance = utterance }
 }
 
 // MARK: - Private Helpers
@@ -109,14 +114,12 @@ private extension VoiceCoach {
         }
 
         let utterance = AVSpeechUtterance(string: text)
-        let preferred = Locale.preferredLanguages.first ?? "en-US"
-        utterance.voice = AVSpeechSynthesisVoice(language: preferred)
-            ?? AVSpeechSynthesisVoice(language: "en-US")
-        utterance.rate = 0.5
-        utterance.pitchMultiplier = 1.1
+        utterance.voice = bestAvailableVoice(isRussian: AppLocale.isRussian)
+        utterance.rate = 0.48
+        utterance.pitchMultiplier = 1.0
         utterance.volume = volume
 
-        activeUtteranceID = ObjectIdentifier(utterance)
+        activeUtterance = utterance
         beginDuckingForSpeechIfNeeded()
         synthesizer.speak(utterance)
 
@@ -124,9 +127,25 @@ private extension VoiceCoach {
         lastSpokenTime = Date()
     }
 
-    func handleUtteranceEnded(id: ObjectIdentifier) {
-        guard activeUtteranceID == id else { return }
-        activeUtteranceID = nil
+    func bestAvailableVoice(isRussian: Bool) -> AVSpeechSynthesisVoice? {
+        let prefix = isRussian ? "ru" : "en"
+        let candidates = AVSpeechSynthesisVoice.speechVoices().filter {
+            $0.language.lowercased().hasPrefix(prefix)
+        }
+        if let premium = candidates.first(where: { $0.quality == .premium }) {
+            return premium
+        }
+        if let enhanced = candidates.first(where: { $0.quality == .enhanced }) {
+            return enhanced
+        }
+        let fallbackCode = isRussian ? "ru-RU" : (Locale.preferredLanguages.first ?? "en-US")
+        return AVSpeechSynthesisVoice(language: fallbackCode)
+            ?? AVSpeechSynthesisVoice(language: "en-US")
+    }
+
+    func handleUtteranceEnded(_ utterance: AVSpeechUtterance) {
+        guard activeUtterance === utterance else { return }
+        activeUtterance = nil
         endDuckingForSpeechIfNeeded()
     }
 

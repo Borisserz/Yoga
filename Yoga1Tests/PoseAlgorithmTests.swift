@@ -197,6 +197,71 @@ final class PoseAlgorithmTests: XCTestCase {
         ]
         XCTAssertTrue(BakasanaAlgorithm().analyze(joints: joints).isCorrect)
     }
+
+    @MainActor
+    func testTreePoseAcceptsBeginnerCalfPlacement() {
+        let joints: Joints = [
+            .leftHip: CGPoint(x: 0.45, y: 0.48),
+            .leftKnee: CGPoint(x: 0.45, y: 0.72),
+            .leftAnkle: CGPoint(x: 0.45, y: 0.94),
+            .rightHip: CGPoint(x: 0.55, y: 0.48),
+            .rightKnee: CGPoint(x: 0.68, y: 0.66),
+            .rightAnkle: CGPoint(x: 0.48, y: 0.79)
+        ]
+        XCTAssertTrue(TreePoseAlgorithm().analyze(joints: joints).isCorrect)
+    }
+
+    @MainActor
+    func testWarriorIRejectsNarrowStance() {
+        let joints: Joints = [
+            .leftHip: CGPoint(x: 0.46, y: 0.50),
+            .leftKnee: CGPoint(x: 0.58, y: 0.70),
+            .leftAnkle: CGPoint(x: 0.48, y: 0.95),
+            .rightHip: CGPoint(x: 0.54, y: 0.50),
+            .rightKnee: CGPoint(x: 0.54, y: 0.72),
+            .rightAnkle: CGPoint(x: 0.54, y: 0.95),
+            .leftShoulder: CGPoint(x: 0.46, y: 0.25),
+            .rightShoulder: CGPoint(x: 0.54, y: 0.25),
+            .leftWrist: CGPoint(x: 0.46, y: 0.08),
+            .rightWrist: CGPoint(x: 0.54, y: 0.08)
+        ]
+        XCTAssertFalse(WarriorIAlgorithm().analyze(joints: joints).isCorrect)
+    }
+
+    @MainActor
+    func testDownwardDogRejectsLowHips() {
+        let joints: Joints = [
+            .leftWrist: CGPoint(x: 0.20, y: 0.85),
+            .leftShoulder: CGPoint(x: 0.35, y: 0.55),
+            .leftHip: CGPoint(x: 0.60, y: 0.70),
+            .leftAnkle: CGPoint(x: 0.85, y: 0.85)
+        ]
+        XCTAssertFalse(DownwardDogAlgorithm().analyze(joints: joints).isCorrect)
+    }
+
+    @MainActor
+    func testCamelRejectsUprightKneelingWithRaisedArms() {
+        let joints: Joints = [
+            .leftWrist: CGPoint(x: 0.48, y: 0.12),
+            .leftElbow: CGPoint(x: 0.48, y: 0.22),
+            .leftShoulder: CGPoint(x: 0.48, y: 0.34),
+            .leftHip: CGPoint(x: 0.50, y: 0.58),
+            .leftKnee: CGPoint(x: 0.50, y: 0.84),
+            .leftAnkle: CGPoint(x: 0.68, y: 0.88)
+        ]
+        XCTAssertFalse(CamelAlgorithm().analyze(joints: joints).isCorrect)
+    }
+
+    @MainActor
+    func testStandingForwardFoldRejectsSupinePosition() {
+        let joints: Joints = [
+            .leftShoulder: CGPoint(x: 0.25, y: 0.82),
+            .leftHip: CGPoint(x: 0.55, y: 0.82),
+            .leftKnee: CGPoint(x: 0.72, y: 0.82),
+            .leftAnkle: CGPoint(x: 0.90, y: 0.82)
+        ]
+        XCTAssertFalse(StandingForwardFoldAlgorithm().analyze(joints: joints).isCorrect)
+    }
 }
 
 final class Wave4PoseAlgorithmTests: XCTestCase {
@@ -395,5 +460,115 @@ final class Wave4PoseAlgorithmTests: XCTestCase {
                      invalid: [.leftShoulder: pt(0.50, 0.20), .leftHip: pt(0.50, 0.50),
                                .leftKnee: pt(0.50, 0.72), .leftAnkle: pt(0.50, 0.94)])
         ]
+    }
+
+    @MainActor
+    func testIsotropicPortrait9x16AspectRatioPreventsAngleDistortion() {
+        let aspect: CGFloat = 9.0 / 16.0
+        let ctx = PoseAnalysisContext(aspectRatio: aspect)
+
+        // True 90-degree knee bend in 9:16 portrait pixel space:
+        // dx in X = 0.20 * (9/16) = 0.1125, dy in Y = 0.1125 -> 45 deg diagonal each leg = 90 deg vertex!
+        let hip = pt(0.50 - 0.20, 0.50 - 0.1125)
+        let knee = pt(0.50, 0.50)
+        let ankle = pt(0.50 + 0.20, 0.50 - 0.1125)
+        XCTAssertEqual(hip.angle(to: knee, p3: ankle, aspectRatio: aspect), 90.0, accuracy: 0.5)
+        XCTAssertEqual(knee.angle(to: knee, p3: knee, aspectRatio: aspect), 0.0, accuracy: 0.001)
+
+        // True 90-degree inverted-V Downward Dog in 9:16 with collinear wrist-shoulder-hip must pass Advanced tolerance (max 105 deg).
+        let dogJoints: Joints = [
+            .leftWrist: pt(0.50 - 0.36, 0.40 + 0.2025),
+            .leftShoulder: pt(0.50 - 0.20, 0.40 + 0.1125),
+            .leftHip: pt(0.50, 0.40),
+            .leftAnkle: pt(0.50 + 0.20, 0.40 + 0.1125)
+        ]
+        let dogRes = DownwardDogAlgorithm().analyzeDetailed(joints: dogJoints, tolerance: .advanced, context: ctx)
+        XCTAssertTrue(dogRes.isCorrect, "Isotropic 90° Downward Dog should pass advanced tolerance: \(dogRes.feedback)")
+        XCTAssertEqual(dogRes.primaryAngle?.degrees ?? 0, 90.0, accuracy: 1.0)
+
+        // True 90-degree V Boat in 9:16 must pass Intermediate tolerance.
+        let boatJoints: Joints = [
+            .leftShoulder: pt(0.50 - 0.20, 0.65 - 0.1125),
+            .leftHip: pt(0.50, 0.65),
+            .leftKnee: pt(0.50 + 0.12, 0.65 - 0.0675),
+            .leftAnkle: pt(0.50 + 0.24, 0.65 - 0.135)
+        ]
+        let boatRes = BoatAlgorithm().analyzeDetailed(joints: boatJoints, tolerance: .intermediate, context: ctx)
+        XCTAssertTrue(boatRes.isCorrect, "Isotropic 90° Boat should pass: \(boatRes.feedback)")
+        XCTAssertEqual(boatRes.primaryAngle?.degrees ?? 0, 90.0, accuracy: 1.0)
+    }
+
+    @MainActor
+    func testConfidenceSelectionPrefersHigherConfidenceRightSide() {
+        let joints: Joints = [
+            // Low-confidence occluded left side (bent wrong)
+            .leftShoulder: pt(0.45, 0.35),
+            .leftHip: pt(0.45, 0.60),
+            .leftKnee: pt(0.65, 0.72),
+            .leftAnkle: pt(0.45, 0.90),
+            // High-confidence straight right side
+            .rightShoulder: pt(0.55, 0.20),
+            .rightHip: pt(0.55, 0.50),
+            .rightKnee: pt(0.55, 0.75),
+            .rightAnkle: pt(0.55, 0.95)
+        ]
+        let confidences: [VNHumanBodyPoseObservation.JointName: Float] = [
+            .leftShoulder: 0.22, .leftHip: 0.22, .leftKnee: 0.22, .leftAnkle: 0.22,
+            .rightShoulder: 0.95, .rightHip: 0.95, .rightKnee: 0.95, .rightAnkle: 0.95
+        ]
+        let res = TadasanaAlgorithm().analyzeDetailed(
+            joints: joints,
+            tolerance: .intermediate,
+            context: PoseAnalysisContext(aspectRatio: 1.0, confidences: confidences)
+        )
+        XCTAssertTrue(res.isCorrect)
+        XCTAssertEqual(res.primaryAngle?.vertex, .rightKnee)
+    }
+
+    @MainActor
+    func testFalsePositiveRejectionsAndOccludedArmTolerance() {
+        // Standing upright must fail Plank
+        let standing: Joints = [
+            .leftShoulder: pt(0.50, 0.20), .leftElbow: pt(0.50, 0.35), .leftWrist: pt(0.50, 0.50),
+            .leftHip: pt(0.50, 0.52), .leftKnee: pt(0.50, 0.74), .leftAnkle: pt(0.50, 0.95)
+        ]
+        XCTAssertFalse(PlankAlgorithm().analyze(joints: standing).isCorrect)
+
+        // Lying flat (Savasana) must fail Plank
+        let supine: Joints = [
+            .leftWrist: pt(0.20, 0.80), .leftElbow: pt(0.25, 0.80), .leftShoulder: pt(0.30, 0.78),
+            .leftHip: pt(0.55, 0.80), .leftKnee: pt(0.72, 0.80), .leftAnkle: pt(0.90, 0.80)
+        ]
+        XCTAssertFalse(PlankAlgorithm().analyze(joints: supine).isCorrect)
+
+        // Warrior II with arms hanging at sides must fail
+        let warriorIIArmsDown: Joints = [
+            .leftHip: pt(0.35, 0.50), .leftKnee: pt(0.25, 0.72), .leftAnkle: pt(0.25, 0.95),
+            .rightHip: pt(0.55, 0.50), .rightKnee: pt(0.70, 0.72), .rightAnkle: pt(0.85, 0.95),
+            .leftShoulder: pt(0.38, 0.24), .rightShoulder: pt(0.52, 0.24),
+            .leftWrist: pt(0.38, 0.52), .rightWrist: pt(0.52, 0.52)
+        ]
+        XCTAssertFalse(VirabhadrasanaIIAlgorithm().analyze(joints: warriorIIArmsDown).isCorrect)
+
+        // Sitting upright in a chair must fail Cobra and Sphinx
+        let seated: Joints = [
+            .leftShoulder: pt(0.45, 0.30), .leftElbow: pt(0.48, 0.48), .leftWrist: pt(0.52, 0.62),
+            .leftHip: pt(0.45, 0.62), .leftKnee: pt(0.62, 0.62), .leftAnkle: pt(0.62, 0.92)
+        ]
+        XCTAssertFalse(CobraAlgorithm().analyze(joints: seated).isCorrect)
+        XCTAssertFalse(SphinxAlgorithm().analyze(joints: seated).isCorrect)
+
+        // Bridge and Thread the Needle must work without occluded elbow/wrist joints
+        let bridgeNoArms: Joints = [
+            .leftShoulder: pt(0.30, 0.80), .leftHip: pt(0.55, 0.62),
+            .leftKnee: pt(0.72, 0.55), .leftAnkle: pt(0.75, 0.85)
+        ]
+        XCTAssertTrue(BridgeAlgorithm().analyze(joints: bridgeNoArms).isCorrect)
+
+        let needleNoArms: Joints = [
+            .leftShoulder: pt(0.35, 0.78), .leftHip: pt(0.65, 0.48),
+            .leftKnee: pt(0.65, 0.80), .leftAnkle: pt(0.85, 0.80)
+        ]
+        XCTAssertTrue(ThreadTheNeedleAlgorithm().analyze(joints: needleNoArms).isCorrect)
     }
 }

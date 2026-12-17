@@ -29,7 +29,8 @@
             "value" : "Yoga1"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "NSCameraUsageDescription" : {
       "comment" : "Privacy - Camera Usage Description",
@@ -45,24 +46,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yoga использует камеру, чтобы захватить силуэт тела и дать подсказки по выравниванию позы на устройстве во время практики. Видео обрабатывается на устройстве и не сохраняется."
-          }
-        }
-      }
-    },
-    "NSHealthShareUsageDescription" : {
-      "comment" : "Privacy - Health Share Usage Description",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yoga reads your mindful sessions and yoga workouts from Apple Health so you can see synced mindfulness and practice history in the app."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yoga читает сессии осознанности и йога-тренировки из Apple Health, чтобы показать синхронизированную историю практики в приложении."
           }
         }
       }

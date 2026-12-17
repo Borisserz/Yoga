@@ -1,17 +1,8 @@
 {
   "images": [
     {
-      "filename": "seated_forward_bend.png",
-      "idiom": "universal",
-      "scale": "1x"
-    },
-    {
-      "idiom": "universal",
-      "scale": "2x"
-    },
-    {
-      "idiom": "universal",
-      "scale": "3x"
+      "filename": "seated_forward_bend.heic",
+      "idiom": "universal"
     }
   ],
   "info": {

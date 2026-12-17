@@ -169,6 +169,10 @@ final class YogaAudioEngineTests: XCTestCase {
             "voice_en_med_morning_intention_intro"
         )
         XCTAssertEqual(
+            AudioLocaleResolver.resourceName(for: .cameraGreatForm, preferredLanguages: ["ru-RU"]),
+            "voice_ru_cam_great_form"
+        )
+        XCTAssertEqual(
             AudioLocaleResolver.resourceName(for: .pose("balasana"), preferredLanguages: ["fr-FR"]),
             "voice_en_pose_balasana"
         )
@@ -204,7 +208,7 @@ final class YogaAudioEngineTests: XCTestCase {
 
     @MainActor
     // swiftlint:disable:next inclusive_language
-    func testAll80MasteredAudioFilesExistInMainBundle() {
+    func testAll110MasteredAudioFilesExistInMainBundle() {
         var verifiedResources = Set<String>()
 
         func assertBundled(_ name: String) {
@@ -220,9 +224,9 @@ final class YogaAudioEngineTests: XCTestCase {
         for sfx in YogaSFX.allCases {
             assertBundled(sfx.rawValue)
         }
-        for poseKey in YogaLibrary.originalBundledPoseKeys.sorted() {
-            assertBundled(AudioLocaleResolver.resourceName(for: .pose(poseKey), preferredLanguages: ["en-US"]))
-            assertBundled(AudioLocaleResolver.resourceName(for: .pose(poseKey), preferredLanguages: ["ru-RU"]))
+        for pose in YogaLibrary.poses {
+            assertBundled(AudioLocaleResolver.resourceName(for: .pose(pose.key), preferredLanguages: ["en-US"]))
+            assertBundled(AudioLocaleResolver.resourceName(for: .pose(pose.key), preferredLanguages: ["ru-RU"]))
         }
 
         let flowCues: [YogaVoiceCue] = [
@@ -230,7 +234,10 @@ final class YogaAudioEngineTests: XCTestCase {
             .breathHold,
             .breathExhale,
             .holdComplete,
-            .sessionComplete
+            .sessionComplete,
+            .cameraStepInFrame,
+            .cameraGreatForm,
+            .cameraPrepStepBack
         ]
         for cue in flowCues {
             assertBundled(AudioLocaleResolver.resourceName(for: cue, preferredLanguages: ["en-US"]))
@@ -239,30 +246,12 @@ final class YogaAudioEngineTests: XCTestCase {
 
         let guidedMeditationKeys = MeditationLibrary.all.filter(\.guided).map(\.key)
         XCTAssertEqual(guidedMeditationKeys.count, 12)
-        let bundledEnglishMeditationKeys = [
-            "morning_intention",
-            "breath_awareness",
-            "body_scan",
-            "loving_kindness",
-            "anxiety_grounding",
-            "stress_release"
-        ]
-        for key in bundledEnglishMeditationKeys {
+        for key in guidedMeditationKeys {
             assertBundled(AudioLocaleResolver.resourceName(for: .meditationIntro(key), preferredLanguages: ["en-US"]))
-        }
-
-        let russianMeditationKeys = [
-            "morning_intention",
-            "breath_awareness",
-            "body_scan",
-            "loving_kindness"
-        ]
-        for key in russianMeditationKeys {
             assertBundled(AudioLocaleResolver.resourceName(for: .meditationIntro(key), preferredLanguages: ["ru-RU"]))
         }
 
-        XCTAssertGreaterThanOrEqual(verifiedResources.count, 80)
-        XCTAssertEqual(verifiedResources.count, 80)
+        XCTAssertEqual(verifiedResources.count, 124)
     }
 
     @MainActor

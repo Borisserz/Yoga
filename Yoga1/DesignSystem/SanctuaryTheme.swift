@@ -2,6 +2,12 @@ import Foundation
 import Observation
 internal import SwiftUI
 
+enum SanctuaryRadius {
+    static let hero: CGFloat = 28
+    static let card: CGFloat = 22
+    static let inset: CGFloat = 14
+}
+
 enum ThemeAppearanceMode: String, CaseIterable, Identifiable, Sendable {
     case auto
     case day
@@ -33,6 +39,15 @@ struct SanctuaryPalette: Sendable, Equatable {
     let glowA: Color
     let glowB: Color
     let glowC: Color
+
+    var accentGold: Color { isDark ? Color(hex: 0xE5B869) : Color(hex: 0xA86E1E) }
+    var calmIndigo: Color { isDark ? Color(hex: 0x8592E8) : Color(hex: 0x4A588E) }
+    var streakFlame: Color { isDark ? Color(hex: 0xF28C52) : Color(hex: 0xC95C34) }
+    var streakEmber: Color { isDark ? Color(hex: 0x3A4542) : Color(hex: 0xB8B0A4) }
+    var accessibleTerracotta: Color { isDark ? Color(hex: 0xE5B869) : Color(hex: 0xA64D2B) }
+    var heatLow: Color { isDark ? Color(hex: 0x3DD6B5) : Color(hex: 0x4F7A65) }
+    var heatMid: Color { isDark ? Color(hex: 0xE5B869) : Color(hex: 0xC96F4B) }
+    var heatHigh: Color { isDark ? Color(hex: 0xF0785A) : Color(hex: 0x8F3E1E) }
 
     static let day = SanctuaryPalette(
         isDark: false,
@@ -97,6 +112,11 @@ final class ThemeManager {
         case .day: return .light
         case .night: return .dark
         }
+    }
+
+    func resetToDefault() {
+        appearanceMode = .auto
+        defaults.removeObject(forKey: Self.storageKey)
     }
 
     func palette(for colorScheme: ColorScheme) -> SanctuaryPalette {

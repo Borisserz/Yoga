@@ -19,7 +19,6 @@ struct NotificationSettingsView: View {
     }
 
     @State private var reminderTime = Date()
-    @State private var animateBackground = false
     @State private var permissionStatus: UNAuthorizationStatus = .notDetermined
     @State private var isSaving = false
     @State private var hydratedHourMinute: HourMinute?
@@ -37,7 +36,7 @@ struct NotificationSettingsView: View {
         let palette = themeManager.palette(for: colorScheme)
 
         ZStack {
-            SanctuaryBackdropView(animate: animateBackground)
+            SanctuaryBackdropView(animate: false)
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 20) {
@@ -62,7 +61,6 @@ struct NotificationSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             isDisappeared = false
-            animateBackground = !reduceMotion
             loadCurrentSettings()
         }
         .onDisappear {
@@ -135,8 +133,8 @@ private extension NotificationSettingsView {
                 }
             }
             .tint(palette.primaryAccent)
-            .onChange(of: dailyRemindersEnabled) { _, _ in
-                applySchedulesFromPrefs()
+            .onChange(of: dailyRemindersEnabled) { _, isOn in
+                handleToggleChanged(isOn: isOn)
             }
 
             if dailyRemindersEnabled {
@@ -165,7 +163,7 @@ private extension NotificationSettingsView {
             }
         }
         .padding(18)
-        .sanctuaryGlass(cornerRadius: 20)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     func streakShieldCard(palette: SanctuaryPalette) -> some View {
@@ -186,12 +184,12 @@ private extension NotificationSettingsView {
                 }
             }
             .tint(palette.primaryAccent)
-            .onChange(of: streakProtectionEnabled) { _, _ in
-                applySchedulesFromPrefs()
+            .onChange(of: streakProtectionEnabled) { _, isOn in
+                handleToggleChanged(isOn: isOn)
             }
         }
         .padding(18)
-        .sanctuaryGlass(cornerRadius: 20)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     func savedConfirmationPill(palette: SanctuaryPalette) -> some View {
@@ -268,7 +266,7 @@ private extension NotificationSettingsView {
             }
         }
         .padding(16)
-        .sanctuaryGlass(cornerRadius: 18)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     var permissionIcon: String {
@@ -319,6 +317,19 @@ private extension NotificationSettingsView {
             await notifications.refreshPermissionStatus()
             guard !Task.isCancelled, !isDisappeared else { return }
             permissionStatus = notifications.authorizationStatus
+        }
+    }
+
+    func handleToggleChanged(isOn: Bool) {
+        if isOn && permissionStatus == .notDetermined {
+            Task {
+                _ = await notifications.requestAuthorization()
+                guard !Task.isCancelled, !isDisappeared else { return }
+                permissionStatus = notifications.authorizationStatus
+                applySchedulesFromPrefs()
+            }
+        } else {
+            applySchedulesFromPrefs()
         }
     }
 

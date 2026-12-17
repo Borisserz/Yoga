@@ -17,10 +17,16 @@ final class AnimatedPoseViewTests: XCTestCase {
             ["pose_1", "pose_2"]
         )
 
-        let singleFrameOne: Set<String> = ["warrior_ii_1", "warrior_ii"]
+        let singleFrameOneAndBase: Set<String> = ["warrior_ii_1", "warrior_ii"]
         XCTAssertEqual(
-            AnimatedPoseView.preferredAssetNames(for: "warrior_ii") { singleFrameOne.contains($0) },
-            ["warrior_ii_1"]
+            AnimatedPoseView.preferredAssetNames(for: "warrior_ii") { singleFrameOneAndBase.contains($0) },
+            ["warrior_ii_1", "warrior_ii"]
+        )
+
+        let onlyFrameOne: Set<String> = ["utkatasana_1"]
+        XCTAssertEqual(
+            AnimatedPoseView.preferredAssetNames(for: "utkatasana") { onlyFrameOne.contains($0) },
+            ["utkatasana_1"]
         )
 
         let baseOnly: Set<String> = ["cobra"]
@@ -45,10 +51,18 @@ final class AnimatedPoseViewTests: XCTestCase {
         )
         let expectedWarriorII = UIImage(named: "warrior_ii_2") != nil
             ? ["warrior_ii_1", "warrior_ii_2", "warrior_ii"]
-            : ["warrior_ii_1"]
+            : ["warrior_ii_1", "warrior_ii"]
         XCTAssertEqual(
             AnimatedPoseView.preferredAssetNames(for: "warrior_ii", exists: lookup),
             expectedWarriorII
+        )
+        XCTAssertEqual(
+            AnimatedPoseView.preferredAssetNames(for: "utkatasana", exists: lookup),
+            ["utkatasana_1", "utkatasana"]
+        )
+        XCTAssertEqual(
+            AnimatedPoseView.preferredAssetNames(for: "half_moon", exists: lookup),
+            ["half_moon_1", "half_moon"]
         )
     }
 }

@@ -5,10 +5,15 @@ import CoreGraphics
 // MARK: - Geometry Utils
 
 extension CGPoint {
-    func angle(to p2: CGPoint, p3: CGPoint) -> CGFloat {
-        // Angle at vertex p2 formed by points self (p1) and p3.
-        let vector1 = CGVector(dx: self.x - p2.x, dy: self.y - p2.y)
-        let vector2 = CGVector(dx: p3.x - p2.x, dy: p3.y - p2.y)
+    func angle(to p2: CGPoint, p3: CGPoint, aspectRatio: CGFloat = 1.0) -> CGFloat {
+        // Angle at vertex p2 formed by points self (p1) and p3 in isotropic space.
+        let scaleX = aspectRatio > 0 ? aspectRatio : 1.0
+        let vector1 = CGVector(dx: (self.x - p2.x) * scaleX, dy: self.y - p2.y)
+        let vector2 = CGVector(dx: (p3.x - p2.x) * scaleX, dy: p3.y - p2.y)
+        guard hypot(vector1.dx, vector1.dy) > 1e-5,
+              hypot(vector2.dx, vector2.dy) > 1e-5 else {
+            return 0
+        }
 
         let angle1 = atan2(vector1.dy, vector1.dx)
         let angle2 = atan2(vector2.dy, vector2.dx)
@@ -18,11 +23,28 @@ extension CGPoint {
         }
         return angle
     }
+
+    func distance(to other: CGPoint, aspectRatio: CGFloat = 1.0) -> CGFloat {
+        let scaleX = aspectRatio > 0 ? aspectRatio : 1.0
+        return hypot((self.x - other.x) * scaleX, self.y - other.y)
+    }
 }
 
 // MARK: - Tolerance & Diagnostics
 
 typealias PoseJointMap = [VNHumanBodyPoseObservation.JointName: CGPoint]
+
+struct PoseAnalysisContext: Sendable {
+    let aspectRatio: CGFloat
+    let confidences: [VNHumanBodyPoseObservation.JointName: Float]
+
+    static let `default` = PoseAnalysisContext(aspectRatio: 1.0, confidences: [:])
+
+    init(aspectRatio: CGFloat = 1.0, confidences: [VNHumanBodyPoseObservation.JointName: Float] = [:]) {
+        self.aspectRatio = aspectRatio > 0 ? aspectRatio : 1.0
+        self.confidences = confidences
+    }
+}
 
 enum PoseToleranceLevel: String, CaseIterable, Sendable {
     case beginner
@@ -105,14 +127,34 @@ protocol YogaPoseAlgorithm: Sendable {
         joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
         tolerance: PoseToleranceLevel
     ) -> PoseAnalysisResult
+    func analyzeDetailed(
+        joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult
 }
 
 extension YogaPoseAlgorithm {
     var supportsLiveFormCheck: Bool { true }
 
     func analyze(joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> (isCorrect: Bool, feedback: String) {
-        let detailed = analyzeDetailed(joints: joints, tolerance: .intermediate)
+        let detailed = analyzeDetailed(joints: joints, tolerance: .intermediate, context: .default)
         return (detailed.isCorrect, detailed.feedback)
+    }
+
+    func analyzeDetailed(
+        joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
+        tolerance: PoseToleranceLevel
+    ) -> PoseAnalysisResult {
+        analyzeDetailed(joints: joints, tolerance: tolerance, context: .default)
+    }
+
+    func analyzeDetailed(
+        joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        analyzeDetailed(joints: joints, tolerance: tolerance)
     }
 }
 
@@ -149,9 +191,28 @@ struct SideLegPoints: Sendable {
 
 struct BilateralLegPoints: Sendable {
     let lHip, rHip, lKnee, rKnee, lAnkle, rAnkle: CGPoint
+    let aspectRatio: CGFloat
 
-    var leftKneeAngle: CGFloat { lHip.angle(to: lKnee, p3: lAnkle) }
-    var rightKneeAngle: CGFloat { rHip.angle(to: rKnee, p3: rAnkle) }
+    init(
+        lHip: CGPoint,
+        rHip: CGPoint,
+        lKnee: CGPoint,
+        rKnee: CGPoint,
+        lAnkle: CGPoint,
+        rAnkle: CGPoint,
+        aspectRatio: CGFloat = 1.0
+    ) {
+        self.lHip = lHip
+        self.rHip = rHip
+        self.lKnee = lKnee
+        self.rKnee = rKnee
+        self.lAnkle = lAnkle
+        self.rAnkle = rAnkle
+        self.aspectRatio = aspectRatio > 0 ? aspectRatio : 1.0
+    }
+
+    var leftKneeAngle: CGFloat { lHip.angle(to: lKnee, p3: lAnkle, aspectRatio: aspectRatio) }
+    var rightKneeAngle: CGFloat { rHip.angle(to: rKnee, p3: rAnkle, aspectRatio: aspectRatio) }
     var stanceWidth: CGFloat { abs(lAnkle.x - rAnkle.x) }
 }
 
@@ -174,45 +235,66 @@ struct SideJointNames: Sendable {
     )
 }
 
-/// Returns the most complete body side (left preferred, right as fallback).
-func bestSide(_ joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> SidePoints? {
-    resolveSide { names in
-        guard let sh = joints[names.shoulder], let el = joints[names.elbow], let wr = joints[names.wrist],
-              let hp = joints[names.hip], let kn = joints[names.knee], let an = joints[names.ankle] else { return nil }
-        return SidePoints(names: names, shoulder: sh, elbow: el, wrist: wr, hip: hp, knee: kn, ankle: an)
-    }
+/// Returns the most complete / highest-confidence body side (left preferred on ties).
+func bestSide(
+    _ joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
+    context: PoseAnalysisContext = .default
+) -> SidePoints? {
+    resolveSide(
+        context: context,
+        jointKeys: { [$0.shoulder, $0.elbow, $0.wrist, $0.hip, $0.knee, $0.ankle] },
+        extract: { names in
+            guard let sh = joints[names.shoulder], let el = joints[names.elbow], let wr = joints[names.wrist],
+                  let hp = joints[names.hip], let kn = joints[names.knee], let an = joints[names.ankle] else { return nil }
+            return SidePoints(names: names, shoulder: sh, elbow: el, wrist: wr, hip: hp, knee: kn, ankle: an)
+        }
+    )
 }
 
 /// Returns shoulder-hip-knee-ankle for the preferred visible side.
-func bestLegTorso(_ joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> SideLegTorsoPoints? {
-    resolveSide { names in
-        guard let sh = joints[names.shoulder], let hp = joints[names.hip],
-              let kn = joints[names.knee], let an = joints[names.ankle] else { return nil }
-        return SideLegTorsoPoints(
-            names: names, shoulderName: names.shoulder,
-            shoulder: sh, hip: hp, knee: kn, ankle: an
-        )
-    }
+func bestLegTorso(
+    _ joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
+    context: PoseAnalysisContext = .default
+) -> SideLegTorsoPoints? {
+    resolveSide(
+        context: context,
+        jointKeys: { [$0.shoulder, $0.hip, $0.knee, $0.ankle] },
+        extract: { names in
+            guard let sh = joints[names.shoulder], let hp = joints[names.hip],
+                  let kn = joints[names.knee], let an = joints[names.ankle] else { return nil }
+            return SideLegTorsoPoints(
+                names: names, shoulderName: names.shoulder,
+                shoulder: sh, hip: hp, knee: kn, ankle: an
+            )
+        }
+    )
 }
 
 /// Returns hip-knee-ankle for the preferred visible side.
-func bestLeg(_ joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> SideLegPoints? {
-    resolveSide { names in
-        guard let hp = joints[names.hip], let kn = joints[names.knee], let an = joints[names.ankle] else { return nil }
-        return SideLegPoints(names: names, hip: hp, knee: kn, ankle: an)
-    }
+func bestLeg(
+    _ joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
+    context: PoseAnalysisContext = .default
+) -> SideLegPoints? {
+    resolveSide(
+        context: context,
+        jointKeys: { [$0.hip, $0.knee, $0.ankle] },
+        extract: { names in
+            guard let hp = joints[names.hip], let kn = joints[names.knee], let an = joints[names.ankle] else { return nil }
+            return SideLegPoints(names: names, hip: hp, knee: kn, ankle: an)
+        }
+    )
 }
 
 /// Picks whichever visible leg has the smaller hip-knee-ankle bend angle (ideal for asymmetric poses).
-func bestBentLeg(_ joints: PoseJointMap) -> SideLegPoints? {
+func bestBentLeg(_ joints: PoseJointMap, context: PoseAnalysisContext = .default) -> SideLegPoints? {
     let extract: (SideJointNames) -> SideLegPoints? = { names in
         guard let hp = joints[names.hip], let kn = joints[names.knee], let an = joints[names.ankle] else { return nil }
         return SideLegPoints(names: names, hip: hp, knee: kn, ankle: an)
     }
     switch (extract(.left), extract(.right)) {
     case let (left?, right?):
-        let leftAngle = left.hip.angle(to: left.knee, p3: left.ankle)
-        let rightAngle = right.hip.angle(to: right.knee, p3: right.ankle)
+        let leftAngle = left.hip.angle(to: left.knee, p3: left.ankle, aspectRatio: context.aspectRatio)
+        let rightAngle = right.hip.angle(to: right.knee, p3: right.ankle, aspectRatio: context.aspectRatio)
         return leftAngle <= rightAngle ? left : right
     case let (left?, nil):
         return left
@@ -224,8 +306,8 @@ func bestBentLeg(_ joints: PoseJointMap) -> SideLegPoints? {
 }
 
 /// Picks the most bent visible leg paired with its same-side (or opposite-fallback) shoulder.
-func bestBentLegTorso(_ joints: PoseJointMap) -> SideLegTorsoPoints? {
-    guard let leg = bestBentLeg(joints) else { return nil }
+func bestBentLegTorso(_ joints: PoseJointMap, context: PoseAnalysisContext = .default) -> SideLegTorsoPoints? {
+    guard let leg = bestBentLeg(joints, context: context) else { return nil }
     let other: SideJointNames = leg.names.hip == .leftHip ? .right : .left
     let sameShoulder = joints[leg.names.shoulder]
     guard let shoulder = sameShoulder ?? joints[other.shoulder] else { return nil }
@@ -237,16 +319,51 @@ func bestBentLegTorso(_ joints: PoseJointMap) -> SideLegTorsoPoints? {
 }
 
 /// Returns hip-knee-ankle points for both legs when both are visible.
-func resolveTwoLegs(_ joints: [VNHumanBodyPoseObservation.JointName: CGPoint]) -> BilateralLegPoints? {
+func resolveTwoLegs(
+    _ joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
+    context: PoseAnalysisContext = .default
+) -> BilateralLegPoints? {
     guard let lHip = joints[.leftHip], let rHip = joints[.rightHip],
           let lKnee = joints[.leftKnee], let rKnee = joints[.rightKnee],
           let lAnkle = joints[.leftAnkle], let rAnkle = joints[.rightAnkle] else { return nil }
-    return BilateralLegPoints(lHip: lHip, rHip: rHip, lKnee: lKnee, rKnee: rKnee, lAnkle: lAnkle, rAnkle: rAnkle)
+    return BilateralLegPoints(
+        lHip: lHip, rHip: rHip,
+        lKnee: lKnee, rKnee: rKnee,
+        lAnkle: lAnkle, rAnkle: rAnkle,
+        aspectRatio: context.aspectRatio
+    )
 }
 
-/// Resolves a pose-specific subset of side joints, preferring the left side with right-side fallback.
-func resolveSide<T>(_ extract: (SideJointNames) -> T?) -> T? {
-    extract(.left) ?? extract(.right)
+/// Resolves a pose-specific subset of side joints, picking the higher-confidence side when available.
+func resolveSide<T>(
+    context: PoseAnalysisContext = .default,
+    jointKeys: ((SideJointNames) -> [VNHumanBodyPoseObservation.JointName])? = nil,
+    extract: (SideJointNames) -> T?
+) -> T? {
+    let left = extract(.left)
+    let right = extract(.right)
+    switch (left, right) {
+    case let (l?, r?):
+        guard let jointKeys, !context.confidences.isEmpty else { return l }
+        let leftAvg = averageConfidence(for: jointKeys(.left), in: context.confidences)
+        let rightAvg = averageConfidence(for: jointKeys(.right), in: context.confidences)
+        return rightAvg > leftAvg + 0.05 ? r : l
+    case let (l?, nil):
+        return l
+    case let (nil, r?):
+        return r
+    case (nil, nil):
+        return nil
+    }
+}
+
+private func averageConfidence(
+    for keys: [VNHumanBodyPoseObservation.JointName],
+    in confidences: [VNHumanBodyPoseObservation.JointName: Float]
+) -> Float {
+    guard !keys.isEmpty else { return 0 }
+    let sum = keys.reduce(Float(0)) { $0 + (confidences[$1] ?? 0) }
+    return sum / Float(keys.count)
 }
 
 // MARK: - Shared Evaluation Helper

@@ -6,6 +6,7 @@ struct TrophyMedallion3DView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     let achievement: AchievementDefinition
     let isUnlocked: Bool
@@ -48,24 +49,85 @@ struct TrophyMedallion3DView: View {
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !isUnlocked || !interactiveSpin)) { timeline in
-            let elapsed = (interactiveSpin && isUnlocked && !reduceMotion)
-                ? Float(timeline.date.timeIntervalSince(shimmerStart))
-                : 0
-            let shouldAutoSway = interactiveSpin && isUnlocked && !reduceMotion && !isDragging && !showingBack
-            let idleYaw = shouldAutoSway ? sin(Double(elapsed) * 0.75) * 9.0 : 0.0
-            let idlePitch = shouldAutoSway ? cos(Double(elapsed) * 0.55) * 4.0 : 0.0
+        let assetName = achievement.id.replacingOccurrences(of: ".", with: "_")
+        let hasAsset = BundledAssetRegistry.hasImage(named: assetName)
 
-            medallionBody(palette: palette, elapsed: elapsed, idleYaw: idleYaw, idlePitch: idlePitch)
-                .allowsHitTesting(interactiveSpin)
+        Group {
+            if interactiveSpin {
+                let isAnimating = isUnlocked && !reduceMotion && scenePhase == .active
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isAnimating)) { timeline in
+                    let elapsed = isAnimating
+                        ? Float(timeline.date.timeIntervalSince(shimmerStart))
+                        : 0
+                    let ramp = min(1.0, Double(elapsed) / 0.6)
+                    let shouldAutoSway = isAnimating && !isDragging && !showingBack
+                    let idleYaw = shouldAutoSway ? sin(Double(elapsed) * 0.75) * 9.0 * ramp : 0.0
+                    let idlePitch = shouldAutoSway ? sin(Double(elapsed) * 0.55) * 4.0 * ramp : 0.0
+
+                    medallionBody(palette: palette, assetName: assetName, hasAsset: hasAsset, elapsed: elapsed, idleYaw: idleYaw, idlePitch: idlePitch)
+                }
+            } else {
+                staticBadge(palette: palette, assetName: assetName, hasAsset: hasAsset)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(achievement.title)
-        .accessibilityValue(isUnlocked ? String(localized: "Unlocked") : L("score.percent", Int(clampedProgress * 100)))
+        .accessibilityValue(isUnlocked ? L("Unlocked") : L("score.percent", Int(clampedProgress * 100)))
+    }
+
+    @ViewBuilder
+    private func staticBadge(palette: SanctuaryPalette, assetName: String, hasAsset: Bool) -> some View {
+        if hasAsset {
+            SanctuaryArtworkPortal(
+                assetName: assetName,
+                size: size,
+                shape: .circle,
+                borderWidth: max(1.5, size * 0.025),
+                shadowRadius: isUnlocked ? 8 : 3
+            )
+            .saturation(isUnlocked ? 1 : 0)
+            .opacity(isUnlocked ? 1 : 0.42)
+        } else {
+            ZStack {
+                Circle()
+                    .fill(palette.elevatedSurface)
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: isUnlocked
+                                ? achievement.gradient.map { $0.opacity(palette.isDark ? 0.30 : 0.24) }
+                                : [palette.surface, palette.secondaryBackground],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                fallbackEmblem(palette: palette)
+                Circle()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(palette.isDark ? 0.45 : 0.78),
+                                (achievement.gradient.first ?? palette.primaryAccent).opacity(0.55)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: max(1.5, size * 0.025)
+                    )
+            }
+            .frame(width: size, height: size)
+            .shadow(
+                color: (achievement.gradient.first ?? palette.primaryAccent).opacity(isUnlocked ? 0.22 : 0.08),
+                radius: isUnlocked ? 8 : 3,
+                y: 4
+            )
+        }
     }
 
     private func medallionBody(
         palette: SanctuaryPalette,
+        assetName: String,
+        hasAsset: Bool,
         elapsed: Float,
         idleYaw: Double,
         idlePitch: Double
@@ -77,7 +139,7 @@ struct TrophyMedallion3DView: View {
             isUnlocked: isUnlocked,
             gradient: achievement.gradient,
             palette: palette,
-            frontFace: { frontFace(palette: palette, elapsed: elapsed) },
+            frontFace: { frontFace(palette: palette, assetName: assetName, hasAsset: hasAsset, elapsed: elapsed) },
             backFace: { backFace(palette: palette) }
         )
         .shadow(
@@ -95,6 +157,7 @@ struct TrophyMedallion3DView: View {
             content
                 .gesture(spinGesture(idleYaw: idleYaw))
                 .onTapGesture {
+                    shimmerStart = Date()
                     withAnimation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.72)) {
                         yawDegrees += 180
                     }
@@ -116,6 +179,7 @@ struct TrophyMedallion3DView: View {
                 pitchDegrees = min(max(-Double(value.translation.height) * 0.12, -18), 18)
             }
             .onEnded { value in
+                shimmerStart = Date()
                 isDragging = false
                 let velocitySpin = Double(value.predictedEndTranslation.width - value.translation.width) * 0.35
                 let target = yawDegrees + velocitySpin
@@ -127,9 +191,8 @@ struct TrophyMedallion3DView: View {
             }
     }
 
-    private func frontFace(palette: SanctuaryPalette, elapsed: Float) -> some View {
-        let assetName = achievement.id.replacingOccurrences(of: ".", with: "_")
-        return ZStack {
+    private func frontFace(palette: SanctuaryPalette, assetName: String, hasAsset: Bool, elapsed: Float) -> some View {
+        ZStack {
             Circle()
                 .fill(palette.elevatedSurface)
             Circle()
@@ -142,7 +205,7 @@ struct TrophyMedallion3DView: View {
                         endPoint: .bottomTrailing
                     )
                 )
-            if UIImage(named: assetName) != nil {
+            if hasAsset {
                 Image(decorative: assetName)
                     .resizable()
                     .scaledToFill()
@@ -213,10 +276,10 @@ struct TrophyMedallion3DView: View {
                     .font(.system(size: max(9, size * 0.065), weight: .black, design: .rounded))
                     .tracking(1.2)
                     .foregroundStyle(palette.primaryAccent)
-                Text(isUnlocked ? String(localized: "Unlocked") : L("score.percent", Int(clampedProgress * 100)))
+                Text(isUnlocked ? L("Unlocked") : L("score.percent", Int(clampedProgress * 100)))
                     .font(.system(size: max(12, size * 0.11), weight: .bold, design: .rounded))
                     .foregroundStyle(palette.textPrimary)
-                Text(String(localized: "Yoga Coach & relax"))
+                Text(L("Yoga Coach & relax"))
                     .font(.system(size: max(8, size * 0.055), weight: .medium, design: .serif))
                     .foregroundStyle(palette.textSecondary)
             }
@@ -262,24 +325,42 @@ private struct MedallionSpinSurface<Front: View, Back: View>: View, Animatable {
 
     var body: some View {
         let xFactor: Double = sin(yaw * .pi / 180.0)
+        let spineWidth = max(6.0, size * 0.055) * abs(xFactor)
+
         return ZStack {
-            rimLayers(xFactor: xFactor)
-            activeFace
+            Capsule()
+                .fill(rimGradient)
+                .frame(width: max(2.0, spineWidth), height: size * 0.99)
+                .opacity(abs(xFactor) > 0.15 ? 0.95 : 0.0)
+
+            ZStack {
+                rimLayers(xFactor: xFactor)
+                activeFace
+            }
+            .rotation3DEffect(.degrees(yaw), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
         }
         .frame(width: size, height: size)
-        .rotation3DEffect(.degrees(yaw), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
         .rotation3DEffect(.degrees(pitch), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
     }
 
     private func rimLayers(xFactor: Double) -> some View {
-        ForEach(0..<4, id: \.self) { layer in
-            let xOffset: CGFloat = CGFloat(Double(layer) * 2.2 * xFactor)
-            let yOffset: CGFloat = CGFloat(layer) * 0.8
-            Circle()
+        let edgeWidth = max(4.0, size * 0.065) * abs(xFactor)
+
+        return ZStack {
+            Capsule()
                 .fill(rimGradient)
-                .frame(width: size, height: size)
-                .offset(x: xOffset, y: yOffset)
-                .opacity(layer == 0 ? 1 : 0.35)
+                .frame(width: edgeWidth, height: size * 0.98)
+                .opacity(edgeWidth > 0.5 ? 0.92 : 0.0)
+
+            ForEach(0..<4, id: \.self) { layer in
+                let xOffset: CGFloat = CGFloat(Double(layer) * 2.2 * xFactor)
+                let yOffset: CGFloat = CGFloat(layer) * 0.8
+                Circle()
+                    .fill(rimGradient)
+                    .frame(width: size, height: size)
+                    .offset(x: xOffset, y: yOffset)
+                    .opacity(layer == 0 ? 1 : 0.35)
+            }
         }
     }
 

@@ -7,24 +7,28 @@ import CoreGraphics
 struct TadasanaAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "tadasana"
 
-    func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
+    func analyzeDetailed(
+        joints: PoseJointMap,
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
         guard let leftAnkle = joints[.leftAnkle], let rightAnkle = joints[.rightAnkle],
-              let s = bestLegTorso(joints) else {
-            return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Step fully into the frame"))
+              let s = bestLegTorso(joints, context: context) else {
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Step fully into the frame"))
         }
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
         eval.checkAngle(from: s.names.hip, vertex: s.names.knee, to: s.names.ankle,
-                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 165 - pad, max: 180,
-                        failBelow: String(localized: "Straighten your knees"), isPrimary: true)
+                        degrees: s.hip.angle(to: s.knee, p3: s.ankle, aspectRatio: context.aspectRatio), min: 165 - pad, max: 180,
+                        failBelow: L("Straighten your knees"), isPrimary: true)
         let feetDistance = abs(leftAnkle.x - rightAnkle.x)
         eval.checkCondition(feetDistance <= 0.2 + offPad, joints: [.leftAnkle, .rightAnkle],
                             nearPass: feetDistance <= 0.26 + offPad,
-                            feedback: String(localized: "Bring your feet closer together"))
+                            feedback: L("Bring your feet closer together"))
         eval.checkAngle(from: s.names.knee, vertex: s.names.hip, to: s.names.shoulder,
-                        degrees: s.knee.angle(to: s.hip, p3: s.shoulder), min: 165 - pad, max: 180,
-                        failBelow: String(localized: "Straighten your back and open your shoulders"))
-        return eval.build(successFeedback: String(localized: "Great, hold mountain pose!"))
+                        degrees: s.knee.angle(to: s.hip, p3: s.shoulder, aspectRatio: context.aspectRatio), min: 165 - pad, max: 180,
+                        failBelow: L("Straighten your back and open your shoulders"))
+        return eval.build(successFeedback: L("Great, hold mountain pose!"))
     }
 }
 
@@ -33,26 +37,30 @@ struct TadasanaAlgorithm: YogaPoseAlgorithm {
 struct TreePoseAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "vrksasana"
 
-    func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let legs = resolveTwoLegs(joints) else {
-            return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Step fully into the frame"))
+    func analyzeDetailed(
+        joints: PoseJointMap,
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        guard let legs = resolveTwoLegs(joints, context: context) else {
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Step fully into the frame"))
         }
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
-        let leftIsLifted = legs.lAnkle.y < legs.rKnee.y + offPad
-        let rightIsLifted = legs.rAnkle.y < legs.lKnee.y + offPad
+        let leftIsLifted = legs.lAnkle.y < legs.rKnee.y + offPad || legs.lAnkle.y < legs.rAnkle.y - (0.09 - offPad)
+        let rightIsLifted = legs.rAnkle.y < legs.lKnee.y + offPad || legs.rAnkle.y < legs.lAnkle.y - (0.09 - offPad)
         let lifted: SideJointNames = leftIsLifted ? .left : .right
         let standing: SideJointNames = leftIsLifted ? .right : .left
         var eval = PoseEvaluationBuilder()
 
         eval.checkCondition(leftIsLifted || rightIsLifted, joints: [.leftAnkle, .rightAnkle],
-                            feedback: String(localized: "Lift one leg and place the foot on your inner thigh"))
+                            feedback: L("Lift one foot onto your inner calf or thigh"))
         eval.checkAngle(from: lifted.hip, vertex: lifted.knee, to: lifted.ankle,
                         degrees: leftIsLifted ? legs.leftKneeAngle : legs.rightKneeAngle,
-                        min: 0, max: 90 + pad, failAbove: String(localized: "Bend your lifted leg more"), isPrimary: true)
+                        min: 0, max: 115 + pad, failAbove: L("Bend your lifted leg more"), isPrimary: true)
         eval.checkAngle(from: standing.hip, vertex: standing.knee, to: standing.ankle,
                         degrees: leftIsLifted ? legs.rightKneeAngle : legs.leftKneeAngle,
-                        min: 160 - pad, max: 180, failBelow: String(localized: "Straighten your standing leg"))
-        return eval.build(successFeedback: String(localized: "Great! Hold your balance."))
+                        min: 160 - pad, max: 180, failBelow: L("Straighten your standing leg"))
+        return eval.build(successFeedback: L("Great! Hold your balance."))
     }
 }
 
@@ -61,29 +69,39 @@ struct TreePoseAlgorithm: YogaPoseAlgorithm {
 struct WarriorIAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "warrior_i"
 
-    func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let legs = resolveTwoLegs(joints),
+    func analyzeDetailed(
+        joints: PoseJointMap,
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        guard let legs = resolveTwoLegs(joints, context: context),
               let lWrist = joints[.leftWrist], let rWrist = joints[.rightWrist],
               let lShoulder = joints[.leftShoulder], let rShoulder = joints[.rightShoulder] else {
-            return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Step fully into the frame"))
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Step fully into the frame"))
         }
-        let pad = tolerance.anglePaddingDegrees
+        let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         let lAngle = legs.leftKneeAngle, rAngle = legs.rightKneeAngle
         let front: SideJointNames = lAngle < rAngle ? .left : .right
         let back: SideJointNames = lAngle < rAngle ? .right : .left
         var eval = PoseEvaluationBuilder()
 
+        eval.checkCondition(legs.stanceWidth >= 0.16 - offPad, joints: [.leftAnkle, .rightAnkle],
+                            nearPass: legs.stanceWidth >= 0.12 - offPad,
+                            feedback: L("Step one foot back into a lunge"))
         eval.checkAngle(from: back.hip, vertex: back.knee, to: back.ankle,
                         degrees: max(lAngle, rAngle), min: 150 - pad, max: 180,
-                        failBelow: String(localized: "Straighten your back leg"))
+                        failBelow: L("Straighten your back leg"))
         eval.checkAngle(from: front.hip, vertex: front.knee, to: front.ankle,
                         degrees: min(lAngle, rAngle), min: 70 - pad, max: 130 + pad,
-                        failBelow: String(localized: "Don't dip your front knee too low"),
-                        failAbove: String(localized: "Bend your front knee toward 90°"), isPrimary: true)
-        eval.checkCondition(lWrist.y <= lShoulder.y && rWrist.y <= rShoulder.y,
-                            joints: [.leftWrist, .rightWrist, .leftShoulder, .rightShoulder],
-                            feedback: String(localized: "Reach both arms overhead"))
-        return eval.build(successFeedback: String(localized: "Mighty Warrior I!"))
+                        failBelow: L("Don't dip your front knee too low"),
+                        failAbove: L("Bend your front knee toward 90°"), isPrimary: true)
+        let overheadThreshold = 0.02 - offPad * 0.5
+        eval.checkCondition(
+            lWrist.y <= lShoulder.y - overheadThreshold && rWrist.y <= rShoulder.y - overheadThreshold,
+            joints: [.leftWrist, .rightWrist, .leftShoulder, .rightShoulder],
+            feedback: L("Reach both arms overhead")
+        )
+        return eval.build(successFeedback: L("Mighty Warrior I!"))
     }
 }
 
@@ -92,10 +110,14 @@ struct WarriorIAlgorithm: YogaPoseAlgorithm {
 struct VirabhadrasanaIIAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "warrior_ii"
 
-    func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let legs = resolveTwoLegs(joints),
+    func analyzeDetailed(
+        joints: PoseJointMap,
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        guard let legs = resolveTwoLegs(joints, context: context),
               let lWrist = joints[.leftWrist], let rWrist = joints[.rightWrist] else {
-            return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Step fully into the frame, sideways"))
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Step fully into the frame, sideways"))
         }
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         let lAngle = legs.leftKneeAngle, rAngle = legs.rightKneeAngle
@@ -105,19 +127,30 @@ struct VirabhadrasanaIIAlgorithm: YogaPoseAlgorithm {
 
         eval.checkCondition(legs.stanceWidth >= 0.3 - offPad, joints: [.leftAnkle, .rightAnkle],
                             nearPass: legs.stanceWidth >= 0.24 - offPad,
-                            feedback: String(localized: "Step your feet wider apart"))
+                            feedback: L("Step your feet wider apart"))
         eval.checkAngle(from: back.hip, vertex: back.knee, to: back.ankle,
                         degrees: max(lAngle, rAngle), min: 150 - pad, max: 180,
-                        failBelow: String(localized: "Straighten your back leg"))
+                        failBelow: L("Straighten your back leg"))
         eval.checkAngle(from: front.hip, vertex: front.knee, to: front.ankle,
                         degrees: min(lAngle, rAngle), min: 70 - pad, max: 130 + pad,
-                        failBelow: String(localized: "Your front knee angle is too sharp"),
-                        failAbove: String(localized: "Bend your front knee more"), isPrimary: true)
+                        failBelow: L("Your front knee angle is too sharp"),
+                        failAbove: L("Bend your front knee more"), isPrimary: true)
         let armSlope = abs(lWrist.y - rWrist.y)
-        eval.checkCondition(armSlope <= 0.15 + offPad, joints: [.leftWrist, .rightWrist],
-                            nearPass: armSlope <= 0.22 + offPad,
-                            feedback: String(localized: "Keep your arms parallel to the floor"))
-        return eval.build(successFeedback: String(localized: "Beautiful Warrior II!"))
+        let armWidth = abs(lWrist.x - rWrist.x)
+        let shoulderAligned: Bool
+        if let lShoulder = joints[.leftShoulder], let rShoulder = joints[.rightShoulder] {
+            shoulderAligned = abs(lWrist.y - lShoulder.y) <= 0.16 + offPad
+                && abs(rWrist.y - rShoulder.y) <= 0.16 + offPad
+        } else {
+            shoulderAligned = true
+        }
+        eval.checkCondition(
+            armSlope <= 0.15 + offPad && armWidth >= 0.30 - offPad && shoulderAligned,
+            joints: [.leftWrist, .rightWrist],
+            nearPass: armSlope <= 0.22 + offPad && armWidth >= 0.22 - offPad,
+            feedback: L("Keep your arms parallel to the floor")
+        )
+        return eval.build(successFeedback: L("Beautiful Warrior II!"))
     }
 }
 
@@ -126,10 +159,14 @@ struct VirabhadrasanaIIAlgorithm: YogaPoseAlgorithm {
 struct TriangleAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "triangle"
 
-    func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let legs = resolveTwoLegs(joints),
+    func analyzeDetailed(
+        joints: PoseJointMap,
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        guard let legs = resolveTwoLegs(joints, context: context),
               let lWrist = joints[.leftWrist], let rWrist = joints[.rightWrist] else {
-            return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Step fully into the frame, facing the camera"))
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Step fully into the frame, facing the camera"))
         }
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         let lAngle = legs.leftKneeAngle, rAngle = legs.rightKneeAngle
@@ -138,15 +175,15 @@ struct TriangleAlgorithm: YogaPoseAlgorithm {
 
         eval.checkCondition(legs.stanceWidth >= 0.28 - offPad, joints: [.leftAnkle, .rightAnkle],
                             nearPass: legs.stanceWidth >= 0.22 - offPad,
-                            feedback: String(localized: "Step your feet wider apart"))
+                            feedback: L("Step your feet wider apart"))
         eval.checkAngle(from: checkSide.hip, vertex: checkSide.knee, to: checkSide.ankle,
                         degrees: min(lAngle, rAngle), min: 155 - pad, max: 180,
-                        failBelow: String(localized: "Keep both legs straight"), isPrimary: true)
+                        failBelow: L("Keep both legs straight"), isPrimary: true)
         let armSpread = abs(lWrist.y - rWrist.y)
         eval.checkCondition(armSpread >= 0.3 - offPad, joints: [.leftWrist, .rightWrist],
                             nearPass: armSpread >= 0.22 - offPad,
-                            feedback: String(localized: "Open your arms in a line — one up, one down"))
-        return eval.build(successFeedback: String(localized: "Lovely triangle — lengthen both sides."))
+                            feedback: L("Open your arms in a line — one up, one down"))
+        return eval.build(successFeedback: L("Lovely triangle — lengthen both sides."))
     }
 }
 
@@ -160,28 +197,36 @@ struct UtkatasanaAlgorithm: YogaPoseAlgorithm {
         let ankle, knee, hip, shoulder, wrist: CGPoint
     }
 
-    func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        let resolved: Side? = resolveSide { n in
-            guard let an = joints[n.ankle], let kn = joints[n.knee],
-                  let hp = joints[n.hip], let sh = joints[n.shoulder], let wr = joints[n.wrist] else { return nil }
-            return Side(names: n, ankle: an, knee: kn, hip: hp, shoulder: sh, wrist: wr)
-        }
+    func analyzeDetailed(
+        joints: PoseJointMap,
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        let resolved: Side? = resolveSide(
+            context: context,
+            jointKeys: { [$0.ankle, $0.knee, $0.hip, $0.shoulder, $0.wrist] },
+            extract: { n in
+                guard let an = joints[n.ankle], let kn = joints[n.knee],
+                      let hp = joints[n.hip], let sh = joints[n.shoulder], let wr = joints[n.wrist] else { return nil }
+                return Side(names: n, ankle: an, knee: kn, hip: hp, shoulder: sh, wrist: wr)
+            }
+        )
         guard let s = resolved else {
-            return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Turn sideways to the camera"))
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Turn sideways to the camera"))
         }
-        let pad = tolerance.anglePaddingDegrees
+        let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
 
         eval.checkAngle(from: s.names.hip, vertex: s.names.knee, to: s.names.ankle,
-                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 70 - pad, max: 140 + pad,
-                        failBelow: String(localized: "Don't squat so deep"),
-                        failAbove: String(localized: "Sit lower, bend your knees"), isPrimary: true)
+                        degrees: s.hip.angle(to: s.knee, p3: s.ankle, aspectRatio: context.aspectRatio), min: 70 - pad, max: 140 + pad,
+                        failBelow: L("Don't squat so deep"),
+                        failAbove: L("Sit lower, bend your knees"), isPrimary: true)
         eval.checkAngle(from: s.names.knee, vertex: s.names.hip, to: s.names.shoulder,
-                        degrees: s.knee.angle(to: s.hip, p3: s.shoulder), min: 90 - pad, max: 180,
-                        failBelow: String(localized: "Lift your chest, don't lean too far forward"))
-        eval.checkCondition(s.wrist.y <= s.shoulder.y, joints: [s.names.wrist, s.names.shoulder],
-                            feedback: String(localized: "Raise your arms overhead"))
-        return eval.build(successFeedback: String(localized: "Powerful pose! Hold it!"))
+                        degrees: s.knee.angle(to: s.hip, p3: s.shoulder, aspectRatio: context.aspectRatio), min: 90 - pad, max: 180,
+                        failBelow: L("Lift your chest, don't lean too far forward"))
+        eval.checkCondition(s.wrist.y <= s.shoulder.y + offPad * 0.5, joints: [s.names.wrist, s.names.shoulder],
+                            feedback: L("Raise your arms overhead"))
+        return eval.build(successFeedback: L("Powerful pose! Hold it!"))
     }
 }
 
@@ -190,9 +235,13 @@ struct UtkatasanaAlgorithm: YogaPoseAlgorithm {
 struct HalfMoonAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "half_moon"
 
-    func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let legs = resolveTwoLegs(joints) else {
-            return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Step fully into the frame"))
+    func analyzeDetailed(
+        joints: PoseJointMap,
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        guard let legs = resolveTwoLegs(joints, context: context) else {
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Step fully into the frame"))
         }
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         let leftLifted = legs.lAnkle.y < legs.rAnkle.y - (0.15 - offPad)
@@ -202,14 +251,14 @@ struct HalfMoonAlgorithm: YogaPoseAlgorithm {
         var eval = PoseEvaluationBuilder()
 
         eval.checkCondition(leftLifted || rightLifted, joints: [.leftAnkle, .rightAnkle],
-                            feedback: String(localized: "Lift one leg up, parallel to the floor"))
+                            feedback: L("Lift one leg up, parallel to the floor"))
         eval.checkAngle(from: standing.hip, vertex: standing.knee, to: standing.ankle,
                         degrees: leftLifted ? legs.rightKneeAngle : legs.leftKneeAngle,
-                        min: 160 - pad, max: 180, failBelow: String(localized: "Straighten your standing leg"), isPrimary: true)
+                        min: 160 - pad, max: 180, failBelow: L("Straighten your standing leg"), isPrimary: true)
         eval.checkAngle(from: lifted.hip, vertex: lifted.knee, to: lifted.ankle,
                         degrees: leftLifted ? legs.leftKneeAngle : legs.rightKneeAngle,
-                        min: 150 - pad, max: 180, failBelow: String(localized: "Extend your lifted leg straight"))
-        return eval.build(successFeedback: String(localized: "Floating half moon — find your balance!"))
+                        min: 150 - pad, max: 180, failBelow: L("Extend your lifted leg straight"))
+        return eval.build(successFeedback: L("Floating half moon — find your balance!"))
     }
 }
 
@@ -218,37 +267,48 @@ struct HalfMoonAlgorithm: YogaPoseAlgorithm {
 struct StandingForwardFoldAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "standing_forward_fold"
 
-    func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let s = bestLegTorso(joints) else {
-            return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Turn sideways so the camera sees your full body"))
+    func analyzeDetailed(
+        joints: PoseJointMap,
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        guard let s = bestLegTorso(joints, context: context) else {
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Turn sideways so the camera sees your full body"))
         }
-        let pad = tolerance.anglePaddingDegrees
+        let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
+        eval.checkCondition(s.hip.y < s.ankle.y - (0.15 - offPad),
+                            joints: [s.names.hip, s.names.ankle],
+                            feedback: L("Stand tall before folding forward from your hips"))
         eval.checkAngle(from: s.names.hip, vertex: s.names.knee, to: s.names.ankle,
-                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 145 - pad, max: 180,
-                        failBelow: String(localized: "Keep your legs mostly straight with a soft micro-bend"))
+                        degrees: s.hip.angle(to: s.knee, p3: s.ankle, aspectRatio: context.aspectRatio), min: 145 - pad, max: 180,
+                        failBelow: L("Keep your legs mostly straight with a soft micro-bend"))
         eval.checkAngle(from: s.names.shoulder, vertex: s.names.hip, to: s.names.ankle,
-                        degrees: s.shoulder.angle(to: s.hip, p3: s.ankle), min: 0, max: 85 + pad,
-                        failAbove: String(localized: "Hinge forward from your hips and fold deeper"), isPrimary: true)
-        return eval.build(successFeedback: String(localized: "Deep fold — release your neck and shoulders."))
+                        degrees: s.shoulder.angle(to: s.hip, p3: s.ankle, aspectRatio: context.aspectRatio), min: 0, max: 85 + pad,
+                        failAbove: L("Hinge forward from your hips and fold deeper"), isPrimary: true)
+        return eval.build(successFeedback: L("Deep fold — release your neck and shoulders."))
     }
 }
 
 struct MalasanaAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "malasana"
 
-    func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let s = bestLegTorso(joints) else {
-            return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Step fully into the frame"))
+    func analyzeDetailed(
+        joints: PoseJointMap,
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        guard let s = bestLegTorso(joints, context: context) else {
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Step fully into the frame"))
         }
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
         eval.checkAngle(from: s.names.hip, vertex: s.names.knee, to: s.names.ankle,
-                        degrees: s.hip.angle(to: s.knee, p3: s.ankle), min: 0, max: 105 + pad,
-                        failAbove: String(localized: "Sink your hips lower into a deep squat"), isPrimary: true)
+                        degrees: s.hip.angle(to: s.knee, p3: s.ankle, aspectRatio: context.aspectRatio), min: 0, max: 105 + pad,
+                        failAbove: L("Sink your hips lower into a deep squat"), isPrimary: true)
         eval.checkCondition(s.shoulder.y < s.hip.y - (0.06 - offPad), joints: [s.names.shoulder, s.names.hip],
-                            feedback: String(localized: "Lift your chest tall and lengthen your spine"))
-        return eval.build(successFeedback: String(localized: "Grounded squat — breathe into your hips."))
+                            feedback: L("Lift your chest tall and lengthen your spine"))
+        return eval.build(successFeedback: L("Grounded squat — breathe into your hips."))
     }
 }
 
@@ -261,8 +321,8 @@ private struct LungeSides {
     let stanceWidth: CGFloat
 }
 
-private func resolveLunge(_ joints: PoseJointMap) -> LungeSides? {
-    guard let legs = resolveTwoLegs(joints) else { return nil }
+private func resolveLunge(_ joints: PoseJointMap, context: PoseAnalysisContext) -> LungeSides? {
+    guard let legs = resolveTwoLegs(joints, context: context) else { return nil }
     let leftIsFront = legs.leftKneeAngle <= legs.rightKneeAngle
     let frontNames: SideJointNames = leftIsFront ? .left : .right
     let backNames: SideJointNames = leftIsFront ? .right : .left
@@ -281,49 +341,57 @@ private func resolveLunge(_ joints: PoseJointMap) -> LungeSides? {
 struct LowLungeAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "low_lunge"
 
-    func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let lunge = resolveLunge(joints) else {
-            return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Step sideways into full view"))
+    func analyzeDetailed(
+        joints: PoseJointMap,
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        guard let lunge = resolveLunge(joints, context: context) else {
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Step sideways into full view"))
         }
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
         eval.checkCondition(lunge.stanceWidth >= 0.18 - offPad, joints: [.leftAnkle, .rightAnkle],
-                            feedback: String(localized: "Step your back leg further behind you"))
+                            feedback: L("Step your back leg further behind you"))
         eval.checkAngle(from: lunge.frontNames.hip, vertex: lunge.frontNames.knee, to: lunge.frontNames.ankle,
-                        degrees: lunge.frontHip.angle(to: lunge.frontKnee, p3: lunge.frontAnkle),
+                        degrees: lunge.frontHip.angle(to: lunge.frontKnee, p3: lunge.frontAnkle, aspectRatio: context.aspectRatio),
                         min: 70 - pad, max: 125 + pad,
-                        failBelow: String(localized: "Ease your front knee slightly back"),
-                        failAbove: String(localized: "Bend your front knee deeper"), isPrimary: true)
+                        failBelow: L("Ease your front knee slightly back"),
+                        failAbove: L("Bend your front knee deeper"), isPrimary: true)
         eval.checkCondition(abs(lunge.frontHip.y - lunge.frontKnee.y) <= 0.22 + offPad,
                             joints: [lunge.frontNames.hip, lunge.frontNames.knee],
-                            feedback: String(localized: "Sink your hips deeper toward your front knee"))
+                            feedback: L("Sink your hips deeper toward your front knee"))
         eval.checkCondition(lunge.shoulder.y < lunge.frontHip.y - (0.08 - offPad),
                             joints: [lunge.shoulderName, lunge.frontNames.hip],
-                            feedback: String(localized: "Lift your torso upright above your hips"))
-        return eval.build(successFeedback: String(localized: "Open hips — lift gently through the chest."))
+                            feedback: L("Lift your torso upright above your hips"))
+        return eval.build(successFeedback: L("Open hips — lift gently through the chest."))
     }
 }
 
 struct LizardLungeAlgorithm: YogaPoseAlgorithm {
     let targetPoseName = "lizard_lunge"
 
-    func analyzeDetailed(joints: PoseJointMap, tolerance: PoseToleranceLevel) -> PoseAnalysisResult {
-        guard let lunge = resolveLunge(joints) else {
-            return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Step sideways into full view"))
+    func analyzeDetailed(
+        joints: PoseJointMap,
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        guard let lunge = resolveLunge(joints, context: context) else {
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Step sideways into full view"))
         }
         let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
         var eval = PoseEvaluationBuilder()
         eval.checkCondition(lunge.stanceWidth >= 0.20 - offPad, joints: [.leftAnkle, .rightAnkle],
-                            feedback: String(localized: "Slide your back leg further behind you"))
+                            feedback: L("Slide your back leg further behind you"))
         eval.checkAngle(from: lunge.frontNames.hip, vertex: lunge.frontNames.knee, to: lunge.frontNames.ankle,
-                        degrees: lunge.frontHip.angle(to: lunge.frontKnee, p3: lunge.frontAnkle),
+                        degrees: lunge.frontHip.angle(to: lunge.frontKnee, p3: lunge.frontAnkle, aspectRatio: context.aspectRatio),
                         min: 55 - pad, max: 120 + pad,
-                        failBelow: String(localized: "Shift slightly back over your front heel"),
-                        failAbove: String(localized: "Bend deeply into your front knee"), isPrimary: true)
+                        failBelow: L("Shift slightly back over your front heel"),
+                        failAbove: L("Bend deeply into your front knee"), isPrimary: true)
         eval.checkAngle(from: lunge.shoulderName, vertex: lunge.frontNames.hip, to: lunge.frontNames.knee,
-                        degrees: lunge.shoulder.angle(to: lunge.frontHip, p3: lunge.frontKnee),
+                        degrees: lunge.shoulder.angle(to: lunge.frontHip, p3: lunge.frontKnee, aspectRatio: context.aspectRatio),
                         min: 0, max: 75 + pad,
-                        failAbove: String(localized: "Lower your chest closer to the mat inside your front leg"))
-        return eval.build(successFeedback: String(localized: "Deep lizard lunge — soften into the stretch."))
+                        failAbove: L("Lower your chest closer to the mat inside your front leg"))
+        return eval.build(successFeedback: L("Deep lizard lunge — soften into the stretch."))
     }
 }

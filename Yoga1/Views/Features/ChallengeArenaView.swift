@@ -14,7 +14,7 @@ struct ChallengeArenaView: View {
         let palette = themeManager.palette(for: colorScheme)
 
         ZStack {
-            SanctuaryBackdropView(animate: true)
+            SanctuaryBackdropView(animate: false)
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 20) {
@@ -72,8 +72,11 @@ struct ChallengeArenaView: View {
             }
         )
         .fullScreenCover(item: $practiceQuest) { quest in
-            GuidedSessionView(plan: Self.practicePlan(for: quest)) { minutes, _ in
-                if minutes >= 1 {
+            let plan = Self.practicePlan(for: quest)
+            GuidedSessionView(plan: plan) { minutes, completedPoses in
+                let majority = max(1, (quest.duration + 1) / 2)
+                let allPosesHeld = !plan.poses.isEmpty && completedPoses >= plan.poses.count
+                if minutes >= majority || allPosesHeld {
                     app.markQuestCompleted(quest.keyPrefix)
                 }
             }
@@ -81,46 +84,53 @@ struct ChallengeArenaView: View {
         }
     }
 
-    /// Builds a real guided flow sized to the quest duration from library poses.
+    /// Builds a real guided flow sized to the quest duration with distinct themed poses per quest.
     private static func practicePlan(for quest: ChallengeQuest) -> DailyPlan {
-        let targetSeconds = max(60, quest.duration * 60)
-        let pool = YogaLibrary.poses
-        var poses: [YogaPose] = []
-        var seconds = 0
-        var i = 0
-        while seconds < targetSeconds && !pool.isEmpty && poses.count < 8 {
-            let pose = pool[i % pool.count]
-            poses.append(pose)
-            seconds += pose.holdSeconds
-            i += 1
+        let goal: FlowGoal
+        let zones: Set<BodyFocusZone>
+        let level: Int
+        let includeBreathing: Bool
+
+        switch quest.keyPrefix {
+        case "quest.1":
+            goal = .energy
+            zones = [.core, .shoulders, .back]
+            level = 2
+            includeBreathing = false
+        case "quest.2":
+            goal = .stressRelief
+            zones = [.calm, .hips, .back]
+            level = 1
+            includeBreathing = true
+        default:
+            goal = .strength
+            zones = [.core, .hips, .hamstrings]
+            level = 3
+            includeBreathing = true
         }
-        if poses.isEmpty, let fallback = pool.first {
-            poses = [fallback]
-            seconds = fallback.holdSeconds
-        }
-        if seconds < targetSeconds, let last = poses.last {
-            let extra = targetSeconds - seconds
-            poses[poses.count - 1] = YogaPose(
-                key: last.key,
-                sanskrit: last.sanskrit,
-                level: last.level,
-                holdSeconds: last.holdSeconds + extra,
-                gradient: last.gradient,
-                category: last.category,
-                stepCount: last.stepCount
-            )
-        }
-        return DailyPlan(
+
+        let request = FlowBuilderRequest(
+            goal: goal,
+            focusZones: zones,
+            level: level,
+            durationMinutes: quest.duration,
+            includeBreathing: includeBreathing,
+            customTitle: quest.title
+        )
+        let generated = FlowBuilderEngine.build(request: request)
+        var plan = generated.toDailyPlan()
+        plan = DailyPlan(
             title: quest.title,
             focusLabel: quest.subtitle,
-            poses: poses,
-            breath: nil,
+            poses: plan.poses,
+            breath: plan.breath,
             totalMinutes: quest.duration,
             rationaleChips: [],
             isEaseBack: false,
             intensity: .balanced,
             gradient: quest.palette
         )
+        return plan
     }
 }
 
@@ -147,16 +157,21 @@ private struct QuestRow: View {
                 Text(quest.subtitle)
                     .font(SanctuaryFont.roundedBody(12))
                     .foregroundStyle(palette.textSecondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.82)
 
                 HStack(spacing: 12) {
                     Label("\(quest.duration) min", systemImage: "clock")
                         .font(SanctuaryFont.roundedCaption(11))
                         .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
 
                     Label(quest.reward, systemImage: "gift.fill")
                         .font(SanctuaryFont.roundedCaption(11))
                         .foregroundStyle(palette.secondaryAccent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
                 .padding(.top, 2)
             }
@@ -174,17 +189,16 @@ private struct QuestRow: View {
             }
         }
         .padding(16)
-        .sanctuaryGlass(cornerRadius: 24, tint: tint)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card, tint: tint)
         .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: SanctuaryRadius.card, style: .continuous)
                 .strokeBorder(isDone ? palette.primaryAccent.opacity(0.45) : Color.clear, lineWidth: 1.4)
         )
-        .card3DTilt(maxTilt: 7.0, cornerRadius: 24.0, specularGlare: true)
     }
 
     @ViewBuilder
     private func questEmblem(assetName: String) -> some View {
-        if UIImage(named: assetName) != nil {
+        if BundledAssetRegistry.hasImage(named: assetName) {
             SanctuaryArtworkPortal(assetName: assetName, size: 54, shape: .rounded(16), borderWidth: 1.0, shadowRadius: 6)
         } else {
             ZStack {
@@ -225,7 +239,7 @@ private struct QuestDetailSheet: View {
         let activeText: Color = palette.isDark ? .black : .white
 
         ZStack {
-            SanctuaryBackdropView(animate: true)
+            SanctuaryBackdropView(animate: false)
 
             VStack(spacing: 22) {
                 HStack {
@@ -240,11 +254,12 @@ private struct QuestDetailSheet: View {
                             .frame(width: 34, height: 34)
                             .sanctuaryGlass(cornerRadius: 17)
                     }
+                    .accessibilityLabel(L("Close"))
                 }
                 .padding(.top)
 
                 VStack(spacing: 14) {
-                    if UIImage(named: questAsset) != nil {
+                    if BundledAssetRegistry.hasImage(named: questAsset) {
                         SanctuaryArtworkPortal(assetName: questAsset, size: 104, shape: .rounded(26), borderWidth: 1.2, shadowRadius: 10)
                     } else {
                         ZStack {

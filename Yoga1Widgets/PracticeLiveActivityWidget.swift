@@ -17,9 +17,18 @@ private enum LiveActivityColors {
 }
 
 struct PracticeLiveActivityWidget: Widget {
+    private var widgetLocale: Locale {
+        switch WidgetDataStore.sharedDefaults().string(forKey: "yoga_selected_language_v1") {
+        case "en": return Locale(identifier: "en")
+        case "ru": return Locale(identifier: "ru")
+        default: return .autoupdatingCurrent
+        }
+    }
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PracticeActivityAttributes.self) { context in
             lockScreenBanner(context: context)
+                .environment(\.locale, widgetLocale)
                 .activityBackgroundTint(LiveActivityColors.background.opacity(0.92))
                 .activitySystemActionForegroundColor(LiveActivityColors.sage)
                 .widgetURL(LiveActivityDeepLink.activePractice)
@@ -34,11 +43,14 @@ struct PracticeLiveActivityWidget: Widget {
                             .font(.system(size: 13, weight: .semibold, design: .serif))
                             .foregroundStyle(LiveActivityColors.primaryText)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.78)
                     }
+                    .environment(\.locale, widgetLocale)
                 }
 
                 DynamicIslandExpandedRegion(.trailing) {
                     countdownBadge(state: context.state, isStale: context.isStale)
+                        .environment(\.locale, widgetLocale)
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
@@ -49,11 +61,13 @@ struct PracticeLiveActivityWidget: Widget {
                                     .font(.system(size: 13, weight: .medium, design: .rounded))
                                     .foregroundStyle(LiveActivityColors.terracotta)
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.78)
                             } else {
                                 Text(context.state.currentStepTitle)
                                     .font(.system(size: 13, weight: .medium, design: .rounded))
                                     .foregroundStyle(LiveActivityColors.primaryText)
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.78)
                             }
 
                             Spacer(minLength: 4)
@@ -73,6 +87,7 @@ struct PracticeLiveActivityWidget: Widget {
                             )
                     }
                     .padding(.top, 2)
+                    .environment(\.locale, widgetLocale)
                 }
             } compactLeading: {
                 Image(systemName: context.attributes.kind.symbolName)
@@ -80,6 +95,7 @@ struct PracticeLiveActivityWidget: Widget {
                     .foregroundStyle(LiveActivityColors.sage)
             } compactTrailing: {
                 compactTrailingTimer(state: context.state, isStale: context.isStale)
+                    .environment(\.locale, widgetLocale)
             } minimal: {
                 Image(systemName: context.attributes.kind.symbolName)
                     .font(.system(size: 12, weight: .semibold))
@@ -107,6 +123,7 @@ struct PracticeLiveActivityWidget: Widget {
                             .font(.system(size: 14, weight: .semibold, design: .serif))
                             .foregroundStyle(LiveActivityColors.primaryText)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.78)
 
                         if context.state.totalSteps > 1 {
                             Text(verbatim: "\(context.state.stepIndex)/\(context.state.totalSteps)")
@@ -123,11 +140,13 @@ struct PracticeLiveActivityWidget: Widget {
                             .font(.system(size: 12, weight: .medium, design: .rounded))
                             .foregroundStyle(LiveActivityColors.terracotta)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.78)
                     } else {
                         Text(context.state.currentStepTitle)
                             .font(.system(size: 12, weight: .medium, design: .rounded))
                             .foregroundStyle(LiveActivityColors.secondaryText)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.78)
                     }
                 }
 

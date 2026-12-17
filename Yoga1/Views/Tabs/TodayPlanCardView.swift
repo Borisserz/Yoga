@@ -1,7 +1,7 @@
 import Foundation
 internal import SwiftUI
 
-/// Adaptive daily practice hero card with Dual Sanctuary styling, Liquid Glass, and 3D specular tilt.
+/// Adaptive daily practice hero card with Dual Sanctuary styling, Liquid Glass, style menu, and shuffle.
 struct TodayPlanCardView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
@@ -10,46 +10,136 @@ struct TodayPlanCardView: View {
     let plan: DailyPlan
     let onStart: () -> Void
     @Binding var expandedWhy: Bool
+    var selectedArchetype: DailyPracticeArchetype?
+    var onShuffle: (() -> Void)?
+    var onSelectArchetype: ((DailyPracticeArchetype?) -> Void)?
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
-        let cardTint = (plan.gradient.first ?? palette.primaryAccent).opacity(palette.isDark ? 0.14 : 0.10)
+        let cardTint = (palette.isDark ? (plan.gradient.first ?? palette.primaryAccent) : palette.primaryAccent)
+            .opacity(palette.isDark ? 0.14 : 0.08)
+        let poseAnimationID = plan.poses.map(\.key)
 
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 14) {
             headerSection(palette: palette)
             whySection(palette: palette)
             chipsRow(palette: palette)
             posesList(palette: palette)
             startButton(palette: palette)
         }
-        .padding(22)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .sanctuaryGlass(cornerRadius: 28, tint: cardTint)
-        .card3DTilt(maxTilt: 10, cornerRadius: 28, specularGlare: true)
+        .sanctuaryGlass(cornerRadius: SanctuaryRadius.hero, tint: cardTint)
+        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: plan.title)
+        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: poseAnimationID)
     }
+}
 
-    private func headerSection(palette: SanctuaryPalette) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+private extension TodayPlanCardView {
+    func headerSection(palette: SanctuaryPalette) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                styleSelectorPill(palette: palette)
+                Spacer(minLength: 4)
+                Label(L("%lld min", plan.totalMinutes), systemImage: "clock")
+                    .font(SanctuaryFont.roundedCaption(12))
+                    .foregroundStyle(palette.primaryAccent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+                    .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+
+                if let onShuffle {
+                    Button(action: onShuffle) {
+                        Image(systemName: "shuffle")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(palette.primaryAccent)
+                            .frame(width: 32, height: 32)
+                            .sanctuaryGlass(cornerRadius: 16, interactive: true)
+                    }
+                    .buttonStyle(.tactile)
+                    .accessibilityLabel(L("Try another routine"))
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
                 Text(plan.title)
                     .font(SanctuaryFont.serifTitle(24))
                     .foregroundStyle(palette.textPrimary)
-                Text("Today's Practice")
-                    .font(SanctuaryFont.roundedCaption(12))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.84)
+                Text(plan.subtitle ?? L("Today's Practice"))
+                    .font(SanctuaryFont.roundedBody(13))
                     .foregroundStyle(palette.textSecondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.88)
             }
-            Spacer(minLength: 8)
-            Label(L("%lld min", plan.totalMinutes), systemImage: "clock")
-                .font(SanctuaryFont.roundedCaption(12))
-                .foregroundStyle(palette.primaryAccent)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(palette.primaryAccent.opacity(0.14), in: Capsule())
-                .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
         }
     }
 
-    private func whySection(palette: SanctuaryPalette) -> some View {
+    @ViewBuilder
+    func styleSelectorPill(palette: SanctuaryPalette) -> some View {
+        let label = HStack(spacing: 5) {
+            Image(systemName: plan.symbolName ?? "sparkles")
+                .font(.system(size: 11, weight: .bold))
+            Text(plan.styleBadge ?? L("Today's Practice"))
+                .font(SanctuaryFont.roundedCaption(11))
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+            if onSelectArchetype != nil {
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .bold))
+            }
+        }
+        .foregroundStyle(palette.primaryAccent)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+        .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+
+        if let onSelectArchetype {
+            Menu {
+                Button {
+                    onSelectArchetype(nil)
+                } label: {
+                    HStack {
+                        Label(L("Auto-picked for today"), systemImage: "wand.and.stars")
+                        if selectedArchetype == nil {
+                            Spacer()
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+
+                ForEach(PracticeIntensity.allCases) { groupIntensity in
+                    Section(groupIntensity.title) {
+                        ForEach(DailyPracticeArchetype.archetypes(for: groupIntensity, includeEaseBack: false)) { arch in
+                            Button {
+                                onSelectArchetype(arch)
+                            } label: {
+                                HStack {
+                                    Label(arch.title, systemImage: arch.symbolName)
+                                    if plan.archetype == arch {
+                                        Spacer()
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } label: {
+                label
+            }
+        } else {
+            label
+        }
+    }
+
+    func whySection(palette: SanctuaryPalette) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Button {
                 let anim: Animation? = reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75)
@@ -76,7 +166,7 @@ struct TodayPlanCardView: View {
                 Text(
                     L(
                         "Tailored to your goal of %@, your focus on %@, and today's energy.",
-                        plan.rationaleChips.first ?? "",
+                        plan.goalLabel ?? plan.rationaleChips.first ?? "",
                         plan.focusLabel
                     )
                 )
@@ -98,7 +188,7 @@ struct TodayPlanCardView: View {
         )
     }
 
-    private func chipsRow(palette: SanctuaryPalette) -> some View {
+    func chipsRow(palette: SanctuaryPalette) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(Array(plan.rationaleChips.enumerated()), id: \.offset) { _, chip in
@@ -117,7 +207,7 @@ struct TodayPlanCardView: View {
         }
     }
 
-    private func posesList(palette: SanctuaryPalette) -> some View {
+    func posesList(palette: SanctuaryPalette) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(plan.poses.enumerated()), id: \.element.id) { index, pose in
                 poseRow(index: index + 1, pose: pose, palette: palette)
@@ -137,12 +227,11 @@ struct TodayPlanCardView: View {
         )
     }
 
-    private func poseRow(index: Int, pose: YogaPose, palette: SanctuaryPalette) -> some View {
+    func poseRow(index: Int, pose: YogaPose, palette: SanctuaryPalette) -> some View {
         HStack(spacing: 12) {
             stepBadge(index: index, palette: palette)
 
-            AnimatedPoseView(pose: pose, size: 36)
-                .clipShape(Circle())
+            AnimatedPoseView(pose: pose, size: 36, animateFrames: false)
                 .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
                 .shadow(color: pose.gradient.first?.opacity(0.25) ?? .clear, radius: 4)
 
@@ -150,6 +239,7 @@ struct TodayPlanCardView: View {
                 .font(SanctuaryFont.roundedBody(14).weight(.semibold))
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.82)
 
             Spacer()
 
@@ -159,7 +249,7 @@ struct TodayPlanCardView: View {
         }
     }
 
-    private func breathRow(index: Int, breath: BreathPattern, palette: SanctuaryPalette) -> some View {
+    func breathRow(index: Int, breath: BreathPattern, palette: SanctuaryPalette) -> some View {
         HStack(spacing: 12) {
             stepBadge(index: index, palette: palette)
 
@@ -183,12 +273,17 @@ struct TodayPlanCardView: View {
                 .font(SanctuaryFont.roundedBody(14).weight(.semibold))
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.82)
 
             Spacer()
+
+            Text(L("%lld Rounds", breath.rounds))
+                .font(SanctuaryFont.roundedCaption(12).monospacedDigit())
+                .foregroundStyle(palette.textSecondary)
         }
     }
 
-    private func stepBadge(index: Int, palette: SanctuaryPalette) -> some View {
+    func stepBadge(index: Int, palette: SanctuaryPalette) -> some View {
         Text("\(index)")
             .font(SanctuaryFont.roundedCaption(11).monospacedDigit())
             .foregroundStyle(palette.primaryAccent)
@@ -197,7 +292,7 @@ struct TodayPlanCardView: View {
             .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
     }
 
-    private func startButton(palette: SanctuaryPalette) -> some View {
+    func startButton(palette: SanctuaryPalette) -> some View {
         Button(action: onStart) {
             Label("Start practice", systemImage: "play.fill")
                 .font(SanctuaryFont.roundedTitle(16))

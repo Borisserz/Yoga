@@ -10,13 +10,14 @@ private enum WidgetDeepLinkURL {
 private struct SanctuaryWidgetPalette {
     let isDark: Bool
 
-    static let parchment = Color(red: 0.961, green: 0.949, blue: 0.922) // #F5F2EB
-    static let obsidian = Color(red: 0.043, green: 0.055, blue: 0.051)  // #0B0E0D
-    static let sage = Color(red: 0.659, green: 0.722, blue: 0.600)      // #A8B899
-    static let deepSage = Color(red: 0.310, green: 0.478, blue: 0.396)  // #4F7A65
-    static let terracotta = Color(red: 0.769, green: 0.482, blue: 0.357) // #C47B5B
+    static let warmSand = Color(red: 0.965, green: 0.945, blue: 0.914)      // #F6F1E9
+    static let obsidianJade = Color(red: 0.047, green: 0.067, blue: 0.063)  // #0C1110
+    static let nightJade = Color(red: 0.239, green: 0.839, blue: 0.710)     // #3DD6B5
+    static let deepSage = Color(red: 0.310, green: 0.478, blue: 0.396)      // #4F7A65
+    static let warmGold = Color(red: 0.898, green: 0.722, blue: 0.412)      // #E5B869
+    static let terracotta = Color(red: 0.788, green: 0.435, blue: 0.294)    // #C96F4B
 
-    var background: Color { isDark ? Self.obsidian : Self.parchment }
+    var background: Color { isDark ? Self.obsidianJade : Self.warmSand }
     var cardSurface: Color {
         isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.04)
     }
@@ -27,11 +28,11 @@ private struct SanctuaryWidgetPalette {
         isDark ? Color(red: 0.957, green: 0.969, blue: 0.961) : Color(red: 0.118, green: 0.141, blue: 0.129)
     }
     var secondaryText: Color {
-        isDark ? Color(red: 0.635, green: 0.698, blue: 0.675) : Color(red: 0.369, green: 0.400, blue: 0.373)
+        isDark ? Color(red: 0.624, green: 0.690, blue: 0.667) : Color(red: 0.369, green: 0.400, blue: 0.373)
     }
-    var accent: Color { isDark ? Self.sage : Self.deepSage }
-    var softSage: Color { Self.sage }
-    var warmAccent: Color { Self.terracotta }
+    var accent: Color { isDark ? Self.nightJade : Self.deepSage }
+    var softSage: Color { Self.nightJade }
+    var warmAccent: Color { isDark ? Self.warmGold : Self.terracotta }
 }
 
 struct SanctuaryProgressEntry: TimelineEntry {
@@ -51,11 +52,18 @@ struct SanctuaryProgressProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SanctuaryProgressEntry>) -> Void) {
         let now = Date()
-        let snapshot = WidgetDataStore.load()
-        let nextHour = Calendar.current.date(byAdding: .hour, value: 1, to: now)
+        let cal = Calendar.current
+        let snapshot = WidgetDataStore.load(now: now)
+        let nextHour = cal.date(byAdding: .hour, value: 1, to: now)
             ?? now.addingTimeInterval(3600)
+        let tomorrowStart = cal.startOfDay(for: cal.date(byAdding: .day, value: 1, to: now) ?? nextHour)
+        let refreshDate = min(nextHour, tomorrowStart)
         let entry = SanctuaryProgressEntry(date: now, snapshot: snapshot)
-        completion(Timeline(entries: [entry], policy: .after(nextHour)))
+        var entries = [entry]
+        if tomorrowStart <= nextHour {
+            entries.append(SanctuaryProgressEntry(date: tomorrowStart, snapshot: snapshot.normalized(at: tomorrowStart, calendar: cal)))
+        }
+        completion(Timeline(entries: entries, policy: .after(refreshDate)))
     }
 }
 
@@ -82,6 +90,14 @@ private struct SanctuaryProgressWidgetView: View {
         SanctuaryWidgetPalette(isDark: colorScheme == .dark)
     }
 
+    private var widgetLocale: Locale {
+        switch WidgetDataStore.sharedDefaults().string(forKey: "yoga_selected_language_v1") {
+        case "en": return Locale(identifier: "en")
+        case "ru": return Locale(identifier: "ru")
+        default: return .autoupdatingCurrent
+        }
+    }
+
     var body: some View {
         Group {
             switch family {
@@ -97,6 +113,7 @@ private struct SanctuaryProgressWidgetView: View {
                 smallView
             }
         }
+        .environment(\.locale, widgetLocale)
         .widgetURL(WidgetDeepLinkURL.sanctuary)
         .containerBackground(for: .widget) {
             widgetBackground
@@ -140,10 +157,7 @@ private struct SanctuaryProgressWidgetView: View {
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 6) {
-                Image(systemName: stageSymbol(for: snapshot.sanctuaryStageRawValue))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(palette.accent)
-                    .widgetAccentable()
+                stageCrest(rawValue: snapshot.sanctuaryStageRawValue, size: 28)
 
                 Spacer(minLength: 4)
 
@@ -154,7 +168,7 @@ private struct SanctuaryProgressWidgetView: View {
 
             HStack(alignment: .bottom, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(snapshot.sanctuaryStageTitle)
+                    Text(localizedStageTitle(for: snapshot.sanctuaryStageRawValue))
                         .font(.system(size: 15, weight: .semibold, design: .serif))
                         .foregroundStyle(palette.primaryText)
                         .lineLimit(2)
@@ -164,6 +178,7 @@ private struct SanctuaryProgressWidgetView: View {
                         .font(.system(size: 11, weight: .medium, design: .rounded))
                         .foregroundStyle(snapshot.practicedToday ? palette.accent : palette.secondaryText)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.72)
                 }
 
                 Spacer(minLength: 0)
@@ -184,13 +199,10 @@ private struct SanctuaryProgressWidgetView: View {
 
         return HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: stageSymbol(for: snapshot.sanctuaryStageRawValue))
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(palette.accent)
-                        .widgetAccentable()
+                HStack(spacing: 8) {
+                    stageCrest(rawValue: snapshot.sanctuaryStageRawValue, size: 30)
 
-                    Text(snapshot.sanctuaryStageTitle)
+                    Text(localizedStageTitle(for: snapshot.sanctuaryStageRawValue))
                         .font(.system(size: 16, weight: .semibold, design: .serif))
                         .foregroundStyle(palette.primaryText)
                         .lineLimit(1)
@@ -206,10 +218,14 @@ private struct SanctuaryProgressWidgetView: View {
                         Text("\(snapshot.totalXP) XP")
                             .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
                             .foregroundStyle(palette.primaryText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                         Spacer(minLength: 4)
                         Text(snapshot.xpToNextStage > 0 ? "\(snapshot.xpToNextStage) left" : "Max")
                             .font(.system(size: 10, weight: .medium, design: .rounded).monospacedDigit())
                             .foregroundStyle(palette.secondaryText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     }
                 }
 
@@ -222,6 +238,7 @@ private struct SanctuaryProgressWidgetView: View {
                         .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(palette.secondaryText)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.72)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -239,17 +256,21 @@ private extension SanctuaryProgressWidgetView {
                     .font(.system(size: 10, weight: .bold, design: .rounded))
                     .tracking(0.8)
                     .foregroundStyle(palette.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 Spacer(minLength: 4)
                 Text("Sanctuary")
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
                     .foregroundStyle(palette.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
 
-            Text(snapshot.suggestedPracticeTitle)
+            suggestedPracticeTitleText(snapshot.suggestedPracticeTitle)
                 .font(.system(size: 15, weight: .semibold, design: .serif))
                 .foregroundStyle(palette.primaryText)
                 .lineLimit(2)
-                .minimumScaleFactor(0.85)
+                .minimumScaleFactor(0.82)
 
             Text("\(max(1, snapshot.suggestedMinutes)) min")
                 .font(.system(size: 12, weight: .medium, design: .rounded).monospacedDigit())
@@ -265,6 +286,7 @@ private extension SanctuaryProgressWidgetView {
                         Text(snapshot.practicedToday ? "Practice Again" : "Start Today")
                             .font(.system(size: 12, weight: .bold, design: .rounded))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.72)
                     }
                     .foregroundStyle(palette.isDark ? Color.black : Color.white)
                     .frame(maxWidth: .infinity)
@@ -313,9 +335,10 @@ private extension SanctuaryProgressWidgetView {
                     .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
                 Text(verbatim: "•")
                     .foregroundStyle(.secondary)
-                Text(snapshot.sanctuaryStageTitle)
+                Text(localizedStageTitle(for: snapshot.sanctuaryStageRawValue))
                     .font(.system(size: 12, weight: .semibold, design: .serif))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.72)
             }
 
             ProgressView(value: weeklyProgress)
@@ -325,8 +348,27 @@ private extension SanctuaryProgressWidgetView {
                 .font(.system(size: 11, weight: .medium, design: .rounded).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.72)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    func localizedStageTitle(for rawValue: Int) -> LocalizedStringKey {
+        switch rawValue {
+        case 2: return "Stone Courtyard"
+        case 3: return "Bamboo Grove"
+        case 4: return "Lotus Pond"
+        case 5: return "Mist Pavilion"
+        case 6: return "Eternal Sanctuary"
+        default: return "Seedling"
+        }
+    }
+
+    func suggestedPracticeTitleText(_ title: String) -> Text {
+        if title == "Morning Flow" || title == "Daily Yoga" {
+            return Text(LocalizedStringKey(title))
+        }
+        return Text(title)
     }
 
     func streakPill(days: Int) -> some View {
@@ -344,13 +386,41 @@ private extension SanctuaryProgressWidgetView {
         .background(palette.warmAccent.opacity(palette.isDark ? 0.18 : 0.14), in: Capsule())
     }
 
+    func stageCrest(rawValue: Int, size: CGFloat) -> some View {
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [palette.accent.opacity(palette.isDark ? 0.28 : 0.20), palette.warmAccent.opacity(0.06)],
+                        center: .center,
+                        startRadius: 2,
+                        endRadius: size * 0.6
+                    )
+                )
+            Circle()
+                .strokeBorder(palette.accent.opacity(0.35), lineWidth: 1)
+            Image(systemName: stageSymbol(for: rawValue))
+                .font(.system(size: size * 0.45, weight: .semibold))
+                .foregroundStyle(palette.accent)
+                .widgetAccentable()
+        }
+        .frame(width: size, height: size)
+    }
+
     func weeklyGoalRing(progress: Double, sessions: Int, target: Int) -> some View {
         ZStack {
             Circle()
                 .stroke(palette.border, lineWidth: 5)
             Circle()
                 .trim(from: 0, to: progress)
-                .stroke(palette.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                .stroke(
+                    LinearGradient(
+                        colors: [palette.accent, palette.warmAccent],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    style: StrokeStyle(lineWidth: 5, lineCap: .round)
+                )
                 .rotationEffect(.degrees(-90))
                 .widgetAccentable()
             Text(verbatim: "\(sessions)/\(target)")

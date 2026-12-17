@@ -16,7 +16,7 @@ struct MeditationLibraryView: View {
         let palette = themeManager.palette(for: colorScheme)
 
         ZStack {
-            SanctuaryBackdropView(animate: animateBackground)
+            SanctuaryBackdropView(animate: false)
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("Find your calm")
@@ -54,6 +54,7 @@ struct MeditationLibraryView: View {
         .navigationTitle("Meditation")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { animateBackground = true }
+        .onDisappear { animateBackground = false }
     }
 }
 
@@ -103,7 +104,7 @@ private struct MeditationCategoryChip: View {
         let activeText: Color = forcesLightText ? .white : (palette.isDark ? .black : .white)
         Button(action: action) {
             HStack(spacing: 6) {
-                if let assetName, UIImage(named: assetName) != nil {
+                if let assetName, BundledAssetRegistry.hasImage(named: assetName) {
                     Image(decorative: assetName).resizable().scaledToFill().frame(width: 18, height: 18).clipShape(Circle())
                 } else {
                     Image(systemName: icon).font(.system(size: 13, weight: .bold))
@@ -155,12 +156,11 @@ private struct FeaturedMeditationCard: View {
         .padding(20)
         .frame(maxWidth: .infinity, minHeight: 162, alignment: .leading)
         .sanctuaryGlass(cornerRadius: 26, tint: tint)
-        .card3DTilt(maxTilt: 7.0, cornerRadius: 26.0, specularGlare: true)
     }
 
     @ViewBuilder
     private func categoryArtwork(assetName: String) -> some View {
-        if UIImage(named: assetName) != nil {
+        if BundledAssetRegistry.hasImage(named: assetName) {
             SanctuaryArtworkPortal(assetName: assetName, size: 94, shape: .rounded(20), borderWidth: 1.2, shadowRadius: 8)
         } else {
             ZStack {
@@ -183,7 +183,7 @@ private struct MeditationRowCard: View {
         let assetName = "med_cat_\(meditation.category.rawValue)"
 
         HStack(spacing: 14) {
-            if UIImage(named: assetName) != nil {
+            if BundledAssetRegistry.hasImage(named: assetName) {
                 SanctuaryArtworkPortal(assetName: assetName, size: 52, shape: .rounded(14), borderWidth: 1.0, shadowRadius: 4)
             } else {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -205,7 +205,7 @@ private struct MeditationRowCard: View {
                 Image(systemName: meditation.guided ? "waveform" : "timer").font(.caption2).foregroundStyle(palette.textSecondary)
             }
         }
-        .padding(14).sanctuaryGlass(cornerRadius: 20)
+        .padding(14).sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 }
 
@@ -228,7 +228,7 @@ struct MeditationDetailView: View {
         let palette = themeManager.palette(for: colorScheme)
 
         ZStack {
-            SanctuaryBackdropView(animate: true)
+            SanctuaryBackdropView(animate: false)
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
                     meditationOrb(palette: palette)
@@ -276,7 +276,7 @@ struct MeditationDetailView: View {
                     lineWidth: 1.5
                 )
                 .frame(width: 170, height: 170).scaleEffect(pulseOrb && !reduceMotion ? 1.07 : 0.98)
-            if UIImage(named: assetName) != nil {
+            if BundledAssetRegistry.hasImage(named: assetName) {
                 SanctuaryArtworkPortal(assetName: assetName, size: 142, shape: .circle, borderWidth: 1.5, shadowRadius: 12)
                     .scaleEffect(pulseOrb && !reduceMotion ? 1.03 : 0.98)
             } else {
@@ -317,7 +317,7 @@ struct MeditationDetailView: View {
                     Spacer()
                     VStack(alignment: .trailing, spacing: 4) {
                         Text("XP REWARD").font(SanctuaryFont.roundedCaption(10)).foregroundStyle(palette.textSecondary)
-                        Text("+\(meditation.displayMinutes * 15) XP").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.secondaryAccent)
+                        Text("+\(meditation.displayMinutes * AppState.xpPerMinute) XP").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.secondaryAccent)
                     }
                 }
             }

@@ -130,7 +130,13 @@ struct CourseDetailView: View {
                 ForEach(sortedDays) { day in
                     let isUnlocked = checkUnlocked(day: day)
                     if isUnlocked {
-                        NavigationLink(destination: CourseDayDetailView(day: day)) {
+                        NavigationLink(
+                            destination: CourseDayDetailView(
+                                day: day,
+                                courseTitleKey: course.title,
+                                courseLevel: course.level
+                            )
+                        ) {
                             DayCard(day: day, isUnlocked: true, accentColors: accentColors, palette: palette)
                         }
                         .buttonStyle(.tactile)
@@ -168,7 +174,7 @@ private struct DayCard: View {
         HStack(spacing: 16) {
             ZStack(alignment: .bottomTrailing) {
                 if let pose = YogaLibrary.poses.first(where: { $0.key == day.poseName }) {
-                    AnimatedPoseView(pose: pose, size: 42)
+                    AnimatedPoseView(pose: pose, size: 42, animateFrames: false)
                         .opacity(isUnlocked ? 1 : 0.35)
                         .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
                 } else {
@@ -232,7 +238,7 @@ private struct DayCard: View {
         }
         .padding(.vertical, 14)
         .padding(.horizontal, 16)
-        .sanctuaryGlass(cornerRadius: 18)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.inset)
         .opacity(isUnlocked ? 1.0 : 0.72)
     }
 }

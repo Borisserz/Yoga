@@ -18,14 +18,14 @@ enum YogaPoseAIContent {
     static func getAnalysis(for key: String) -> AIPoseAnalysisData {
         // Content dictionaries stay bilingual for now; English is the default/fallback.
         // UI chrome titles are localized via String Catalog in AIPoseGuideView.
-        if Locale.current.language.languageCode?.identifier == "ru" {
+        if AppLocale.isRussian {
             return ruData[key] ?? defaultRu(key)
         }
         return enData[key] ?? defaultEn(key)
     }
 
     static func getCategoryAnalysis(for category: PoseCategory) -> AICategoryAnalysisData {
-        if Locale.current.language.languageCode?.identifier == "ru" {
+        if AppLocale.isRussian {
             return ruCategoryData[category] ?? defaultRuCategory()
         }
         return enCategoryData[category] ?? defaultEnCategory()

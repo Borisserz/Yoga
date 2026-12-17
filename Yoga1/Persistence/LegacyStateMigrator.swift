@@ -9,7 +9,8 @@ enum LegacyStateMigrator {
     static func migrateIfNeeded(
         app: AppState,
         context: ModelContext,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        persistCompletionFlag: Bool = true
     ) {
         guard !defaults.bool(forKey: migratedFlagKey) else { return }
 
@@ -18,12 +19,14 @@ enum LegacyStateMigrator {
                 try context.fetch(FetchDescriptor<SessionRecordModel>()).map(\.recordId)
             )
             for session in app.sessions where !existingSessionIDs.contains(session.id) {
+                let resolvedPoseKeys = session.poseKeys ?? (session.poseKey.map { [$0] } ?? [])
                 context.insert(
                     SessionRecordModel(
                         recordId: session.id,
                         date: session.date,
                         durationMinutes: session.durationMinutes,
                         poseKey: session.poseKey,
+                        poseKeys: resolvedPoseKeys,
                         accuracy: session.accuracy
                     )
                 )
@@ -52,7 +55,9 @@ enum LegacyStateMigrator {
             if context.hasChanges {
                 try context.save()
             }
-            defaults.set(true, forKey: migratedFlagKey)
+            if persistCompletionFlag {
+                defaults.set(true, forKey: migratedFlagKey)
+            }
         } catch {
             #if DEBUG
             print("SwiftData migration failed: \(error.localizedDescription)")

@@ -1,6 +1,6 @@
 # Yoga: Support
 
-Last updated: 28 July 2026
+Last updated: 17 December 2026
 
 Yoga is an iOS app for guided yoga practice, on-device pose feedback, mindfulness, and progress tracking. This page explains how to get help with its main features.
 
@@ -20,13 +20,13 @@ You can change camera permission in iOS Settings. Pose analysis will not work wi
 
 ### Why does Yoga ask for Apple Health access?
 
-With your permission, Yoga can read mindful sessions and yoga workouts and save completed mindful sessions, yoga workouts, and related active energy to Apple Health. You control each permission through Apple Health.
+With your permission, Yoga saves your completed mindful sessions, yoga workouts, and related active energy to Apple Health. Yoga only writes this data and does not read your existing Health records. You control each permission through Apple Health.
 
 You can review Yoga's access in the Health app or iOS Settings. Denying Health access does not prevent you from using Yoga's core practice features.
 
 ### Where are my journal and progress stored?
 
-Journal entries, your profile photo or preset avatar, mood, session history, achievements, course progress, and most practice progress are stored locally on your device. Yoga does not upload journal text or profile photos to Firebase.
+Journal entries, your profile photo or preset avatar, mood, session history, achievements, course progress, and most practice progress are stored locally on your device. Profile photos are never uploaded by Yoga. If you explicitly opt into optional Cloud AI features, only anonymized practice preferences or short mood and journal excerpts are sent to OpenRouter (routing to AI models such as DeepSeek or Google Gemini) via Firebase Cloud Functions (`yogaAiProxy`). An anonymous Firebase token and device-local Keychain identifier (`X-Device-Install-ID`) are checked only at the proxy for daily rate limiting and never sent to the AI provider. You can switch back to Offline Only anytime in Profile Settings.
 
 Your display name, practice minutes, streak, XP, and level are sent to Firebase for the community leaderboard. Your display name and leaderboard statistics may be visible to other Yoga users.
 
@@ -42,7 +42,7 @@ Yes. Yoga does not offer in-app purchases or subscriptions.
 
 Open Profile, then choose "Delete my Yoga data." Yoga requests deletion of its Yoga-specific cloud statistics and leaderboard entry, then clears local progress, journal entries, profile data, sessions, course completion, achievements, and pending Yoga reminders.
 
-The action does not delete the shared Firebase Authentication record or data belonging to other apps in the same Firebase project. Yoga creates a fresh anonymous session after deletion.
+The action deletes Yoga-specific cloud records and Yoga's anonymous Firebase Authentication record, without affecting data belonging to other apps in the same Firebase project. After deletion, Yoga signs out cleanly until you complete onboarding or use cloud features again. Note that the local rate-limiting identifier stays in iOS Keychain until you uninstall the App.
 
 If cloud deletion fails, Yoga keeps the current session and local data so you can retry. For help with a data request, email supportworkouttracker@gmail.com.
 
@@ -61,6 +61,10 @@ Check Yoga's notification permission in iOS Settings and review reminder setting
 ### How do I report a bug or request a feature?
 
 Email supportworkouttracker@gmail.com with a short description. For a bug, include the steps to reproduce it and any error message you saw.
+
+### Is Yoga medical advice?
+
+No. Yoga is a general wellness and fitness app. Consult a healthcare professional before starting new physical activity or if you experience pain or discomfort.
 
 ## Privacy
 

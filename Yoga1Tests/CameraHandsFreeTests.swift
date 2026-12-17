@@ -95,6 +95,23 @@ final class CameraHandsFreeTests: XCTestCase {
         XCTAssertFalse(HandsFreeOpenPalmDetector.isOpenPalm(points: partial))
     }
 
+    func testOpenPalmDetectorRejectsDistantSmallHand() {
+        let distant: [VNHumanHandPoseObservation.JointName: HandJointSample] = [
+            .wrist: HandJointSample(location: CGPoint(x: 0.50, y: 0.20), confidence: 0.9),
+            .thumbIP: HandJointSample(location: CGPoint(x: 0.48, y: 0.22), confidence: 0.9),
+            .thumbTip: HandJointSample(location: CGPoint(x: 0.47, y: 0.24), confidence: 0.9),
+            .indexPIP: HandJointSample(location: CGPoint(x: 0.49, y: 0.24), confidence: 0.9),
+            .indexTip: HandJointSample(location: CGPoint(x: 0.485, y: 0.28), confidence: 0.9),
+            .middlePIP: HandJointSample(location: CGPoint(x: 0.50, y: 0.25), confidence: 0.9),
+            .middleTip: HandJointSample(location: CGPoint(x: 0.50, y: 0.29), confidence: 0.9),
+            .ringPIP: HandJointSample(location: CGPoint(x: 0.51, y: 0.24), confidence: 0.9),
+            .ringTip: HandJointSample(location: CGPoint(x: 0.515, y: 0.28), confidence: 0.9),
+            .littlePIP: HandJointSample(location: CGPoint(x: 0.52, y: 0.23), confidence: 0.9),
+            .littleTip: HandJointSample(location: CGPoint(x: 0.525, y: 0.27), confidence: 0.9)
+        ]
+        XCTAssertFalse(HandsFreeOpenPalmDetector.isOpenPalm(points: distant))
+    }
+
     // MARK: - Tolerance & Flow Summary Math
 
     @MainActor
@@ -117,6 +134,7 @@ final class CameraHandsFreeTests: XCTestCase {
         let mixed = [
             CameraFlowPoseScore(poseKey: "tadasana", poseName: "Mountain", accuracy: 0.90, completed: true),
             CameraFlowPoseScore(poseKey: "pigeon", poseName: "Pigeon", accuracy: nil, completed: true),
+            CameraFlowPoseScore(poseKey: "cobra", poseName: "Cobra", accuracy: 0.25, completed: false),
             CameraFlowPoseScore(poseKey: "warrior_ii", poseName: "Warrior II", accuracy: 0.70, completed: true)
         ]
         let average = CameraFlowSummaryMath.averageAccuracy(from: mixed)
@@ -182,7 +200,7 @@ final class CameraHandsFreeTests: XCTestCase {
     }
 
     @MainActor
-    func testCameraManagerHandsFreeFlagDefaultsTrueAndPersists() {
+    func testCameraManagerHandsFreeFlagDefaultsFalseAndPersists() {
         let suiteName = "CameraHandsFreeTests-\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suiteName) else {
             XCTFail("Expected isolated UserDefaults suite")
@@ -191,12 +209,12 @@ final class CameraHandsFreeTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         let manager = CameraManager(defaults: defaults)
-        XCTAssertTrue(manager.handsFreeEnabled)
+        XCTAssertFalse(manager.handsFreeEnabled)
         XCTAssertEqual(manager.handHoldProgress, 0)
 
-        manager.handsFreeEnabled = false
+        manager.handsFreeEnabled = true
         let reloaded = CameraManager(defaults: defaults)
-        XCTAssertFalse(reloaded.handsFreeEnabled)
+        XCTAssertTrue(reloaded.handsFreeEnabled)
     }
 
     // MARK: - Helpers

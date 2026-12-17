@@ -110,7 +110,7 @@ struct GeneratedFlowPlan: Identifiable, Equatable, Sendable {
 
         var chips: [String] = [L("%lld min", totalMinutes), L("%lld poses", resolvedPoses.count)]
         if let resolvedBreath { chips.append(resolvedBreath.title) }
-        if isAIGenerated { chips.append("AI") }
+        if isAIGenerated { chips.append(L("AI")) }
 
         return DailyPlan(
             title: title, focusLabel: focusText, poses: resolvedPoses, breath: resolvedBreath,
@@ -379,7 +379,10 @@ enum FlowBuilderEngine {
     private static func resolvedTitle(for request: FlowBuilderRequest) -> String {
         if let custom = request.customTitle?.trimmingCharacters(in: .whitespacesAndNewlines), !custom.isEmpty { return custom }
         let sortedZones = request.focusZones.sorted(by: { $0.rawValue < $1.rawValue }).prefix(2)
-        if !sortedZones.isEmpty { return "\(sortedZones.map { focusZoneLabel($0) }.joined(separator: " & ")) \(request.goal.localizedTitle)" }
+        if !sortedZones.isEmpty {
+            let zoneNames = sortedZones.map { focusZoneLabel($0) }.joined(separator: L("builder.zone_separator"))
+            return L("builder.title.zones_goal", request.goal.localizedTitle, zoneNames)
+        }
         return L("%lld-Min %@", request.clampedDurationMinutes, request.goal.localizedTitle)
     }
 

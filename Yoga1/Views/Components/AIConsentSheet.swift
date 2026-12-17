@@ -20,8 +20,8 @@ struct AIConsentSheet: View {
     private let privacyBullets: [PrivacyBullet] = [
         PrivacyBullet(
             symbol: "sparkles.rectangle.stack",
-            title: "Only practice preferences",
-            detail: "Only your chosen goal, duration, focus zones, or short mood notes are sent — never your name, email, or account ID."
+            title: "Sent to OpenRouter via Firebase",
+            detail: "ai_consent.proxy.detail"
         ),
         PrivacyBullet(
             symbol: "camera.fill.badge.ellipsis",
@@ -36,7 +36,7 @@ struct AIConsentSheet: View {
         PrivacyBullet(
             symbol: "hand.raised.fill",
             title: "Revocable anytime",
-            detail: "Switch back to Offline Only whenever you like in Settings or when creating a flow."
+            detail: "Switch back to Offline Only whenever you like in Profile Settings or when creating a flow."
         )
     ]
 

@@ -16,11 +16,40 @@ final class MotionParallaxManager {
     #if canImport(CoreMotion) && !os(macOS)
     private let motionManager = CMMotionManager()
     #endif
+    @ObservationIgnored nonisolated(unsafe) private var resignObserver: NSObjectProtocol?
+    @ObservationIgnored nonisolated(unsafe) private var activeObserver: NSObjectProtocol?
 
-    init() {}
+    init() {
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.stopMotionUpdates()
+            }
+        }
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.activeObserverCount > 0 else { return }
+                self.startMotionUpdatesIfAvailable()
+            }
+        }
+    }
 
     // Opt out of Swift 6.2 synthesized isolated deinit, which can abort in swift_task_deinitOnExecutorImpl on Simulator.
-    nonisolated deinit {}
+    nonisolated deinit {
+        if let resignObserver {
+            NotificationCenter.default.removeObserver(resignObserver)
+        }
+        if let activeObserver {
+            NotificationCenter.default.removeObserver(activeObserver)
+        }
+    }
 
     /// Normalizes device roll and pitch (in radians) into clamped `-1...1` tilt axes.
     nonisolated static func normalizedTilt(
@@ -56,15 +85,34 @@ final class MotionParallaxManager {
         stopMotionUpdates()
     }
 
+    private var baselinePitch: Double?
+    private var reduceMotionObserver: NSObjectProtocol?
+
     private func startMotionUpdatesIfAvailable() {
         #if canImport(CoreMotion) && !os(macOS)
-        guard !UIAccessibility.isReduceMotionEnabled, motionManager.isDeviceMotionAvailable else { return }
+        guard !UIAccessibility.isReduceMotionEnabled,
+              !motionManager.isDeviceMotionActive,
+              motionManager.isDeviceMotionAvailable else { return }
+        baselinePitch = nil
+        if reduceMotionObserver == nil {
+            reduceMotionObserver = NotificationCenter.default.addObserver(
+                forName: UIAccessibility.reduceMotionStatusDidChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    if UIAccessibility.isReduceMotionEnabled {
+                        self?.stopMotionUpdates()
+                    }
+                }
+            }
+        }
         motionManager.deviceMotionUpdateInterval = 1.0 / 30.0
         motionManager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
             guard let motion else { return }
             let roll = motion.attitude.roll
             let pitch = motion.attitude.pitch
-            Task { @MainActor [weak self] in
+            MainActor.assumeIsolated {
                 self?.applyDeviceMotion(roll: roll, pitch: pitch)
             }
         }
@@ -73,10 +121,23 @@ final class MotionParallaxManager {
 
     private func applyDeviceMotion(roll: Double, pitch: Double) {
         guard activeObserverCount > 0, !UIAccessibility.isReduceMotionEnabled else { return }
-        let normalized = Self.normalizedTilt(roll: roll, pitch: pitch)
+        if baselinePitch == nil {
+            baselinePitch = pitch
+        }
+        let normalized = Self.normalizedTilt(
+            roll: roll,
+            pitch: pitch,
+            referencePitch: baselinePitch ?? 0.52
+        )
         let alpha = 0.16
-        tiltX += (normalized.x - tiltX) * alpha
-        tiltY += (normalized.y - tiltY) * alpha
+        let nextX = tiltX + (normalized.x - tiltX) * alpha
+        let nextY = tiltY + (normalized.y - tiltY) * alpha
+        if abs(nextX - tiltX) > 0.0025 {
+            tiltX = nextX
+        }
+        if abs(nextY - tiltY) > 0.0025 {
+            tiltY = nextY
+        }
     }
 
     private func stopMotionUpdates() {
@@ -85,6 +146,11 @@ final class MotionParallaxManager {
             motionManager.stopDeviceMotionUpdates()
         }
         #endif
+        if let observer = reduceMotionObserver {
+            NotificationCenter.default.removeObserver(observer)
+            reduceMotionObserver = nil
+        }
+        baselinePitch = nil
         tiltX = 0
         tiltY = 0
     }

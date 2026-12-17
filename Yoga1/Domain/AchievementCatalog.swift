@@ -188,12 +188,30 @@ struct AchievementDefinition: Identifiable, Hashable, Sendable {
     private static let studioPoseKeys = Set(YogaLibrary.poses.map(\.key))
 
     static func practicedStudioPoseKeys(for sessions: [SessionRecord]) -> Set<String> {
-        Set(sessions.compactMap(\.poseKey)).intersection(studioPoseKeys)
+        var collected = Set<String>()
+        for session in sessions {
+            if let key = session.poseKey {
+                collected.insert(key)
+            }
+            if let keys = session.poseKeys {
+                collected.formUnion(keys)
+            }
+        }
+        return collected.intersection(studioPoseKeys)
     }
 
     @MainActor
     private static func practicedStudioPoseCount(for app: AppState) -> Int {
         practicedStudioPoseKeys(for: app.sessions).count
+    }
+
+    @MainActor
+    private static func bestAIAccuracyPercent(for app: AppState) -> Int {
+        let bestRecorded = app.sessions
+            .compactMap(\.accuracy)
+            .map { Int(($0 * 100).rounded()) }
+            .max() ?? 0
+        return max(app.lastSessionScore, bestRecorded)
     }
 
     @MainActor
@@ -210,7 +228,7 @@ struct AchievementDefinition: Identifiable, Hashable, Sendable {
             "achievement.mastery_5": (uniquePoses, 5),
             "achievement.mastery_10": (uniquePoses, 10),
             "achievement.mastery_all": (uniquePoses, max(1, studioPoseKeys.count)),
-            "achievement.ai_precision_90": (app.lastSessionScore, 90),
+            "achievement.ai_precision_90": (bestAIAccuracyPercent(for: app), 90),
             "achievement.sanctuary_grove": (app.totalXP, SanctuaryStage.bambooGrove.minimumXP),
             "achievement.sanctuary_eternal": (app.totalXP, SanctuaryStage.eternalSanctuary.minimumXP),
             "achievement.journal_entry": (app.journalEntries.isEmpty ? 0 : 1, 1)

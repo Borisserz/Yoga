@@ -49,3 +49,13 @@ Result: **Deploy complete** (exit 0). Live release now ruleset `6957a29f-…` (`
 ### Build
 
 See later entries / xcodebuild logs under `/tmp/yoga-xcodebuild*.txt`.
+
+## 2026-12-17 (pre-release v2.0 hardening deploy)
+
+```
+firebase deploy --only firestore:rules,firestore:indexes,functions:yoga --project serzhanovich-ecosystem-ce700 --non-interactive
+```
+
+- Verified 0 diff against live rules outside the `yoga_*` block before editing.
+- Deployed hardened `yoga_*` Firestore rules (`isServerTimestamp`, non-whitespace `displayName <= 64`, XP/level consistency bounds, `yoga_leaderboard` `list` limit `<= 50`, `yoga_ai_quota` client deny), `yoga_ai_quota.expiresAt` TTL index, `yoga:yogaDeleteUserData`, and `yoga:yogaAiProxy` (App Check fail-closed by default, mandatory `X-Device-Install-ID` when enforced, 20s overall OpenRouter deadline budget, structured `firebase-functions/logger`).
+- Result: **Deploy complete** (exit 0). Unit tests: `cd firebase/functions && npm test` → 14/14 pass.

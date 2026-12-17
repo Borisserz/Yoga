@@ -10,6 +10,7 @@ struct MeditationPlayerView: View {
     @Environment(YogaAudioEngine.self) private var audioEngine
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     let meditation: Meditation
     let minutes: Int
@@ -18,14 +19,19 @@ struct MeditationPlayerView: View {
     @State private var isRunning = true
     @State private var pulse = false
     @State private var soundOn = false
+    @State private var userMutedAmbience = false
     @State private var finished = false
     @State private var logged = false
     @State private var lastSegmentIndex = -1
     @State private var lastBellMinute = 0
     @State private var timerTask: Task<Void, Never>?
     @State private var showLeaveConfirm = false
+    @State private var isDiscarding = false
+    @State private var wasRunningBeforeLeavePrompt = true
     @State private var showAudioMixer = false
     @State private var liveActivityToken: UUID?
+    @State private var keepAwakeToken: UUID?
+    @State private var backgroundTimestamp: Date?
 
     init(meditation: Meditation, minutes: Int) {
         self.meditation = meditation
@@ -70,7 +76,10 @@ struct MeditationPlayerView: View {
                     totalMinutes: max(1, Int((total / 60).rounded())),
                     streakDays: app.streakDays,
                     palette: palette
-                ) { dismiss() }
+                ) {
+                    dismiss()
+                    AppReviewManager.shared.requestReviewIfPending()
+                }
                     .transition(.scale.combined(with: .opacity))
             } else {
                 playerContent(palette: palette)
@@ -78,6 +87,7 @@ struct MeditationPlayerView: View {
         }
         .onAppear {
             if !reduceMotion { pulse = true }
+            PracticeKeepAwakeManager.shared.setActive(isRunning && !finished, token: &keepAwakeToken)
             if !audioEngine.settings.isMuted {
                 soundOn = audioEngine.playAmbience()
             }
@@ -101,8 +111,43 @@ struct MeditationPlayerView: View {
                 )
             )
         }
-        .onChange(of: isRunning) { _, _ in
+        .onChange(of: isRunning) { _, running in
+            PracticeKeepAwakeManager.shared.setActive(running && !finished, token: &keepAwakeToken)
+            if !running {
+                VoiceCoach.shared.stopSpeech()
+                if audioEngine.isAmbiencePlaying {
+                    audioEngine.pauseAmbience()
+                }
+            } else if !finished, !userMutedAmbience, !audioEngine.settings.isMuted, !audioEngine.isAmbiencePlaying {
+                soundOn = audioEngine.playAmbience()
+            }
             syncLiveActivity()
+        }
+        .onChange(of: finished) { _, isFinished in
+            PracticeKeepAwakeManager.shared.setActive(isRunning && !isFinished, token: &keepAwakeToken)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .background {
+                if isRunning, !finished {
+                    backgroundTimestamp = Date()
+                }
+                PracticeKeepAwakeManager.shared.end(keepAwakeToken)
+                keepAwakeToken = nil
+            } else if newPhase == .active {
+                if let bg = backgroundTimestamp {
+                    backgroundTimestamp = nil
+                    let delta = Date().timeIntervalSince(bg)
+                    if delta > 0.3, isRunning, !finished {
+                        elapsed += delta
+                        if elapsed >= total {
+                            finish()
+                        } else {
+                            syncLiveActivity()
+                        }
+                    }
+                }
+                PracticeKeepAwakeManager.shared.setActive(isRunning && !finished, token: &keepAwakeToken)
+            }
         }
         .onChange(of: audioEngine.isAmbiencePlaying) { _, isPlaying in
             soundOn = isPlaying && !audioEngine.settings.isMuted
@@ -113,6 +158,8 @@ struct MeditationPlayerView: View {
         .onDisappear {
             timerTask?.cancel()
             timerTask = nil
+            PracticeKeepAwakeManager.shared.end(keepAwakeToken)
+            keepAwakeToken = nil
             audioEngine.stopAmbience()
             VoiceCoach.shared.stopSpeech()
             LiveActivityManager.shared.end(token: liveActivityToken)
@@ -122,6 +169,7 @@ struct MeditationPlayerView: View {
         .sheet(isPresented: $showAudioMixer) { AudioMixerSheet() }
         .confirmationDialog("Leave Session?", isPresented: $showLeaveConfirm, titleVisibility: .visible) {
             Button("Discard", role: .destructive) {
+                isDiscarding = true
                 timerTask?.cancel()
                 timerTask = nil
                 audioEngine.stopAmbience()
@@ -130,9 +178,17 @@ struct MeditationPlayerView: View {
                 liveActivityToken = nil
                 dismiss()
             }
-            Button("Keep Training", role: .cancel) {}
+            Button("Keep Training", role: .cancel) {
+                isRunning = wasRunningBeforeLeavePrompt
+            }
         } message: {
             Text("Are you sure you want to discard this session?")
+        }
+        .onChange(of: showLeaveConfirm) { _, isShowing in
+            guard !isDiscarding else { return }
+            if !isShowing && !finished && !isRunning && wasRunningBeforeLeavePrompt {
+                isRunning = true
+            }
         }
     }
 }
@@ -165,6 +221,7 @@ private extension MeditationPlayerView {
             } label: {
                 Image(systemName: isRunning ? "pause.fill" : "play.fill")
                     .font(.title)
+                    .contentTransition(.symbolEffect(.replace))
                     .foregroundStyle(palette.isDark ? .black : .white)
                     .frame(width: 72, height: 72)
                     .background(palette.primaryAccent, in: Circle())
@@ -179,13 +236,32 @@ private extension MeditationPlayerView {
     func topBar(palette: SanctuaryPalette) -> some View {
         HStack {
             Button {
-                if !finished && elapsed > 1 { showLeaveConfirm = true } else { dismiss() }
+                HapticsManager.shared.playLightImpact()
+                if !finished && elapsed > 1 {
+                    wasRunningBeforeLeavePrompt = isRunning
+                    isRunning = false
+                    VoiceCoach.shared.stopSpeech()
+                    showLeaveConfirm = true
+                } else {
+                    dismiss()
+                }
             } label: {
-                Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.textPrimary)
-                    .frame(width: 40, height: 40).sanctuaryGlass(cornerRadius: 20)
+                Image(systemName: "xmark")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(palette.textPrimary)
+                    .frame(width: 44, height: 44)
+                    .sanctuaryGlass(cornerRadius: 22)
+                    .contentShape(Circle())
             }
+            .buttonStyle(.tactile)
+            .accessibilityLabel(L("Close"))
             Spacer()
-            Text(meditation.title).font(SanctuaryFont.serifTitle(18)).foregroundStyle(palette.textPrimary)
+            Text(meditation.title)
+                .font(SanctuaryFont.serifTitle(18))
+                .foregroundStyle(palette.textPrimary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.78)
+                .multilineTextAlignment(.center)
             Spacer()
             HStack(spacing: 8) {
                 Button {
@@ -194,15 +270,20 @@ private extension MeditationPlayerView {
                 } label: {
                     Image(systemName: "slider.horizontal.3")
                         .font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.textPrimary)
-                        .frame(width: 40, height: 40).sanctuaryGlass(cornerRadius: 20)
+                        .frame(width: 44, height: 44)
+                        .sanctuaryGlass(cornerRadius: 22)
+                        .contentShape(Circle())
                 }
+                .buttonStyle(.tactile)
                 .accessibilityLabel("Sound & Audio Mixer")
 
                 Button {
                     if isAudibleSound {
+                        userMutedAmbience = true
                         audioEngine.pauseAmbience()
                         soundOn = false
                     } else {
+                        userMutedAmbience = false
                         if audioEngine.settings.isMuted {
                             audioEngine.settings.isMuted = false
                         }
@@ -212,9 +293,13 @@ private extension MeditationPlayerView {
                 } label: {
                     Image(systemName: isAudibleSound ? "speaker.wave.3.fill" : "speaker.slash.fill")
                         .font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.textPrimary)
+                        .contentTransition(.symbolEffect(.replace))
                         .symbolEffect(.variableColor.iterative, isActive: isAudibleSound && !reduceMotion)
-                        .frame(width: 40, height: 40).sanctuaryGlass(cornerRadius: 20)
+                        .frame(width: 44, height: 44)
+                        .sanctuaryGlass(cornerRadius: 22)
+                        .contentShape(Circle())
                 }
+                .buttonStyle(.tactile)
                 .accessibilityLabel(isAudibleSound ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
             }
         }
@@ -322,8 +407,8 @@ private struct MeditationBreathingOrbView: View {
                 .fill(LinearGradient(colors: meditation.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
                 .frame(width: 226, height: 226)
                 .overlay {
-                    if let uiImage = UIImage(named: assetName) {
-                        Image(uiImage: uiImage).resizable().scaledToFill().frame(width: 226, height: 226).clipShape(Circle()).opacity(0.32)
+                    if BundledAssetRegistry.hasImage(named: assetName) {
+                        Image(decorative: assetName).resizable().scaledToFill().frame(width: 226, height: 226).clipShape(Circle()).opacity(0.32)
                     } else {
                         Image(systemName: meditation.category.icon).font(.system(size: 92)).foregroundStyle(.white.opacity(0.14))
                     }

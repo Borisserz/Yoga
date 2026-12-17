@@ -13,11 +13,13 @@ struct StandardPoseHeaderBar: View {
         HStack {
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(palette.textSecondary)
-                    .frame(width: 34, height: 34)
-                    .sanctuaryGlass(cornerRadius: 17, paletteOverride: .night)
+                    .frame(width: 44, height: 44)
+                    .sanctuaryGlass(cornerRadius: 22, interactive: true, paletteOverride: .night)
+                    .contentShape(Circle())
             }
+            .buttonStyle(.tactile)
             .accessibilityLabel(L("Close"))
 
             Spacer()
@@ -36,9 +38,11 @@ struct StandardPoseHeaderBar: View {
                 Image(systemName: "slider.horizontal.3")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(palette.textPrimary)
-                    .frame(width: 34, height: 34)
-                    .sanctuaryGlass(cornerRadius: 17, paletteOverride: .night)
+                    .frame(width: 44, height: 44)
+                    .sanctuaryGlass(cornerRadius: 22, interactive: true, paletteOverride: .night)
+                    .contentShape(Circle())
             }
+            .buttonStyle(.tactile)
             .accessibilityLabel("Sound & Audio Mixer")
             .padding(.leading, 8)
         }
@@ -148,6 +152,7 @@ struct StandardPoseDialView: View {
                     .foregroundStyle(palette.textPrimary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
+                    .minimumScaleFactor(0.78)
                     .padding(.horizontal, 16)
                 Text(L("%lld sec", remainingSeconds))
                     .font(SanctuaryFont.roundedMetric(22))

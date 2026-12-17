@@ -20,7 +20,6 @@ struct ProfileStatsGridView: View {
             aiAccuracyCard(palette: palette)
             streakCard(palette: palette)
         }
-        .card3DTilt(maxTilt: 6.0, cornerRadius: 18.0, specularGlare: true)
     }
 
     private func levelCard(palette: SanctuaryPalette) -> some View {
@@ -32,6 +31,7 @@ struct ProfileStatsGridView: View {
             HStack(spacing: 8) {
                 LevelRing(level: app.level, progress: app.levelProgress)
                     .frame(width: 36, height: 36)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(L("Lvl %lld", app.level))
                         .font(SanctuaryFont.roundedTitle(14))
@@ -48,7 +48,7 @@ struct ProfileStatsGridView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .sanctuaryGlass(cornerRadius: 18)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     private func minutesCard(palette: SanctuaryPalette) -> some View {
@@ -64,11 +64,11 @@ struct ProfileStatsGridView: View {
                 HStack(spacing: 8) {
                     ZStack {
                         Circle()
-                            .fill(Color.indigo.opacity(0.15))
+                            .fill(palette.calmIndigo.opacity(0.16))
                             .frame(width: 36, height: 36)
                         Image(systemName: "clock.fill")
                             .font(.system(size: 16))
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(palette.calmIndigo)
                     }
                     VStack(alignment: .leading, spacing: 1) {
                         Text(L("%lld min", app.completedMinutes))
@@ -86,7 +86,7 @@ struct ProfileStatsGridView: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .sanctuaryGlass(cornerRadius: 18)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -122,6 +122,7 @@ struct ProfileStatsGridView: View {
                             Text("—")
                                 .font(SanctuaryFont.roundedMetric(14))
                                 .foregroundStyle(palette.textSecondary)
+                                .accessibilityLabel(L("No data yet"))
                         }
                         Text("Technique score")
                             .font(SanctuaryFont.roundedCaption(10))
@@ -133,7 +134,7 @@ struct ProfileStatsGridView: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .sanctuaryGlass(cornerRadius: 18)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -174,7 +175,7 @@ struct ProfileStatsGridView: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .sanctuaryGlass(cornerRadius: 18)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

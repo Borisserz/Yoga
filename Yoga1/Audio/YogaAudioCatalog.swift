@@ -1,4 +1,4 @@
-import AVFoundation
+@preconcurrency import AVFoundation
 import Foundation
 
 /// Curated ambient soundscapes bundled in `Yoga1/Resources/Audio/`.
@@ -101,6 +101,9 @@ enum YogaVoiceCue: Equatable, Hashable, Sendable {
     case holdComplete
     case sessionComplete
     case meditationIntro(String)
+    case cameraStepInFrame
+    case cameraGreatForm
+    case cameraPrepStepBack
 
     var suffix: String {
         switch self {
@@ -111,24 +114,41 @@ enum YogaVoiceCue: Equatable, Hashable, Sendable {
         case .holdComplete: return "hold_complete"
         case .sessionComplete: return "session_complete"
         case .meditationIntro(let key): return "med_\(key)_intro"
+        case .cameraStepInFrame: return "cam_step_in_frame"
+        case .cameraGreatForm: return "cam_great_form"
+        case .cameraPrepStepBack: return "cam_prep_step_back"
+        }
+    }
+
+    var isCacheable: Bool {
+        switch self {
+        case .breathInhale, .breathHold, .breathExhale,
+             .holdComplete, .sessionComplete,
+             .cameraStepInFrame, .cameraGreatForm, .cameraPrepStepBack:
+            return true
+        case .pose, .meditationIntro:
+            return false
         }
     }
 }
 
 /// Resolves localized voice asset names from preferred system languages.
 enum AudioLocaleResolver {
-    static func languageCode(for preferredLanguages: [String] = Locale.preferredLanguages) -> String {
-        guard let first = preferredLanguages.first?.lowercased() else { return "en" }
-        return first.hasPrefix("ru") ? "ru" : "en"
+    static func languageCode(for preferredLanguages: [String]? = nil) -> String {
+        if let preferredLanguages {
+            guard let first = preferredLanguages.first?.lowercased() else { return "en" }
+            return first.hasPrefix("ru") ? "ru" : "en"
+        }
+        return AppLocale.languageCode
     }
 
-    static func resourceName(for cue: YogaVoiceCue, preferredLanguages: [String] = Locale.preferredLanguages) -> String {
+    static func resourceName(for cue: YogaVoiceCue, preferredLanguages: [String]? = nil) -> String {
         "voice_\(languageCode(for: preferredLanguages))_\(cue.suffix)"
     }
 
     static func localizedCandidateNames(
         for cue: YogaVoiceCue,
-        preferredLanguages: [String] = Locale.preferredLanguages
+        preferredLanguages: [String]? = nil
     ) -> [String] {
         let primary = resourceName(for: cue, preferredLanguages: preferredLanguages)
         let english = "voice_en_\(cue.suffix)"
@@ -137,7 +157,7 @@ enum AudioLocaleResolver {
 }
 
 /// Locates bundled audio files across root and audio subdirectories.
-enum AudioResourceLocator {
+nonisolated enum AudioResourceLocator {
     static func url(forResource name: String, withExtension ext: String = "m4a", in bundle: Bundle = .main) -> URL? {
         if let rootURL = bundle.url(forResource: name, withExtension: ext) { return rootURL }
         if let nestedURL = bundle.url(forResource: name, withExtension: ext, subdirectory: "Resources/Audio") { return nestedURL }
@@ -297,7 +317,7 @@ private nonisolated final class ConversionInputState: @unchecked Sendable {
     var didConsume = false
 }
 
-enum AudioBufferLoader {
+nonisolated enum AudioBufferLoader {
     static func loadPCMBuffer(named name: String, targetFormat: AVAudioFormat) -> AVAudioPCMBuffer? {
         guard let url = AudioResourceLocator.url(forResource: name) else { return nil }
         do {

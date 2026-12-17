@@ -3,7 +3,7 @@ const test = require("node:test");
 
 const { deleteYogaDataForUid } = require("../deleteYogaData");
 
-test("deletes only the caller's Yoga documents", async () => {
+test("deletes caller's Yoga user, leaderboard, and UID quota documents while leaving device quota intact", async () => {
   const recursiveDeletes = [];
   const directDeletes = [];
   const db = {

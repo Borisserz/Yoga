@@ -20,7 +20,7 @@ nonisolated struct CameraFlowPoseScore: Identifiable, Equatable, Sendable {
 
 nonisolated enum CameraFlowSummaryMath {
     static func averageAccuracy(from scores: [CameraFlowPoseScore]) -> Double? {
-        let valid = scores.compactMap(\.accuracy)
+        let valid = scores.filter(\.completed).compactMap(\.accuracy)
         guard !valid.isEmpty else { return nil }
         let sum = valid.reduce(0, +)
         return min(1.0, max(0.0, sum / Double(valid.count)))
@@ -48,7 +48,9 @@ struct CameraCoachTopBar: View {
     let supportsLiveFormCheck: Bool
     let liveScore: Int
     var showHandsFreeToggle: Bool = true
+    var canSwitchCamera: Bool = false
     @Binding var handsFreeEnabled: Bool
+    var onSwitchCamera: (() -> Void)?
     let onClose: () -> Void
 
     var body: some View {
@@ -59,22 +61,38 @@ struct CameraCoachTopBar: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(palette.textPrimary)
-                    .frame(width: 36, height: 36)
-                    .sanctuaryGlass(cornerRadius: 18, tint: glassTint)
+                    .frame(width: 44, height: 44)
+                    .sanctuaryGlass(cornerRadius: 22, tint: glassTint, interactive: true)
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.tactile)
             .accessibilityLabel(Text("Close"))
 
             if isFlowMode {
                 Text(L("Pose %lld of %lld", poseIndex + 1, max(1, totalPoses)))
                     .font(SanctuaryFont.roundedCaption(12).monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
                     .sanctuaryGlass(cornerRadius: 16, tint: glassTint)
             }
 
             Spacer(minLength: 4)
+
+            if canSwitchCamera, let onSwitchCamera {
+                Button(action: onSwitchCamera) {
+                    Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(palette.textPrimary)
+                        .frame(width: 44, height: 44)
+                        .sanctuaryGlass(cornerRadius: 22, tint: glassTint, interactive: true)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.tactile)
+                .accessibilityLabel(L("camera.switch_camera"))
+            }
 
             if showHandsFreeToggle {
                 Button {
@@ -87,13 +105,15 @@ struct CameraCoachTopBar: View {
                         Text(handsFreeEnabled ? L("camera.hands_free.on") : L("camera.hands_free.off"))
                             .font(SanctuaryFont.roundedCaption(11))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     }
                     .foregroundStyle(handsFreeEnabled ? palette.primaryAccent : palette.textSecondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .sanctuaryGlass(cornerRadius: 16, tint: glassTint)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .sanctuaryGlass(cornerRadius: 22, tint: glassTint, interactive: true)
+                    .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.tactile)
             }
 
             HStack(spacing: 5) {
@@ -101,6 +121,8 @@ struct CameraCoachTopBar: View {
                     .font(.system(size: 12, weight: .bold))
                 Text(supportsLiveFormCheck ? L("score.percent", liveScore) : L("guide.badge"))
                     .font(SanctuaryFont.roundedCaption(13).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .foregroundStyle(supportsLiveFormCheck ? palette.primaryAccent : palette.secondaryAccent)
             .padding(.horizontal, 11)
@@ -109,6 +131,62 @@ struct CameraCoachTopBar: View {
         }
         .padding(.horizontal, 14)
         .padding(.top, 8)
+    }
+}
+
+// MARK: - Step-Back Prep Banner
+
+struct CameraStepBackPrepBanner: View {
+    let palette: SanctuaryPalette
+    let pose: YogaPose
+    let secondsRemaining: Int
+    let onSkipPrep: () -> Void
+
+    var body: some View {
+        let glassTint = palette.surface.opacity(palette.isDark ? 0.68 : 0.88)
+
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .stroke(palette.primaryAccent.opacity(0.35), lineWidth: 2.5)
+                    .frame(width: 42, height: 42)
+                Text("\(secondsRemaining)")
+                    .font(SanctuaryFont.roundedMetric(18))
+                    .foregroundStyle(palette.primaryAccent)
+            }
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(pose.name)
+                    .font(SanctuaryFont.roundedTitle(13))
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                Text(L("camera.prep_step_back"))
+                    .font(SanctuaryFont.roundedCaption(11))
+                    .foregroundStyle(palette.textSecondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.82)
+            }
+
+            Spacer(minLength: 4)
+
+            Button(action: onSkipPrep) {
+                Text(L("camera.ready_now"))
+                    .font(SanctuaryFont.roundedCaption(12))
+                    .foregroundStyle(palette.isDark ? .black : .white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(palette.primaryAccent, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.tactile)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .sanctuaryGlass(cornerRadius: 22, tint: glassTint)
+        .padding(.horizontal, 14)
     }
 }
 
@@ -138,6 +216,7 @@ struct CameraHandsFreeHoldBanner: View {
                 .font(SanctuaryFont.roundedCaption(12))
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.78)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -149,6 +228,7 @@ struct CameraHandsFreeHoldBanner: View {
 
 struct CameraCoachHUDCard: View {
     let palette: SanctuaryPalette
+    let pose: YogaPose
     let poseName: String
     let flowTitle: String?
     let feedbackText: String
@@ -168,6 +248,10 @@ struct CameraCoachHUDCard: View {
 
         VStack(spacing: 12) {
             HStack(spacing: 12) {
+                AnimatedPoseView(pose: pose, size: 46, animateFrames: false)
+                    .clipShape(Circle())
+                    .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
+
                 holdTimerRing(color: ringColor)
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -176,11 +260,13 @@ struct CameraCoachHUDCard: View {
                             .font(SanctuaryFont.roundedCaption(11))
                             .foregroundStyle(palette.textSecondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.78)
                     }
                     Text(poseName)
                         .font(SanctuaryFont.serifTitle(19))
                         .foregroundStyle(palette.textPrimary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     Text(isPaused ? L("camera.paused") : feedbackText)
                         .font(SanctuaryFont.roundedTitle(15))
                         .foregroundStyle(isPaused ? palette.secondaryAccent : (isCorrect ? Color(hex: 0x3DD6B5) : palette.secondaryAccent))
@@ -195,12 +281,14 @@ struct CameraCoachHUDCard: View {
                     Label(isPaused ? L("Resume") : L("Pause"), systemImage: isPaused ? "play.fill" : "pause.fill")
                         .font(SanctuaryFont.roundedCaption(13))
                         .foregroundStyle(palette.textPrimary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background(palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.88), in: Capsule())
                         .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+                        .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.tactile)
 
                 if isFlowMode {
                     Button(action: onSkip) {
@@ -210,11 +298,13 @@ struct CameraCoachHUDCard: View {
                         )
                         .font(SanctuaryFont.roundedCaption(13))
                         .foregroundStyle(palette.isDark ? .black : .white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background(palette.primaryAccent, in: Capsule())
+                        .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.tactile)
                 }
             }
         }
@@ -232,7 +322,7 @@ struct CameraCoachHUDCard: View {
                 .trim(from: 0, to: min(1.0, max(0.0, holdProgress)))
                 .stroke(color, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Text("\(max(0, holdRemainingSeconds))s")
+            Text(L("%lld s", max(0, holdRemainingSeconds)))
                 .font(SanctuaryFont.roundedCaption(13).monospacedDigit())
                 .foregroundStyle(palette.textPrimary)
         }
@@ -248,24 +338,33 @@ struct AICameraFlowSummaryCard: View {
     let scores: [CameraFlowPoseScore]
     let averageAccuracy: Double?
     let totalMinutes: Int
-    let xpEarned: Int
+    let xpEarned: Int?
     let onDone: () -> Void
 
     var body: some View {
         let averagePercent = averageAccuracy.map { Int(($0 * 100).rounded()) }
+        let completedCount = scores.filter(\.completed).count
+        let allSkipped = completedCount == 0 && totalMinutes == 0
 
         VStack(spacing: 16) {
             VStack(spacing: 4) {
-                Text(L("camera.flow_complete"))
+                Text(allSkipped ? L("camera.flow_skipped_title") : L("camera.flow_complete"))
                     .font(SanctuaryFont.serifTitle(23))
                     .foregroundStyle(palette.textPrimary)
-                Text(flowTitle)
+                Text(allSkipped ? L("camera.all_poses_skipped_msg") : flowTitle)
                     .font(SanctuaryFont.roundedBody(14))
                     .foregroundStyle(palette.textSecondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.82)
+                    .multilineTextAlignment(.center)
             }
 
-            if let averagePercent {
+            if allSkipped {
+                Image(systemName: "forward.end.circle.fill")
+                    .font(.system(size: 56))
+                    .foregroundStyle(palette.textSecondary)
+                    .frame(height: 90)
+            } else if let averagePercent {
                 ScoreRing(score: averagePercent)
                     .frame(width: 108, height: 108)
             } else {
@@ -275,12 +374,16 @@ struct AICameraFlowSummaryCard: View {
                     .frame(height: 90)
             }
 
-            HStack(spacing: 22) {
-                if let averagePercent {
-                    FlowSummaryStat(title: L("camera.avg_accuracy"), value: L("score.percent", averagePercent), palette: palette)
+            if !allSkipped {
+                HStack(spacing: 22) {
+                    if let averagePercent {
+                        FlowSummaryStat(title: L("camera.avg_accuracy"), value: L("score.percent", averagePercent), palette: palette)
+                    }
+                    FlowSummaryStat(title: L("camera.total_time"), value: L("%lld min", totalMinutes), palette: palette)
+                    if let xpEarned {
+                        FlowSummaryStat(title: L("XP"), value: L("xp.earned", xpEarned), palette: palette)
+                    }
                 }
-                FlowSummaryStat(title: L("camera.total_time"), value: L("%lld min", totalMinutes), palette: palette)
-                FlowSummaryStat(title: L("XP"), value: L("xp.earned", xpEarned), palette: palette)
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -296,6 +399,7 @@ struct AICameraFlowSummaryCard: View {
                                     .font(SanctuaryFont.roundedBody(13))
                                     .foregroundStyle(palette.textPrimary)
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.82)
                                 Spacer()
                                 if let acc = item.accuracy {
                                     Text(L("score.percent", Int((acc * 100).rounded())))

@@ -1,6 +1,40 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ s": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ s"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ с"
+          }
+        }
+      }
+    },
+    "%@ s / %@ s / %@ s": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ s / %2$@ s / %3$@ s"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ с / %2$@ с / %3$@ с"
+          }
+        }
+      }
+    },
     "%lld": {
       "localizations": {
         "en": {
@@ -62,6 +96,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld / %lld дн."
+          }
+        }
+      }
+    },
+    "%lld / %lld min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld min"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld мин"
           }
         }
       }
@@ -338,7 +389,23 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld XP до: %@"
+            "value": "%lld XP до «%@»"
+          }
+        }
+      }
+    },
+    "%lld d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld d"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld д"
           }
         }
       }
@@ -396,17 +463,54 @@
       }
     },
     "%lld days a week": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld days a week"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day a week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days a week"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld дн. в неделю"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld день в неделю"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld дня в неделю"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld дней в неделю"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld дней в неделю"
+                }
+              }
+            }
           }
         }
       }
@@ -481,18 +585,92 @@
         }
       }
     },
-    "%lld of %lld Days": {
+    "%lld of %lld": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld of %2$lld Days"
+            "value": "%1$lld of %2$lld"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld из %2$lld дн."
+            "value": "%1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld Days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$#@days@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Days"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld из %2$#@days@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg дня"
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg дней"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg дней"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg дней"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -648,6 +826,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld сек • %@"
+          }
+        }
+      }
+    },
+    "%lld sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld session"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sessions"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сессия"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сессии"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сессий"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сессий"
+                }
+              }
+            }
           }
         }
       }
@@ -810,15 +1041,51 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld-day streak 🔥"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld-day streak 🔥"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld-day streak 🔥"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Серия %lld дн. 🔥"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Серия %lld день 🔥"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Серия %lld дня 🔥"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Серия %lld дней 🔥"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Серия %lld дней 🔥"
+                }
+              }
+            }
           }
         }
       }
@@ -991,6 +1258,75 @@
         }
       }
     },
+    "7-day anatomical balance across your flows": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7-day anatomical balance across your flows"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Баланс зон тела за 7 дней практики"
+          }
+        }
+      }
+    },
+    "7-day harmony across your practice zones": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7-day harmony across your practice zones"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гармония зон практики за 7 дней"
+          }
+        }
+      }
+    },
+    "ADVANCED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ADVANCED"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПРОДВИНУТЫЙ"
+          }
+        }
+      },
+      "generatesSymbol": false
+    },
+    "AI": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ИИ"
+          }
+        }
+      }
+    },
     "AI Camera": {
       "extractionState": "manual",
       "localizations": {
@@ -1003,7 +1339,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI-Камера"
+            "value": "ИИ-камера"
           }
         }
       }
@@ -1020,7 +1356,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI-Камера: поток"
+            "value": "ИИ-камера: поток"
           }
         }
       }
@@ -1086,6 +1422,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "ИИ-обзор недели"
+          }
+        }
+      }
+    },
+    "AI-guided sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI-guided sessions"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Практики с ИИ"
           }
         }
       }
@@ -1156,6 +1509,23 @@
         }
       }
     },
+    "Accuracy Trend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accuracy Trend"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренд точности"
+          }
+        }
+      }
+    },
     "Achievement unlocked": {
       "localizations": {
         "en": {
@@ -1205,6 +1575,23 @@
         }
       }
     },
+    "Active Energy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active Energy"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активная энергия"
+          }
+        }
+      }
+    },
     "Active Practice": {
       "localizations": {
         "en": {
@@ -1236,6 +1623,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Активные квесты"
+          }
+        }
+      }
+    },
+    "Adds meditation minutes to your mental health stats.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds meditation minutes to your mental health stats."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавляет минуты медитации в статистику осознанности."
           }
         }
       }
@@ -1410,6 +1814,7 @@
       }
     },
     "Ambient relaxation breathing guide": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1420,7 +1825,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Расслабляющий дыхательный гид"
+            "value": "Дыхательный гид для расслабления"
           }
         }
       }
@@ -1511,6 +1916,22 @@
         }
       }
     },
+    "Auto-picked for today": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-picked for today"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автоподбор на сегодня"
+          }
+        }
+      }
+    },
     "Automatically save yoga workouts & mindful minutes after each session.": {
       "extractionState": "manual",
       "localizations": {
@@ -1540,6 +1961,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "Средняя оценка"
+          }
+        }
+      }
+    },
+    "Avg Session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avg Session"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Средняя сессия"
+          }
+        }
+      }
+    },
+    "BEGINNER": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BEGINNER"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "НАЧАЛЬНЫЙ"
+          }
+        }
+      },
+      "generatesSymbol": false
+    },
+    "Back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назад"
+          }
+        }
+      }
+    },
+    "Balance Lotus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balance Lotus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лотос баланса"
           }
         }
       }
@@ -1642,6 +2132,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Начать медитацию"
+          }
+        }
+      }
+    },
+    "Beginner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начальный"
           }
         }
       }
@@ -1833,6 +2340,23 @@
         }
       }
     },
+    "Body Heatmap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body Heatmap"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Карта нагрузки тела"
+          }
+        }
+      }
+    },
     "Breathe deeply. You are calm.": {
       "extractionState": "manual",
       "localizations": {
@@ -1846,6 +2370,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дышите глубоко. Вы спокойны."
+          }
+        }
+      }
+    },
+    "Breathe in stillness, grow in balance.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathe in stillness, grow in balance."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дышите в тишине, растите в балансе."
           }
         }
       }
@@ -2088,6 +2629,23 @@
         }
       }
     },
+    "Card": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Карточка"
+          }
+        }
+      }
+    },
     "Choose Avatar Preset": {
       "extractionState": "manual",
       "localizations": {
@@ -2117,7 +2675,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выбери длительность"
+            "value": "Выберите длительность"
           }
         }
       }
@@ -2173,6 +2731,23 @@
         }
       }
     },
+    "Closing breathwork": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closing breathwork"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершающее дыхание"
+          }
+        }
+      }
+    },
     "Cloud AI": {
       "extractionState": "manual",
       "localizations": {
@@ -2202,7 +2777,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Приватность Cloud AI"
+            "value": "Приватность облачного ИИ"
           }
         }
       }
@@ -2323,6 +2898,55 @@
         }
       }
     },
+    "Complete a practice to see your distribution.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete a practice to see your distribution."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершите практику, чтобы увидеть распределение."
+          }
+        }
+      }
+    },
+    "Complete a practice to see your weekly distribution.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete a practice to see your weekly distribution."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершите практику, чтобы увидеть распределение по дням недели."
+          }
+        }
+      }
+    },
+    "Complete at least 2 AI sessions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete at least 2 AI sessions"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершите хотя бы 2 ИИ-сессии"
+          }
+        }
+      }
+    },
     "Complete workout": {
       "extractionState": "manual",
       "localizations": {
@@ -2363,13 +2987,69 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Completed: %lld of %lld days"
+            "value": "Completed: %1$lld of %2$#@days@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пройдено: %lld из %lld дней"
+            "value": "Пройдено: %1$lld из %2$#@days@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg дня"
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg дней"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg дней"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg дней"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2387,6 +3067,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Полное расслабление — отдыхайте в Шавасане."
+          }
+        }
+      }
+    },
+    "Computed average": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Computed average"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Среднее время"
           }
         }
       }
@@ -2459,6 +3156,23 @@
         }
       }
     },
+    "Couldn't load the leaderboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load the leaderboard"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить рейтинг"
+          }
+        }
+      }
+    },
     "Current": {
       "extractionState": "manual",
       "localizations": {
@@ -2471,7 +3185,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Текущая"
+            "value": "Текущий"
           }
         }
       }
@@ -2488,7 +3202,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Регулярность"
+            "value": "Текущая серия"
           }
         }
       }
@@ -2557,6 +3271,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ежедневный поток"
+          }
+        }
+      }
+    },
+    "Daily Goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily Goal"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дневная цель"
           }
         }
       }
@@ -2691,7 +3422,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Глубокая растяжка"
+            "value": "Растяжка"
           }
         }
       }
@@ -2724,7 +3455,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Глубокое погружение в ежедневную практику"
+            "value": "Ритм ежедневной практики"
           }
         }
       }
@@ -2961,7 +3692,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Потяните для вращения на 360° • Нажмите для переворота"
+            "value": "Крутите на 360° • Тап — перевернуть"
           }
         }
       }
@@ -3021,15 +3752,51 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duration: %lld minutes"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Duration: %lld minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Duration: %lld minutes"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Длительность: %lld минут"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Длительность: %lld минута"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Длительность: %lld минуты"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Длительность: %lld минут"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Длительность: %lld минут"
+                }
+              }
+            }
           }
         }
       }
@@ -3183,7 +3950,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Включить Cloud AI"
+            "value": "Включить облачный ИИ"
           }
         }
       }
@@ -3290,6 +4057,23 @@
         }
       }
     },
+    "Every practice grows your 3D garden across six stages and unlocks collectible medals.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every practice grows your 3D garden across six stages and unlocks collectible medals."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждая практика развивает 3D-сад через 6 стадий и открывает медали."
+          }
+        }
+      }
+    },
     "Excellent muscle relief and calm": {
       "localizations": {
         "en": {
@@ -3324,8 +4108,7 @@
       }
     },
     "Exhale as the light contracts": {
-      "comment": "A description of the second phase of the ambient yoga exercise.",
-      "isCommentAutoGenerated": true,
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3337,6 +4120,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выдохните, пока свет сжимается"
+          }
+        }
+      }
+    },
+    "Explore 32 poses, guided flows, breathwork, and real-time Vision posture feedback.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explore 32 poses, guided flows, breathwork, and real-time Vision posture feedback."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "32 асаны, дыхательные практики и контроль техники по камере в реальном времени."
           }
         }
       }
@@ -3490,7 +4290,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Найди свой покой"
+            "value": "Найдите свой покой"
           }
         }
       }
@@ -3523,6 +4323,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Завершить сессию"
+          }
+        }
+      }
+    },
+    "Finish a practice to appear here. Community standings show up once other players sync.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish a practice to appear here. Community standings show up once other players sync."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершите практику, чтобы появиться здесь. Рейтинг сообщества обновится после синхронизации участников."
           }
         }
       }
@@ -3644,6 +4461,7 @@
       }
     },
     "Follow the light. Stay a minute or more to log mindful time.": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3654,7 +4472,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Следуйте за светом. Останьтесь на минуту или дольше, чтобы засчитать практику."
+            "value": "Следуйте за светом. Останьтесь от минуты и дольше, чтобы засчитать время осознанности."
           }
         }
       }
@@ -3671,6 +4489,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Облегающая одежда"
+          }
+        }
+      }
+    },
+    "Format": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Format"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формат"
           }
         }
       }
@@ -3889,6 +4724,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "Приготовьтесь: %@"
+          }
+        }
+      }
+    },
+    "Goal: %lld min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Goal: %lld min"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Goal: %lld min"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Цель: %lld мин"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Цель: %lld мин"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Цель: %lld мин"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Цель: %lld мин"
+                }
+              }
+            }
           }
         }
       }
@@ -4181,6 +5069,39 @@
         }
       }
     },
+    "Hide User": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide User"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть пользователя"
+          }
+        }
+      }
+    },
+    "High": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Высокая"
+          }
+        }
+      }
+    },
     "Hinge at the hips and fold forward": {
       "extractionState": "manual",
       "localizations": {
@@ -4347,10 +5268,28 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "ВДОХ / ЗАДЕРЖКА / ВЫДОХ"
+            "value": "ВДОХ / ПАУЗА / ВЫДОХ"
           }
         }
       }
+    },
+    "INTERMEDIATE": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "INTERMEDIATE"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "СРЕДНИЙ"
+          }
+        }
+      },
+      "generatesSymbol": false
     },
     "Idea #%lld": {
       "extractionState": "manual",
@@ -4387,8 +5326,7 @@
       }
     },
     "Inhale as the light expands": {
-      "comment": "A description of the first phase of the breathing exercise in the \"Ambient Yoga Realm.\"",
-      "isCommentAutoGenerated": true,
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4433,7 +5371,40 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Цепляющие идеи"
+            "value": "Идеи практик"
+          }
+        }
+      }
+    },
+    "Intensity": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intensity"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нагрузка"
+          }
+        }
+      }
+    },
+    "Intermediate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intermediate"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Средний"
           }
         }
       }
@@ -4730,6 +5701,22 @@
         }
       }
     },
+    "Language": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Язык"
+          }
+        }
+      }
+    },
     "Last 14 Days": {
       "localizations": {
         "en": {
@@ -4813,6 +5800,23 @@
         }
       }
     },
+    "Latest AI Score": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest AI Score"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последний результат ИИ"
+          }
+        }
+      }
+    },
     "Leaderboard": {
       "localizations": {
         "en": {
@@ -4842,6 +5846,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Лига и испытания"
+          }
+        }
+      }
+    },
+    "Leaderboard is empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leaderboard is empty"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рейтинг пока пуст"
           }
         }
       }
@@ -4882,6 +5903,7 @@
       }
     },
     "Leave Space": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4971,13 +5993,69 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Level %lld %@ arc of %lld poses focusing on %@."
+            "value": "Level %1$lld %2$@ arc of %3$#@poses@ focusing on %4$@."
+          },
+          "substitutions": {
+            "poses": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg pose"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg poses"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Последовательность уровня %lld (%@) из %lld поз с фокусом: %@."
+            "value": "Последовательность уровня %1$lld (%2$@) из %3$#@poses@ с фокусом: %4$@."
+          },
+          "substitutions": {
+            "poses": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg позы"
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg поз"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg поз"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg поз"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -5131,6 +6209,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Лягте на живот боком к камере"
+          }
+        }
+      }
+    },
+    "Lift one foot onto your inner calf or thigh": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift one foot onto your inner calf or thigh"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поставьте стопу на внутреннюю сторону голени или бедра"
           }
         }
       }
@@ -5322,6 +6416,22 @@
         }
       }
     },
+    "Lift your hips up into an inverted V": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift your hips up into an inverted V"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поднимите таз вверх, выстраивая перевёрнутую букву V"
+          }
+        }
+      }
+    },
     "Lift your hips — don't let them sag": {
       "extractionState": "manual",
       "localizations": {
@@ -5373,6 +6483,22 @@
         }
       }
     },
+    "Light": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лёгкая"
+          }
+        }
+      }
+    },
     "Live pose alignment runs 100% on-device. No camera frames, skeletons, or video are ever uploaded.": {
       "extractionState": "manual",
       "localizations": {
@@ -5403,6 +6529,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Живое святилище"
+          }
+        }
+      }
+    },
+    "Loading leaderboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading leaderboard"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка рейтинга"
+          }
+        }
+      }
+    },
+    "Loading…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка…"
           }
         }
       }
@@ -5455,7 +6615,24 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Заблокировано"
+            "value": "Закрыто"
+          }
+        }
+      }
+    },
+    "Logs estimated active calories burnt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logs estimated active calories burnt."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записывает примерный расход активных калорий."
           }
         }
       }
@@ -5679,6 +6856,23 @@
         }
       }
     },
+    "Mastery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mastery"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мастерство"
+          }
+        }
+      }
+    },
     "Matching recommendations to your answers": {
       "comment": "Subtitle for the onboarding flow step that is generating the user's plan.",
       "isCommentAutoGenerated": true,
@@ -5725,7 +6919,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Достигнута высшая стадия"
+            "value": "Макс. этап"
           }
         }
       }
@@ -5742,7 +6936,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Достигнута максимальная стадия"
+            "value": "Макс. этап"
           }
         }
       }
@@ -5848,6 +7042,39 @@
         }
       }
     },
+    "Mindful Minutes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindful Minutes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Минуты осознанности"
+          }
+        }
+      }
+    },
+    "Mindful Practice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindful Practice"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Осознанная практика"
+          }
+        }
+      }
+    },
     "Minutes": {
       "extractionState": "manual",
       "localizations": {
@@ -5894,6 +7121,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Режим"
+          }
+        }
+      }
+    },
+    "Moderate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moderate"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Средняя"
+          }
+        }
+      }
+    },
+    "Monthly Distribution": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly Distribution"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Распределение за месяц"
+          }
+        }
+      }
+    },
+    "Monthly practice minutes chart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly practice minutes chart"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "График минут практики за месяц"
           }
         }
       }
@@ -5981,6 +7256,23 @@
         }
       }
     },
+    "Needs love: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs love: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стоит размять: %@"
+          }
+        }
+      }
+    },
     "New entry": {
       "extractionState": "manual",
       "localizations": {
@@ -6064,6 +7356,22 @@
         }
       }
     },
+    "No data yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No data yet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет данных"
+          }
+        }
+      }
+    },
     "No poses in this flow": {
       "extractionState": "manual",
       "localizations": {
@@ -6111,6 +7419,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пока нет сохранённых комплексов. Создайте практику выше и сохраните для быстрого запуска."
+          }
+        }
+      }
+    },
+    "No sessions recorded this month yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sessions recorded this month yet."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом месяце практик пока не было."
+          }
+        }
+      }
+    },
+    "No sessions recorded this week yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sessions recorded this week yet."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этой неделе пока нет практик."
+          }
+        }
+      }
+    },
+    "Not selected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not selected"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не выбрано"
           }
         }
       }
@@ -6218,6 +7576,72 @@
         }
       }
     },
+    "Offline Only": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline Only"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только офлайн"
+          }
+        }
+      }
+    },
+    "Offline — Smart Offline mode ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline — Smart Offline mode ready"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Офлайн — готов умный локальный режим"
+          }
+        }
+      }
+    },
+    "Offline — Smart Offline reflections active": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline — Smart Offline reflections active"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Офлайн — работают локальные размышления"
+          }
+        }
+      }
+    },
+    "Offline: showing only your standings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline: showing only your standings"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Офлайн: показан только ваш результат"
+          }
+        }
+      }
+    },
     "Only practice preferences": {
       "extractionState": "manual",
       "localizations": {
@@ -6252,6 +7676,23 @@
         }
       }
     },
+    "Only your practice goal, duration, focus zones, or short journal notes are sent to DeepSeek via our Google Firebase proxy. Your anonymous session token is checked only at the proxy for daily rate limits and is never sent to DeepSeek.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only your practice goal, duration, focus zones, or short journal notes are sent to DeepSeek via our Google Firebase proxy. Your anonymous session token is checked only at the proxy for daily rate limits and is never sent to DeepSeek."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В DeepSeek через наш прокси Google Firebase передаются только цель, длительность, зоны фокуса или короткие заметки дневника. Анонимный токен сессии проверяется только на прокси для дневного лимита и никогда не передаётся в DeepSeek."
+          }
+        }
+      }
+    },
     "Open Ambient scene": {
       "extractionState": "manual",
       "localizations": {
@@ -6264,7 +7705,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открыть Ambient-сцену"
+            "value": "Открыть пространство отдыха"
           }
         }
       }
@@ -6557,6 +7998,23 @@
         }
       }
     },
+    "Pause Ambience": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause Ambience"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пауза фона"
+          }
+        }
+      }
+    },
     "Pause Flow": {
       "localizations": {
         "en": {
@@ -6635,7 +8093,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Персонализация с Cloud AI"
+            "value": "Персонализация с облачным ИИ"
           }
         }
       }
@@ -6719,6 +8177,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поставьте ладони прямо под плечами"
+          }
+        }
+      }
+    },
+    "Play Ambience": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Ambience"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить фон"
           }
         }
       }
@@ -6823,6 +8298,22 @@
         }
       }
     },
+    "Pose accuracy trend chart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pose accuracy trend chart"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "График точности поз"
+          }
+        }
+      }
+    },
     "Pose practice needs camera access to show your body outline and give form tips when available for this pose. Please enable it in Settings.": {
       "extractionState": "manual",
       "localizations": {
@@ -6891,6 +8382,23 @@
         }
       }
     },
+    "Practice & AI Camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practice & AI Camera"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Студия и ИИ-камера"
+          }
+        }
+      }
+    },
     "Practice 30 days in a row": {
       "extractionState": "manual",
       "localizations": {
@@ -6921,6 +8429,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Практикуйте 7 дней подряд"
+          }
+        }
+      }
+    },
+    "Practice Again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practice Again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить практику"
           }
         }
       }
@@ -7012,6 +8537,23 @@
         }
       }
     },
+    "Practice this zone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practice this zone"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Размять зону"
+          }
+        }
+      }
+    },
     "Practice with Camera": {
       "extractionState": "manual",
       "localizations": {
@@ -7025,6 +8567,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Практика с камерой"
+          }
+        }
+      }
+    },
+    "Practiced": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practiced"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выполнено"
+          }
+        }
+      }
+    },
+    "Practiced today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practiced today"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Занятие сегодня"
           }
         }
       }
@@ -7333,7 +8909,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Быстрая перезагрузка"
+            "value": "Быстрый сброс"
           }
         }
       }
@@ -7391,6 +8967,22 @@
         }
       }
     },
+    "Rate Yoga Coach": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rate Yoga Coach"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оценить Yoga Coach"
+          }
+        }
+      }
+    },
     "Reach both arms overhead": {
       "extractionState": "manual",
       "localizations": {
@@ -7438,6 +9030,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Протяните руку вниз под корпусом к полу"
+          }
+        }
+      }
+    },
+    "Recent AI posture form precision": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent AI posture form precision"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Точность поз на последних ИИ-сессиях"
           }
         }
       }
@@ -7545,6 +9154,7 @@
       }
     },
     "Relaxation Space": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7628,6 +9238,40 @@
         }
       }
     },
+    "Replay App Tour": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay App Tour"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить гид"
+          }
+        }
+      }
+    },
+    "Report Display Name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report Display Name"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пожаловаться на имя"
+          }
+        }
+      }
+    },
     "Requesting...": {
       "localizations": {
         "en": {
@@ -7674,6 +9318,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не глушить внешнюю музыку"
+          }
+        }
+      }
+    },
+    "Rest day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest day"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "День отдыха"
           }
         }
       }
@@ -7729,6 +9390,40 @@
         }
       }
     },
+    "Retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить"
+          }
+        }
+      }
+    },
+    "Retry loading the leaderboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry loading the leaderboard"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить загрузку рейтинга"
+          }
+        }
+      }
+    },
     "Return to current stage": {
       "extractionState": "manual",
       "localizations": {
@@ -7741,7 +9436,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "К текущей стадии"
+            "value": "К текущей"
           }
         }
       }
@@ -7792,6 +9487,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Награда: %@"
+          }
+        }
+      }
+    },
+    "Round %lld of %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round %1$lld of %2$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раунд %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "SANCTUARY POSTCARD": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SANCTUARY POSTCARD"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ОТКРЫТКА СВЯТИЛИЩА"
+          }
+        }
+      }
+    },
+    "SESSION RECEIPT": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SESSION RECEIPT"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ИТОГ ПРАКТИКИ"
           }
         }
       }
@@ -8005,13 +9750,69 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved %lld-minute flow featuring %lld structured poses."
+            "value": "Saved %1$lld-minute flow featuring %2$#@poses@."
+          },
+          "substitutions": {
+            "poses": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg structured pose"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg structured poses"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сохранённая %lld-минутная практика из %lld структурированных поз."
+            "value": "Сохранённая %1$lld-минутная практика из %2$#@poses@."
+          },
+          "substitutions": {
+            "poses": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg структурированной позы"
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg структурированных поз"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg структурированных поз"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg структурированных поз"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -8045,7 +9846,24 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сохранённые комплексы"
+            "value": "Мои комплексы"
+          }
+        }
+      }
+    },
+    "Saves exercise times to your fitness ring.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves exercise times to your fitness ring."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраняет время практики в кольца активности."
           }
         }
       }
@@ -8100,6 +9918,23 @@
         }
       }
     },
+    "Seedling": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seedling"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Росток"
+          }
+        }
+      }
+    },
     "Select your current state to tune your practice": {
       "localizations": {
         "en": {
@@ -8112,6 +9947,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выберите текущее состояние, чтобы настроить практику"
+          }
+        }
+      }
+    },
+    "Selected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрано"
+          }
+        }
+      }
+    },
+    "Sent to DeepSeek via Firebase": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to DeepSeek via Firebase"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправка в DeepSeek через Firebase"
+          }
+        }
+      }
+    },
+    "Sent to OpenRouter via Firebase": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to OpenRouter via Firebase"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Передача в OpenRouter через Firebase"
+          }
+        }
+      }
+    },
+    "Session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессия"
           }
         }
       }
@@ -8166,6 +10069,22 @@
         }
       }
     },
+    "Session Receipt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session Receipt"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Итог практики"
+          }
+        }
+      }
+    },
     "Session complete": {
       "extractionState": "manual",
       "localizations": {
@@ -8195,6 +10114,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Длительность сессии?"
+          }
+        }
+      }
+    },
+    "Sessions Done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions Done"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессий завершено"
           }
         }
       }
@@ -8298,6 +10234,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поделиться достижением"
+          }
+        }
+      }
+    },
+    "Share Receipt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share Receipt"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделиться итогом"
           }
         }
       }
@@ -8573,6 +10525,23 @@
         }
       }
     },
+    "Skip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропустить"
+          }
+        }
+      }
+    },
     "Skip prep": {
       "extractionState": "manual",
       "localizations": {
@@ -8636,7 +10605,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Офлайн-алгоритм"
+            "value": "Умный офлайн"
           }
         }
       }
@@ -8738,7 +10707,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Звуковые ландшафты"
+            "value": "Атмосферы"
           }
         }
       }
@@ -8822,7 +10791,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Стадия %lld из %lld"
+            "value": "Этап %lld из %lld"
           }
         }
       }
@@ -8856,7 +10825,23 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Стадии"
+            "value": "Этапы"
+          }
+        }
+      }
+    },
+    "Stand tall before folding forward from your hips": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand tall before folding forward from your hips"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встаньте прямо перед наклоном вперёд от таза"
           }
         }
       }
@@ -8872,7 +10857,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Классический поток"
+            "value": "Базовый поток"
           }
         }
       }
@@ -8918,6 +10903,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start Practice"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать практику"
+          }
+        }
+      }
+    },
+    "Start Practicing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Practicing"
           }
         },
         "ru": {
@@ -8974,7 +10976,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запустить практику"
+            "value": "Начать практику"
           }
         }
       }
@@ -8992,6 +10994,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Начните свою первую йога-сессию"
+          }
+        }
+      }
+    },
+    "Start your streak with one calm session today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start your streak with one calm session today"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начните серию с одной спокойной практики сегодня"
           }
         }
       }
@@ -9133,6 +11152,22 @@
         }
       }
     },
+    "Step one foot back into a lunge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step one foot back into a lunge"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отшагните одной ногой назад в выпад"
+          }
+        }
+      }
+    },
     "Step sideways into full view": {
       "extractionState": "manual",
       "localizations": {
@@ -9201,6 +11236,23 @@
         }
       }
     },
+    "Stone Courtyard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stone Courtyard"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каменный дворик"
+          }
+        }
+      }
+    },
     "Stop": {
       "extractionState": "manual",
       "localizations": {
@@ -9214,6 +11266,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Остановить"
+          }
+        }
+      }
+    },
+    "Story 9:16": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Story 9:16"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сторис 9:16"
           }
         }
       }
@@ -9542,6 +11611,39 @@
         }
       }
     },
+    "Support your lower back or reach for your heels": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Support your lower back or reach for your heels"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поддержите поясницу руками или потянитесь к пяткам"
+          }
+        }
+      }
+    },
+    "Switch back to Offline Only whenever you like in Profile Settings or when creating a flow.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch back to Offline Only whenever you like in Profile Settings or when creating a flow."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переключиться обратно на «Только офлайн» можно в любой момент в настройках профиля или в конструкторе практик."
+          }
+        }
+      }
+    },
     "Switch back to Offline Only whenever you like in Settings or when creating a flow.": {
       "extractionState": "manual",
       "localizations": {
@@ -9555,6 +11657,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Переключитесь обратно на «Только офлайн» в любой момент в Настройках или при создании практики."
+          }
+        }
+      }
+    },
+    "Switch your energy level anytime to reshape today's poses and breathing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch your energy level anytime to reshape today's poses and breathing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переключайте энергию дня, чтобы мгновенно перестроить позы и дыхание."
           }
         }
       }
@@ -9728,7 +11847,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Побудь в моменте"
+            "value": "Побудьте в моменте"
           }
         }
       }
@@ -9746,6 +11865,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Высокий позвоночник — мягко скручивайтесь от корпуса."
+          }
+        }
+      }
+    },
+    "Tap any area to inspect or launch a quick flow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap any area to inspect or launch a quick flow"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите на зону для деталей или быстрой практики"
+          }
+        }
+      }
+    },
+    "Target Days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target Days"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Целевых дней"
+          }
+        }
+      }
+    },
+    "Target days/week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target days/week"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дней в неделю"
+          }
+        }
+      }
+    },
+    "Target duration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target duration"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Целевая длительность"
           }
         }
       }
@@ -9989,6 +12176,23 @@
         }
       }
     },
+    "Today's Adaptive Plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's Adaptive Plan"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адаптивный план дня"
+          }
+        }
+      }
+    },
     "Today's Practice": {
       "extractionState": "manual",
       "localizations": {
@@ -10090,6 +12294,23 @@
         }
       }
     },
+    "Total sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total sessions"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всего сессий"
+          }
+        }
+      }
+    },
     "Tracking your pose...": {
       "extractionState": "manual",
       "localizations": {
@@ -10120,6 +12341,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Зал трофеев"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить"
+          }
+        }
+      }
+    },
+    "Try another routine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try another routine"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другой вариант"
           }
         }
       }
@@ -10221,7 +12475,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разблокировано"
+            "value": "Открыто"
           }
         }
       }
@@ -10238,7 +12492,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обновить"
+            "value": "Обновить сейчас"
           }
         }
       }
@@ -10340,7 +12594,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "АКТИВНОСТЬ НА ЭТОЙ НЕДЕЛЕ"
+            "value": "РИТМ НЕДЕЛИ"
           }
         }
       }
@@ -10457,6 +12711,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Добро пожаловать в Yoga Coach & relax"
+          }
+        }
+      }
+    },
+    "Wellness Disclaimer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wellness Disclaimer"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отказ от ответственности"
           }
         }
       }
@@ -10579,6 +12850,22 @@
         }
       }
     },
+    "XP Earned": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "XP Earned"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Получено XP"
+          }
+        }
+      }
+    },
     "XP REWARD": {
       "extractionState": "manual",
       "localizations": {
@@ -10666,6 +12953,23 @@
         }
       }
     },
+    "Yoga Workouts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yoga Workouts"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Йога-тренировки"
+          }
+        }
+      }
+    },
     "Yoga data deletion": {
       "extractionState": "manual",
       "localizations": {
@@ -10711,6 +13015,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вы"
+          }
+        }
+      }
+    },
+    "You have an active %lld-day streak.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have an active %lld-day streak."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваша текущая серия — %lld дн."
           }
         }
       }
@@ -10808,7 +13129,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваши сохранённые комплексы"
+            "value": "Мои практики"
           }
         }
       }
@@ -10947,6 +13268,22 @@
         }
       }
     },
+    "Your posture accuracy curve appears here once you have 2 or more AI sessions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your posture accuracy curve appears here once you have 2 or more AI sessions."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кривая точности появится после 2 или более ИИ-сессий."
+          }
+        }
+      }
+    },
     "Your practice consistency this week": {
       "extractionState": "manual",
       "localizations": {
@@ -10993,7 +13330,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Твоя программа готова!"
+            "value": "Ваша программа готова!"
           }
         }
       }
@@ -11281,7 +13618,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Хранитель журнала"
+            "value": "Хранитель дневника"
           }
         }
       }
@@ -11298,7 +13635,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Напишите первую запись в журнале."
+            "value": "Напишите первую запись в дневнике."
           }
         }
       }
@@ -11745,6 +14082,40 @@
         }
       }
     },
+    "ai.quota_limit_notice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily Cloud AI limit reached — used Smart Offline."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дневной лимит Cloud AI исчерпан — сработала умная офлайн-сборка."
+          }
+        }
+      }
+    },
+    "ai_consent.proxy.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only your practice goal, duration, focus zones, or short journal notes are sent to OpenRouter (AI models such as DeepSeek / Gemini) via our Google Firebase proxy. Your anonymous Firebase token and device install identifier are checked only at the proxy for daily rate limits and are never forwarded to the AI provider."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Через наш прокси Google Firebase в OpenRouter передаются только цель практики, длительность, целевые зоны или короткие заметки дневника. Анонимный токен Firebase и идентификатор установки устройства проверяются только на прокси для дневного лимита и никогда не передаются ИИ-провайдеру."
+          }
+        }
+      }
+    },
     "ambient.a11y.mute": {
       "extractionState": "manual",
       "localizations": {
@@ -11796,6 +14167,102 @@
         }
       }
     },
+    "ambient.tagline.cedar_forest": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm sunlight filtering through ancient pines"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тёплый свет сквозь кроны вековых кедров"
+          }
+        }
+      }
+    },
+    "ambient.tagline.morning_birds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fresh dawn air and gentle birdsong"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свежий рассветный воздух и мягкое пение птиц"
+          }
+        }
+      }
+    },
+    "ambient.tagline.night_cosmos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still starlight for deep restoration"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тихий свет звёзд для глубокого восстановления"
+          }
+        }
+      }
+    },
+    "ambient.tagline.ocean_dusk": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slow evening tides under a twilight sky"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неспешный вечерний прибой под сумеречным небом"
+          }
+        }
+      }
+    },
+    "ambient.tagline.temple_rain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soft rain over quiet stone courtyards"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тихий дождь над каменным двором храма"
+          }
+        }
+      }
+    },
+    "ambient.tagline.tibetan_bowls": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resonant harmonics to quiet the mind"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глубокий резонанс поющих чаш для тишины ума"
+          }
+        }
+      }
+    },
     "ambient.unavailable.breath": {
       "extractionState": "manual",
       "localizations": {
@@ -11808,7 +14275,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось запустить фоновый звук. Дыхательная практика работает с хаптикой и визуалом."
+            "value": "На этом устройстве звуковые сцены работают с вибрацией и анимацией."
           }
         }
       }
@@ -11949,6 +14416,71 @@
         }
       }
     },
+    "avatar.load_error": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not load selected photo. Please try another image."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить фото. Попробуйте другое изображение."
+          }
+        }
+      }
+    },
+    "body_map.back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сзади"
+          }
+        }
+      }
+    },
+    "body_map.front": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спереди"
+          }
+        }
+      }
+    },
+    "body_map.swipe_hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe to rotate"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свайп — повернуть"
+          }
+        }
+      }
+    },
     "breath.alternate": {
       "extractionState": "manual",
       "localizations": {
@@ -11961,7 +14493,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нади Шодхана 4-4-6"
+            "value": "Нади Шодхана"
           }
         }
       }
@@ -12063,7 +14595,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Когерентное 5.5"
+            "value": "Когерентное"
           }
         }
       }
@@ -12357,6 +14889,23 @@
         }
       }
     },
+    "builder.title.zones_goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        }
+      }
+    },
     "builder.zone.back": {
       "extractionState": "manual",
       "localizations": {
@@ -12386,7 +14935,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Спокойствие"
+            "value": "Покой"
           }
         }
       }
@@ -12420,7 +14969,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подколенные"
+            "value": "Ноги"
           }
         }
       }
@@ -12476,6 +15025,40 @@
         }
       }
     },
+    "builder.zone_separator": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", "
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", "
+          }
+        }
+      }
+    },
+    "camera.all_poses_skipped_msg": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All poses were skipped. Try holding at least one pose to log practice minutes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все позы пропущены. Попробуйте удержать хотя бы одну позу, чтобы увидеть отчёт ИИ."
+          }
+        }
+      }
+    },
     "camera.avg_accuracy": {
       "extractionState": "manual",
       "localizations": {
@@ -12523,6 +15106,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поток завершён"
+          }
+        }
+      }
+    },
+    "camera.flow_skipped_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session Skipped"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Практика пропущена"
           }
         }
       }
@@ -12590,7 +15190,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удерживайте ладонь: далее / пауза"
+            "value": "Ладонь в кадре: далее / пауза"
           }
         }
       }
@@ -12663,6 +15263,72 @@
         }
       }
     },
+    "camera.prep_step_back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step back so your full body is visible"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отойдите назад, чтобы быть в кадре целиком"
+          }
+        }
+      }
+    },
+    "camera.ready_now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'm Ready"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать"
+          }
+        }
+      }
+    },
+    "camera.setup_error_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start the front camera. Check device permissions or try Standard Practice."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось запустить фронтальную камеру. Проверьте доступ или выберите обычную практику."
+          }
+        }
+      }
+    },
+    "camera.setup_error_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera Unavailable"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Камера недоступна"
+          }
+        }
+      }
+    },
     "camera.skipped": {
       "extractionState": "manual",
       "localizations": {
@@ -12693,6 +15359,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Запуск камеры…"
+          }
+        }
+      }
+    },
+    "camera.switch_camera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch Camera"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переключить камеру"
           }
         }
       }
@@ -12820,15 +15502,51 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ leads with a %lld-day streak"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ leads with a %lld-day streak"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ leads with a %lld-day streak"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ лидирует с серией %lld дн."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ лидирует с серией %lld день"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ лидирует с серией %lld дня"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ лидирует с серией %lld дней"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ лидирует с серией %lld дней"
+                }
+              }
+            }
           }
         }
       }
@@ -12901,19 +15619,89 @@
         }
       }
     },
-    "course.adaptive.desc": {
+    "cloud_delete.deleted": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A %lld-day plan tailored to your goal."
+            "value": "Your Yoga leaderboard entry and Yoga cloud statistics were deleted, and local data and reminders were cleared. Data in Apple Health and other apps was not affected."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Персональный план на %lld дней под твою цель."
+            "value": "Ваши облачные данные Yoga и запись в рейтинге удалены, локальные данные и напоминания очищены. Данные в Apple Health и других приложениях не затронуты."
+          }
+        }
+      }
+    },
+    "cloud_delete.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local data and reminders were cleared, but Yoga cloud deletion is currently unavailable."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальные данные и напоминания очищены, но облачное удаление Yoga сейчас недоступно."
+          }
+        }
+      }
+    },
+    "course.adaptive.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "A %lld-day plan tailored to your goal."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "A %lld-day plan tailored to your goal."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Персональный план на %lld день под вашу цель."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Персональный план на %lld дня под вашу цель."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Персональный план на %lld дней под вашу цель."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Персональный план на %lld дней под вашу цель."
+                }
+              }
+            }
           }
         }
       }
@@ -13020,6 +15808,23 @@
         }
       }
     },
+    "delete.yoga_data.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This deletes your local Yoga data, Yoga cloud records, Yoga's anonymous Firebase session account, and reminders. Records already saved to Apple Health remain in the Health app."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Будут удалены локальные данные Yoga, облачные записи Yoga, анонимная учётная запись сессии Firebase для Yoga и напоминания. Записи в Apple Health останутся в приложении «Здоровье»."
+          }
+        }
+      }
+    },
     "ecosystem.fitrpg.tagline": {
       "extractionState": "manual",
       "localizations": {
@@ -13071,6 +15876,57 @@
         }
       }
     },
+    "error.cloud_delete.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yoga cloud data could not be deleted. Please try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось удалить облачные данные Yoga. Попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "error.generic.try_again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong. Please try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что-то пошло не так. Пожалуйста, попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "error.network.check_connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your connection and try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте подключение к интернету и повторите попытку."
+          }
+        }
+      }
+    },
     "full-body balance": {
       "extractionState": "manual",
       "localizations": {
@@ -13101,6 +15957,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "ГИД"
+          }
+        }
+      }
+    },
+    "health.sync_done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent sessions synced with Apple Health."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недавние практики синхронизированы с Apple Health."
+          }
+        }
+      }
+    },
+    "health.sync_empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No completed sessions to sync yet."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет завершённых практик для синхронизации."
           }
         }
       }
@@ -13236,7 +16126,55 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Восстановление"
+            "value": "Покой"
+          }
+        }
+      }
+    },
+    "lang.english": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English"
+          }
+        }
+      }
+    },
+    "lang.russian": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Русский"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Русский"
+          }
+        }
+      }
+    },
+    "lang.system": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системный"
           }
         }
       }
@@ -13474,7 +16412,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отпусти напряжение от макушки до пят и расслабься."
+            "value": "Отпустите напряжение от макушки до пят и расслабьтесь."
           }
         }
       }
@@ -13593,7 +16531,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сосредоточься на ритме своего дыхания."
+            "value": "Сосредоточьтесь на ровном ритме вашего дыхания."
           }
         }
       }
@@ -14103,7 +17041,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Глубокое сканирование тела"
+            "value": "Глубокий скан тела"
           }
         }
       }
@@ -14120,7 +17058,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Погрузись в глубокую тишину в своём темпе."
+            "value": "Погрузитесь в глубокую тишину в своём темпе."
           }
         }
       }
@@ -14477,7 +17415,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Взрасти тепло и благодарность к себе и другим."
+            "value": "Почувствуйте тепло и благодарность к себе и миру."
           }
         }
       }
@@ -14715,7 +17653,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Начни день со спокойным и ясным намерением."
+            "value": "Начните день со спокойным и ясным намерением."
           }
         }
       }
@@ -14766,7 +17704,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тихое сидение"
+            "value": "Тихая медитация"
           }
         }
       }
@@ -14902,7 +17840,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отпусти напряжение дня и почувствуй лёгкость."
+            "value": "Отпустите напряжение дня и почувствуйте лёгкость."
           }
         }
       }
@@ -14936,7 +17874,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Дыши мягко и позволь мыслям проплывать мимо."
+            "value": "Дышите мягко и позвольте мыслям свободно уходить."
           }
         }
       }
@@ -14992,6 +17930,23 @@
         }
       }
     },
+    "min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "min"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "мин"
+          }
+        }
+      }
+    },
     "mood.calm": {
       "extractionState": "manual",
       "localizations": {
@@ -15038,7 +17993,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сосредоточенно"
+            "value": "Фокус"
           }
         }
       }
@@ -15072,7 +18027,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Расслабленно"
+            "value": "Лёгкость"
           }
         }
       }
@@ -15089,7 +18044,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Усталость"
+            "value": "Устало"
           }
         }
       }
@@ -15344,7 +18299,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Твой уровень"
+            "value": "Ваш уровень"
           }
         }
       }
@@ -15361,7 +18316,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Твой уровень?"
+            "value": "Ваш уровень?"
           }
         }
       }
@@ -15378,7 +18333,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Днем"
+            "value": "Днём"
           }
         }
       }
@@ -15497,7 +18452,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Готов?"
+            "value": "Готовы?"
           }
         }
       }
@@ -15548,7 +18503,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Полет Дракона 3"
+            "value": "Полёт Дракона"
           }
         }
       }
@@ -15684,7 +18639,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тихий океан 4"
+            "value": "Тихий океан"
           }
         }
       }
@@ -16211,7 +19166,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Я теку"
+            "value": "Я в потоке"
           }
         }
       }
@@ -16500,7 +19455,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Поза Трупа"
+            "value": "Шавасана"
           }
         }
       }
@@ -16636,7 +19591,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Собака мордой вниз 7"
+            "value": "Собака мордой вниз"
           }
         }
       }
@@ -18098,7 +21053,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Задняя поверхность бедра"
+            "value": "Заднее бедро"
           }
         }
       }
@@ -18948,7 +21903,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сила Гор 2"
+            "value": "Сила Гор"
           }
         }
       }
@@ -19356,7 +22311,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Огненный шар 5"
+            "value": "Огненный шар"
           }
         }
       }
@@ -19492,7 +22447,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Дерево Жизни 6"
+            "value": "Дерево Жизни"
           }
         }
       }
@@ -19764,7 +22719,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Поза Потока 1"
+            "value": "Поза Потока"
           }
         }
       }
@@ -19951,7 +22906,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Глубокое расслабление перед сном"
+            "value": "Спокойный сон"
           }
         }
       }
@@ -20053,7 +23008,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Свобода тазобедренных суставов"
+            "value": "Свобода таза и ног"
           }
         }
       }
@@ -20172,7 +23127,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выполни непрерывную связку из 4 активных поз йоги (Собака мордой вниз, Воин I, Воин II и Планка) для стимуляции метаболизма, разогрева тела и повышения концентрации."
+            "value": "Выполните непрерывную связку из 4 активных поз йоги (Собака мордой вниз, Воин I, Воин II и Планка) для разогрева тела и концентрации."
           }
         }
       }
@@ -20206,7 +23161,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Собери связку из 4 поз"
+            "value": "Связка из 4 активных поз"
           }
         }
       }
@@ -20240,7 +23195,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Проведи сессию глубокого дыхания по методике квадратного дыхания в течение 10 минут. Сосредоточься на медленных ритмичных вдохах и выдохах для снятия стресса."
+            "value": "Проведите 10-минутную сессию квадратного дыхания. Сосредоточьтесь на медленных ритмичных вдохах и выдохах."
           }
         }
       }
@@ -20308,7 +23263,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удерживай сложные силовые позы (такие как Поза лодки и Бакасана) не менее 15 секунд каждую для укрепления запястий, мышц кора и плечевого пояса."
+            "value": "Удерживайте силовые позы (Поза лодки и Бакасана) не менее 15 секунд каждую для укрепления запястий, кора и плеч."
           }
         }
       }
@@ -20359,7 +23314,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Квест 3: Испытание огнем"
+            "value": "Квест 3: Испытание огнём"
           }
         }
       }
@@ -20636,19 +23591,119 @@
         }
       }
     },
-    "streak.notif.body": {
-      "extractionState": "manual",
+    "stats.distribution.30d_subtitle": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You have a %lld-day streak. Practice today to keep it going."
+            "value": "Total last 30 days: %lld min"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "У тебя серия %lld дн. Потренируйся сегодня — и она останется с тобой."
+            "value": "Всего за 30 дней: %lld мин"
+          }
+        }
+      }
+    },
+    "stats.distribution.7d_subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total this week: %lld min"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всего за неделю: %lld мин"
+          }
+        }
+      }
+    },
+    "stats.period.30d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30D"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30Д"
+          }
+        }
+      }
+    },
+    "stats.period.7d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7D"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7Д"
+          }
+        }
+      }
+    },
+    "streak.notif.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You have a %lld-day streak. Practice today to keep it going."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You have a %lld-day streak. Practice today to keep it going."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "У вас серия %lld день. Позанимайтесь сегодня, чтобы сохранить её."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "У вас серия %lld дня. Позанимайтесь сегодня, чтобы сохранить её."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "У вас серия %lld дней. Позанимайтесь сегодня, чтобы сохранить её."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "У вас серия %lld дней. Позанимайтесь сегодня, чтобы сохранить её."
+                }
+              }
+            }
           }
         }
       }
@@ -20665,7 +23720,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не прерви серию 🔥"
+            "value": "Не прерывайте серию 🔥"
           }
         }
       }
@@ -20721,6 +23776,582 @@
         }
       }
     },
+    "today.arch.coreStrength.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build deep core stability and strong posture"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Укрепление пресса, спины и выносливости"
+          }
+        }
+      }
+    },
+    "today.arch.coreStrength.tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Power Yoga"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Силовая"
+          }
+        }
+      }
+    },
+    "today.arch.coreStrength.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core & Power"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сила и кор"
+          }
+        }
+      }
+    },
+    "today.arch.easeBack.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low-impact poses to reconnect with your mat"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бережная разминка, чтобы мягко вернуться в ритм"
+          }
+        }
+      }
+    },
+    "today.arch.easeBack.tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gentle Return"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мягкий старт"
+          }
+        }
+      }
+    },
+    "today.arch.easeBack.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ease Back In"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мягкий возврат"
+          }
+        }
+      }
+    },
+    "today.arch.eveningUnwind.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slow floor holds to quiet the nervous system"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медленные позы на полу для глубокого сна и отдыха"
+          }
+        }
+      }
+    },
+    "today.arch.eveningUnwind.tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep & Calm"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сон и покой"
+          }
+        }
+      }
+    },
+    "today.arch.eveningUnwind.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening Unwind"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вечерний покой"
+          }
+        }
+      }
+    },
+    "today.arch.fullBodyHarmony.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balanced strength, stretch, and calm closing"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбалансированная работа всего тела и спокойный финал"
+          }
+        }
+      }
+    },
+    "today.arch.fullBodyHarmony.tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic Hatha"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хатха-йога"
+          }
+        }
+      }
+    },
+    "today.arch.fullBodyHarmony.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full-Body Harmony"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гармония тела"
+          }
+        }
+      }
+    },
+    "today.arch.heartOpenerBoost.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energizing chest openers for posture and lift"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Энергичные прогибы для осанки и лёгкого дыхания"
+          }
+        }
+      }
+    },
+    "today.arch.heartOpenerBoost.tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backbends"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогибы"
+          }
+        }
+      }
+    },
+    "today.arch.heartOpenerBoost.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart & Spine Boost"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд и раскрытие"
+          }
+        }
+      }
+    },
+    "today.arch.hipMobilityFlow.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open tight hips and lengthen hamstrings"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раскрытие тазобедренных суставов и мягкая вытяжка"
+          }
+        }
+      }
+    },
+    "today.arch.hipMobilityFlow.tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobility"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мобильность"
+          }
+        }
+      }
+    },
+    "today.arch.hipMobilityFlow.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hip & Leg Release"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свобода таза"
+          }
+        }
+      }
+    },
+    "today.arch.mindfulBalance.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steady standing postures to sharpen clarity"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устойчивые позы на равновесие и ясный ум"
+          }
+        }
+      }
+    },
+    "today.arch.mindfulBalance.tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centering"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Концентрация"
+          }
+        }
+      }
+    },
+    "today.arch.mindfulBalance.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balance & Focus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Баланс и фокус"
+          }
+        }
+      }
+    },
+    "today.arch.morningAwakening.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wake up joints, breath, and posture smoothly"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мягкое пробуждение суставов, дыхания и осанки"
+          }
+        }
+      }
+    },
+    "today.arch.morningAwakening.tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning Flow"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Утро"
+          }
+        }
+      }
+    },
+    "today.arch.morningAwakening.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning Awakening"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Утренний поток"
+          }
+        }
+      }
+    },
+    "today.arch.nervousSystemReset.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep stillness and breath to release mental noise"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глубокое дыхание и тишина для снятия стресса"
+          }
+        }
+      }
+    },
+    "today.arch.nervousSystemReset.tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yin & Breath"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Инь-йога"
+          }
+        }
+      }
+    },
+    "today.arch.nervousSystemReset.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calm Reset"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Антистресс"
+          }
+        }
+      }
+    },
+    "today.arch.spineDecompression.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melt away desk tension across neck and back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снятие зажимов в шее, плечах и пояснице"
+          }
+        }
+      }
+    },
+    "today.arch.spineDecompression.tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back & Neck"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спина и шея"
+          }
+        }
+      }
+    },
+    "today.arch.spineDecompression.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spine Relief"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здоровая спина"
+          }
+        }
+      }
+    },
+    "today.arch.vinyasaIgnite.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fluid heat-building flow to lift your energy"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плавный ритмичный поток для заряда бодрости"
+          }
+        }
+      }
+    },
+    "today.arch.vinyasaIgnite.tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vinyasa"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Виньяса"
+          }
+        }
+      }
+    },
+    "today.arch.vinyasaIgnite.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vinyasa Ignite"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Динамичная виньяса"
+          }
+        }
+      }
+    },
+    "today.arch.warriorFlow.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grounded legs, open chest, confident stance"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сильные ноги, раскрытый корпус и уверенность"
+          }
+        }
+      }
+    },
+    "today.arch.warriorFlow.tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standing Flow"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стоячий поток"
+          }
+        }
+      }
+    },
+    "today.arch.warriorFlow.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warrior Flow"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поток воина"
+          }
+        }
+      }
+    },
     "today.title.calm": {
       "extractionState": "manual",
       "localizations": {
@@ -20733,7 +24364,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Спокойное восстановление"
+            "value": "Мягкий покой"
           }
         }
       }
@@ -20789,6 +24420,150 @@
         }
       }
     },
+    "tour.flow_builder.desc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design your own sequence by goal, duration, and Balance Lotus focus zones — offline or with AI."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Соберите свою практику по цели, времени и зонам фокуса — офлайн или с ИИ."
+          }
+        }
+      }
+    },
+    "tour.flow_builder.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Flow Builder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Конструктор практики"
+          }
+        }
+      }
+    },
+    "tour.mindful_hub.desc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch guided meditations, breathing rhythms, daily quests, and your 3D Trophy Vault in one tap."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медитации, дыхание, ежедневные квесты и 3D-зал трофеев — в одно касание."
+          }
+        }
+      }
+    },
+    "tour.mindful_hub.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meditation, Breath & Quests"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медитации, дыхание и квесты"
+          }
+        }
+      }
+    },
+    "tour.practice_studio.desc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explore 32 poses, real-time Vision AI camera coaching, and immersive Space of Flow soundscapes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "32 асаны, ИИ-тренер по камере и атмосферные локации Пространства потока."
+          }
+        }
+      }
+    },
+    "tour.programs.desc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow multi-week courses for flexibility, strength, desk spine relief, and deep sleep."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проходите пошаговые курсы для гибкости, силы, разгрузки спины и глубокого сна."
+          }
+        }
+      }
+    },
+    "tour.programs.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Structured Programs"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готовые программы"
+          }
+        }
+      }
+    },
+    "tour.progress_heatmap.desc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explore your 7-day Balance Lotus harmony across practice zones, track streaks, and reflect in your journal."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следите за гармонией зон в Лотосе баланса за 7 дней, серией практик и дневником."
+          }
+        }
+      }
+    },
+    "tour.progress_heatmap.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balance Lotus & Progress"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лотос баланса и прогресс"
+          }
+        }
+      }
+    },
     "update.force.body": {
       "extractionState": "manual",
       "localizations": {
@@ -20836,6 +24611,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Доступно обновление"
+          }
+        }
+      }
+    },
+    "wellness.disclaimer.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wellness notice: Yoga Coach offers general fitness and mindfulness guidance only and is not a substitute for professional medical advice. Stop if you feel pain or dizziness."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Важно: Yoga Coach предназначен только для общего оздоровления и осознанности и не заменяет медицинскую консультацию. Прекратите практику при боли или головокружении."
           }
         }
       }
@@ -20904,6 +24696,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "•"
+          }
+        }
+      }
+    },
+    "More options": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More options"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё"
+          }
+        }
+      }
+    },
+    "health.sync_partial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some sessions synced, while others need additional Apple Health permissions."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часть практик синхронизирована, для остальных нужны дополнительные разрешения Apple Health."
+          }
+        }
+      }
+    },
+    "health.sync_denied_some": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save sessions. Check Apple Health write permissions in Settings."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить практики. Проверьте права записи Apple Health в Настройках."
+          }
+        }
+      }
+    },
+    "camera.interrupted_banner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera paused — returning shortly"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Камера на паузе — скоро вернёмся"
+          }
+        }
+      }
+    },
+    "camera.restricted_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera Restricted"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ к камере ограничен"
+          }
+        }
+      }
+    },
+    "camera.restricted_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera access is restricted on this device (for example, by Screen Time or device management). You can still use Standard Practice."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ к камере ограничен настройками устройства (например, Экранным временем). Вы можете использовать обычную практику."
+          }
+        }
+      }
+    },
+    "Hold a straight horizontal plank on your hands": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold a straight horizontal plank on your hands"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удерживайте прямую горизонтальную планку на руках"
           }
         }
       }

@@ -54,18 +54,20 @@ struct PoseOverlayView: View {
 
     private func drawBones(in context: inout GraphicsContext, size: CGSize) {
         let strokeStyle = StrokeStyle(lineWidth: isCorrect ? 6.5 : 5.5, lineCap: .round, lineJoin: .round)
-        for (startName, endName) in Self.boneSegments {
-            guard let p1 = joints[startName], let p2 = joints[endName] else { continue }
-            let start = scaled(p1, in: size)
-            let end = scaled(p2, in: size)
-            var path = Path()
-            path.move(to: start)
-            path.addLine(to: end)
+        let shadowColor = isCorrect ? Self.jade.opacity(0.55) : Color.black.opacity(0.35)
+        context.drawLayer { layerContext in
+            layerContext.addFilter(.shadow(color: shadowColor, radius: isCorrect ? 6 : 4))
+            for (startName, endName) in Self.boneSegments {
+                guard let p1 = joints[startName], let p2 = joints[endName] else { continue }
+                let start = scaled(p1, in: size)
+                let end = scaled(p2, in: size)
+                var path = Path()
+                path.move(to: start)
+                path.addLine(to: end)
 
-            let color = segmentColor(from: startName, to: endName)
-            var glowContext = context
-            glowContext.addFilter(.shadow(color: color.opacity(isCorrect ? 0.65 : 0.4), radius: isCorrect ? 6 : 4))
-            glowContext.stroke(path, with: .color(color.opacity(0.92)), style: strokeStyle)
+                let color = segmentColor(from: startName, to: endName)
+                layerContext.stroke(path, with: .color(color.opacity(0.92)), style: strokeStyle)
+            }
         }
     }
 

@@ -134,12 +134,12 @@ struct BreathPattern: Identifiable, Hashable {
     var title: String { L(titleKey) }
 
     /// Formats integer durations without decimals (`4`) and fractional durations cleanly (`5.5`).
-    static func formattedSeconds(_ seconds: Double) -> String {
+    static func formattedSeconds(_ seconds: Double, locale: Locale = AppLanguageManager.formattingLocale) -> String {
         let rounded = (seconds * 10).rounded() / 10
         if rounded.truncatingRemainder(dividingBy: 1) == 0 {
             return "\(Int(rounded))"
         }
-        return String(format: "%.1f", rounded)
+        return String(format: "%.1f", locale: locale, rounded)
     }
 }
 
@@ -172,6 +172,7 @@ struct SessionRecord: Identifiable, Codable, Hashable {
     var date: Date
     var durationMinutes: Int
     var poseKey: String?
+    var poseKeys: [String]?
     /// AI accuracy for the session, 0...1, when the camera coach was used.
     var accuracy: Double?
 
@@ -180,12 +181,14 @@ struct SessionRecord: Identifiable, Codable, Hashable {
         date: Date = Date(),
         durationMinutes: Int,
         poseKey: String? = nil,
+        poseKeys: [String]? = nil,
         accuracy: Double? = nil
     ) {
         self.id = id
         self.date = date
         self.durationMinutes = durationMinutes
         self.poseKey = poseKey
+        self.poseKeys = poseKeys
         self.accuracy = accuracy
     }
 }

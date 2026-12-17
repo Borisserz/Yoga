@@ -34,11 +34,13 @@ struct GuidedPoseHeaderBar: View {
         HStack {
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(palette.textSecondary)
-                    .frame(width: 34, height: 34)
-                    .sanctuaryGlass(cornerRadius: 17, paletteOverride: .night)
+                    .frame(width: 44, height: 44)
+                    .sanctuaryGlass(cornerRadius: 22, interactive: true, paletteOverride: .night)
+                    .contentShape(Circle())
             }
+            .buttonStyle(.tactile)
             .accessibilityLabel(L("Close"))
 
             Spacer()
@@ -53,9 +55,11 @@ struct GuidedPoseHeaderBar: View {
                 Image(systemName: "slider.horizontal.3")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(palette.textPrimary)
-                    .frame(width: 34, height: 34)
-                    .sanctuaryGlass(cornerRadius: 17, paletteOverride: .night)
+                    .frame(width: 44, height: 44)
+                    .sanctuaryGlass(cornerRadius: 22, interactive: true, paletteOverride: .night)
+                    .contentShape(Circle())
             }
+            .buttonStyle(.tactile)
             .accessibilityLabel("Sound & Audio Mixer")
         }
     }
@@ -163,6 +167,7 @@ struct GuidedPoseDialView: View {
                     .foregroundStyle(palette.textPrimary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
+                    .minimumScaleFactor(0.78)
                     .padding(.horizontal, 20)
 
                 Text(L("%lld sec", remainingSeconds))
@@ -261,9 +266,12 @@ struct GuidedSessionControlsView: View {
                     Label(isPlaying ? "Pause" : "Resume", systemImage: isPlaying ? "pause.fill" : "play.fill")
                         .font(SanctuaryFont.roundedTitle(15))
                         .foregroundStyle(palette.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .contentTransition(.symbolEffect(.replace))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
-                        .sanctuaryGlass(cornerRadius: 24, paletteOverride: .night)
+                        .sanctuaryGlass(cornerRadius: 24, interactive: true, paletteOverride: .night)
                 }
                 .buttonStyle(.tactile)
 
@@ -271,6 +279,8 @@ struct GuidedSessionControlsView: View {
                     Label("AI Camera", systemImage: "camera.viewfinder")
                         .font(SanctuaryFont.roundedTitle(15))
                         .foregroundStyle(palette.secondaryAccent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
                         .sanctuaryGlass(
@@ -287,6 +297,8 @@ struct GuidedSessionControlsView: View {
                     Label("AI Camera Flow", systemImage: "sparkles.rectangle.stack")
                         .font(SanctuaryFont.roundedTitle(14))
                         .foregroundStyle(palette.primaryAccent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 11)
                         .sanctuaryGlass(
@@ -316,6 +328,118 @@ struct GuidedSessionControlsView: View {
             }
             .buttonStyle(.tactile)
         }
+    }
+}
+
+struct GuidedBreathCooldownPhaseView: View {
+    let pattern: BreathPattern
+    let phaseLabel: String
+    let phaseRemaining: Double?
+    let scale: CGFloat
+    let currentRound: Int
+    let totalRounds: Int
+    let isPlaying: Bool
+    let onClose: () -> Void
+    let onOpenMixer: () -> Void
+    let onTogglePlay: () -> Void
+    let onFinish: () -> Void
+
+    private let palette = SanctuaryPalette.night
+
+    var body: some View {
+        VStack(spacing: 22) {
+            HStack {
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(palette.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .sanctuaryGlass(cornerRadius: 22, interactive: true, paletteOverride: .night)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.tactile)
+                .accessibilityLabel(L("Close"))
+
+                Spacer()
+
+                Text(L("Round %lld of %lld", currentRound, totalRounds))
+                    .font(SanctuaryFont.roundedTitle(14))
+                    .foregroundStyle(palette.textPrimary)
+
+                Spacer()
+
+                Button(action: onOpenMixer) {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(palette.textPrimary)
+                        .frame(width: 44, height: 44)
+                        .sanctuaryGlass(cornerRadius: 22, interactive: true, paletteOverride: .night)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.tactile)
+                .accessibilityLabel("Sound & Audio Mixer")
+            }
+
+            GuidedPoseProgressTrack(
+                poseNumber: currentRound,
+                totalPoses: totalRounds,
+                gradient: [pattern.color, palette.primaryAccent]
+            )
+
+            VStack(spacing: 6) {
+                Text(pattern.title)
+                    .font(SanctuaryFont.serifTitle(24))
+                    .foregroundStyle(palette.textPrimary)
+                Text("Closing breathwork")
+                    .font(SanctuaryFont.roundedBody(13))
+                    .foregroundStyle(palette.textSecondary)
+            }
+
+            Spacer(minLength: 0)
+
+            BreathSphereView(
+                selected: pattern,
+                phase: phaseLabel,
+                phaseRemaining: phaseRemaining,
+                isPaused: !isPlaying,
+                scale: scale,
+                palette: palette
+            )
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 12) {
+                Button(action: onTogglePlay) {
+                    Label(isPlaying ? "Pause" : "Resume", systemImage: isPlaying ? "pause.fill" : "play.fill")
+                        .font(SanctuaryFont.roundedTitle(15))
+                        .foregroundStyle(palette.textPrimary)
+                        .contentTransition(.symbolEffect(.replace))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .sanctuaryGlass(cornerRadius: 24, interactive: true, paletteOverride: .night)
+                }
+                .buttonStyle(.tactile)
+
+                Button(action: onFinish) {
+                    Text("Finish Session")
+                        .font(SanctuaryFont.roundedTitle(15))
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .background(
+                            LinearGradient(
+                                colors: [palette.primaryAccent, palette.secondaryAccent],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            in: Capsule()
+                        )
+                }
+                .buttonStyle(.tactile)
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 20)
     }
 }
 

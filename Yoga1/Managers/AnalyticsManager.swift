@@ -27,11 +27,19 @@ nonisolated final class AnalyticsManager: @unchecked Sendable {
     }
 
     func setUser(id: String) {
+        let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isSignedOut = trimmed.isEmpty || trimmed == "Unknown" || trimmed == "local_user"
         #if canImport(FirebaseAnalytics)
-        Analytics.setUserID(id)
+        Analytics.setUserID(isSignedOut ? nil : trimmed)
         #endif
         #if canImport(FirebaseCrashlytics)
-        Crashlytics.crashlytics().setUserID(id)
+        Crashlytics.crashlytics().setUserID(isSignedOut ? "" : trimmed)
+        #endif
+    }
+
+    func resetAnalyticsData() {
+        #if canImport(FirebaseAnalytics)
+        Analytics.resetAnalyticsData()
         #endif
     }
 

@@ -6,18 +6,21 @@ struct BreathCoachView: View {
     @Environment(YogaAudioEngine.self) private var audioEngine
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var selected: BreathPattern = YogaLibrary.breathPatterns.first
         ?? BreathPattern(titleKey: "breath.box", inhale: 4, hold: 4, exhale: 4, rounds: 6, color: .cyan)
     @State private var phase = L("phase.ready")
-    @State private var phaseRemaining: Double?
+    @State private var phaseEndDate: Date?
     @State private var scale: CGFloat = 0.65
     @State private var running = false
     @State private var breathingTask: Task<Void, Never>?
     @State private var animateBackground = false
     @State private var ambientPlaying = false
+    @State private var startedAmbientHere = false
     @State private var showAudioMixer = false
     @State private var liveActivityToken: UUID?
+    @State private var keepAwakeToken: UUID?
 
     private var isAudibleSound: Bool { ambientPlaying && !audioEngine.settings.isMuted }
 
@@ -35,7 +38,7 @@ struct BreathCoachView: View {
                     BreathSphereView(
                         selected: selected,
                         phase: phase,
-                        phaseRemaining: phaseRemaining,
+                        phaseEndDate: phaseEndDate,
                         scale: scale,
                         palette: palette
                     )
@@ -64,7 +67,7 @@ struct BreathCoachView: View {
         }
         .sheet(isPresented: $showAudioMixer) { AudioMixerSheet() }
         .onAppear {
-            animateBackground = true
+            animateBackground = !reduceMotion
             ambientPlaying = audioEngine.isAmbiencePlaying && !audioEngine.settings.isMuted
         }
         .onChange(of: audioEngine.isAmbiencePlaying) { _, isPlaying in
@@ -73,9 +76,27 @@ struct BreathCoachView: View {
         .onChange(of: audioEngine.settings.isMuted) { _, isMuted in
             ambientPlaying = !isMuted && audioEngine.isAmbiencePlaying
         }
+        .onChange(of: running) { _, isRunning in
+            PracticeKeepAwakeManager.shared.setActive(isRunning, token: &keepAwakeToken)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .background {
+                if running {
+                    reset()
+                }
+                PracticeKeepAwakeManager.shared.end(keepAwakeToken)
+                keepAwakeToken = nil
+            }
+        }
         .onDisappear {
+            animateBackground = false
             reset()
-            audioEngine.stopAmbience()
+            PracticeKeepAwakeManager.shared.end(keepAwakeToken)
+            keepAwakeToken = nil
+            if startedAmbientHere {
+                audioEngine.stopAmbience()
+                startedAmbientHere = false
+            }
             ambientPlaying = false
         }
     }
@@ -112,6 +133,7 @@ struct BreathCoachView: View {
                     running ? L("breath.coach.reset") : L("breath.coach.start"),
                     systemImage: running ? "arrow.counterclockwise" : "play.fill"
                 )
+                .contentTransition(.symbolEffect(.replace))
                 .font(SanctuaryFont.roundedTitle(16))
                 .foregroundStyle(running ? palette.textPrimary : activeText)
                 .frame(maxWidth: .infinity).padding(.vertical, 16)
@@ -125,11 +147,16 @@ struct BreathCoachView: View {
                 if isAudibleSound {
                     audioEngine.pauseAmbience()
                     ambientPlaying = false
+                    startedAmbientHere = false
                 } else {
                     if audioEngine.settings.isMuted {
                         audioEngine.settings.isMuted = false
                     }
-                    ambientPlaying = audioEngine.playAmbience()
+                    let started = audioEngine.playAmbience()
+                    ambientPlaying = started
+                    if started {
+                        startedAmbientHere = true
+                    }
                     HapticsManager.shared.playLightImpact()
                 }
             } label: {
@@ -138,6 +165,7 @@ struct BreathCoachView: View {
                     Image(systemName: isAudibleSound ? "speaker.wave.3.fill" : "speaker.slash.fill")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(palette.textPrimary)
+                        .contentTransition(.symbolEffect(.replace))
                         .symbolEffect(.variableColor.iterative, isActive: isAudibleSound && !reduceMotion)
                 }
                 .sanctuaryGlass(cornerRadius: 26)
@@ -244,7 +272,7 @@ private extension BreathCoachView {
                 }
             }
             if !Task.isCancelled {
-                phaseRemaining = nil
+                phaseEndDate = nil
                 phase = L("phase.done")
                 audioEngine.playSFX(.sessionComplete)
                 HapticsManager.shared.playSuccess()
@@ -266,10 +294,8 @@ private extension BreathCoachView {
         token: UUID
     ) async {
         guard config.duration > 0 else { return }
-        let clock = ContinuousClock()
-        let start = clock.now
         phase = config.label
-        phaseRemaining = config.duration
+        phaseEndDate = Date().addingTimeInterval(config.duration)
         audioEngine.playSFX(config.sfx)
         VoiceCoach.shared.speak(cue: config.voiceCue, fallbackText: config.label, force: true)
         config.onStartHaptics()
@@ -288,27 +314,7 @@ private extension BreathCoachView {
             ),
             token: token
         )
-        while !Task.isCancelled {
-            let elapsed = start.duration(to: clock.now)
-            let elapsedSeconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
-            let remaining = config.duration - elapsedSeconds
-            if remaining <= 0.02 { break }
-            let sessionElapsed = context.phaseStartOffset + elapsedSeconds
-            let sessionRemaining = max(0, Int(ceil(context.totalSessionSeconds - sessionElapsed)))
-            phaseRemaining = max(0.0, remaining)
-            LiveActivityManager.shared.update(
-                PracticeActivityStateUpdate(
-                    stepTitle: config.label,
-                    stepIndex: context.round,
-                    totalSteps: context.totalRounds,
-                    remainingSeconds: sessionRemaining,
-                    progress: sessionElapsed / context.totalSessionSeconds,
-                    isPaused: false
-                ),
-                token: token
-            )
-            try? await Task.sleep(for: .seconds(min(0.1, remaining)))
-        }
+        try? await Task.sleep(for: .seconds(config.duration))
     }
 
     func reset() {
@@ -318,7 +324,7 @@ private extension BreathCoachView {
         LiveActivityManager.shared.end(token: liveActivityToken)
         liveActivityToken = nil
         running = false
-        phaseRemaining = nil
+        phaseEndDate = nil
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.5)) {
             phase = L("phase.ready")
             scale = 0.65

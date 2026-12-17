@@ -12,6 +12,8 @@ struct TrophyVaultView: View {
 
     @State private var selectedCategory: AchievementCategory?
     @State private var inspectedAchievement: AchievementDefinition?
+    @Namespace private var trophyNamespace
+    @Namespace private var filterChipNamespace
 
     private let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
 
@@ -22,7 +24,7 @@ struct TrophyVaultView: View {
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
         ZStack {
-            SanctuaryBackdropView(animate: true)
+            SanctuaryBackdropView(animate: false)
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
                     headerBanner(palette: palette)
@@ -39,6 +41,7 @@ struct TrophyVaultView: View {
                                 TrophyGridCell(achievement: achievement, isUnlocked: isUnlocked, progress: progress, palette: palette)
                             }
                             .buttonStyle(.plain)
+                            .matchedTransitionSource(id: achievement.id, in: trophyNamespace)
                             .sanctuaryScrollCard()
                         }
                     }
@@ -46,7 +49,7 @@ struct TrophyVaultView: View {
                 .padding(.horizontal, 16).padding(.vertical, 12)
             }
         }
-        .navigationTitle(String(localized: "Trophy Vault"))
+        .navigationTitle(L("Trophy Vault"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
         .sheet(item: $inspectedAchievement) { achievement in
@@ -55,13 +58,14 @@ struct TrophyVaultView: View {
                 isUnlocked: app.earnedAchievements.contains(achievement.id),
                 progress: achievement.progress(for: app)
             )
+            .navigationTransition(.zoom(sourceID: achievement.id, in: trophyNamespace))
         }
     }
 
     private func headerBanner(palette: SanctuaryPalette) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
-                Text(String(localized: "Achievements")).font(SanctuaryFont.serifTitle(22)).foregroundStyle(palette.textPrimary)
+                Text(L("Achievements")).font(SanctuaryFont.serifTitle(22)).foregroundStyle(palette.textPrimary)
                 Text(L("%lld of %lld unlocked", app.earnedAchievements.count, AchievementDefinition.allAchievements.count))
                     .font(SanctuaryFont.roundedBody(13)).foregroundStyle(palette.textSecondary)
             }
@@ -73,18 +77,19 @@ struct TrophyVaultView: View {
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .background(palette.primaryAccent.opacity(0.14), in: Capsule())
         }
-        .padding(16).sanctuaryGlass(cornerRadius: 22)
+        .padding(16).sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     private func categoryFilterRow(palette: SanctuaryPalette) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        let chipAnim: Animation? = reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.78)
+        return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                filterChip(title: String(localized: "All"), isSelected: selectedCategory == nil, palette: palette) {
-                    selectedCategory = nil
+                filterChip(title: L("All"), isSelected: selectedCategory == nil, palette: palette) {
+                    withAnimation(chipAnim) { selectedCategory = nil }
                 }
                 ForEach(AchievementCategory.allCases) { category in
                     filterChip(title: category.title, isSelected: selectedCategory == category, palette: palette) {
-                        selectedCategory = category
+                        withAnimation(chipAnim) { selectedCategory = category }
                     }
                 }
             }
@@ -100,8 +105,17 @@ struct TrophyVaultView: View {
             Text(title).font(SanctuaryFont.roundedCaption(13))
                 .foregroundStyle(isSelected ? (palette.isDark ? Color.black : Color.white) : palette.textPrimary)
                 .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(Capsule().fill(isSelected ? palette.primaryAccent : palette.elevatedSurface.opacity(0.85)))
-                .overlay(Capsule().strokeBorder(isSelected ? Color.clear : palette.border, lineWidth: 1))
+                .background {
+                    if isSelected {
+                        Capsule()
+                            .fill(palette.primaryAccent)
+                            .matchedGeometryEffect(id: "vaultCategoryPill", in: filterChipNamespace)
+                    } else {
+                        Capsule()
+                            .fill(palette.elevatedSurface.opacity(0.85))
+                            .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+                    }
+                }
         }
         .buttonStyle(.plain)
     }
@@ -119,13 +133,15 @@ private struct TrophyGridCell: View {
             VStack(spacing: 4) {
                 Text(achievement.title).font(SanctuaryFont.roundedTitle(14))
                     .foregroundStyle(isUnlocked ? palette.textPrimary : palette.textSecondary)
-                    .multilineTextAlignment(.center).lineLimit(2).frame(minHeight: 36)
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.82).frame(minHeight: 36)
                 if isUnlocked {
                     HStack(spacing: 4) {
                         Image(systemName: "checkmark.seal.fill")
                             .font(.system(size: 11, weight: .bold))
                             .sanctuarySymbolBounce(value: isUnlocked)
-                        Text(String(localized: "Unlocked"))
+                        Text(L("Unlocked"))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     }
                     .font(SanctuaryFont.roundedCaption(11))
                     .foregroundStyle(palette.primaryAccent)
@@ -138,7 +154,7 @@ private struct TrophyGridCell: View {
             }
         }
         .frame(maxWidth: .infinity).padding(.horizontal, 12).padding(.vertical, 16)
-        .sanctuaryGlass(cornerRadius: 22).card3DTilt(maxTilt: 8, cornerRadius: 22, specularGlare: true)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     private var progressCapsule: some View {
@@ -173,11 +189,11 @@ private struct TrophyInspectionSheet: View {
         let palette = themeManager.palette(for: colorScheme)
         NavigationStack {
             ZStack {
-                SanctuaryBackdropView(animate: true)
+                SanctuaryBackdropView(animate: false)
                 VStack(spacing: 18) {
                     Spacer(minLength: 4)
                     TrophyMedallion3DView(achievement: achievement, isUnlocked: isUnlocked, progress: progress, size: 200, interactiveSpin: true)
-                    Text(String(localized: "Drag to spin 360° • Tap to flip"))
+                    Text(L("Drag to spin 360° • Tap to flip"))
                         .font(SanctuaryFont.roundedCaption(12))
                         .foregroundStyle(palette.textSecondary)
                     VStack(spacing: 8) {
@@ -195,7 +211,7 @@ private struct TrophyInspectionSheet: View {
                 .padding(24)
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Done")) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Done")) { dismiss() } }
             }
             .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
             .sheet(item: $shareTarget) { target in AchievementShareSheet(achievementKey: target.id) }
@@ -209,7 +225,7 @@ private struct TrophyInspectionSheet: View {
                 HapticsManager.shared.playLightImpact()
                 shareTarget = VaultShareTarget(id: achievement.id)
             } label: {
-                Label(String(localized: "Share"), systemImage: "square.and.arrow.up")
+                Label(L("Share"), systemImage: "square.and.arrow.up")
                     .font(SanctuaryFont.roundedTitle(16))
                     .foregroundStyle(palette.isDark ? Color.black : Color.white)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
@@ -221,7 +237,7 @@ private struct TrophyInspectionSheet: View {
             VStack(spacing: 8) {
                 ProgressView(value: clamped).tint(palette.primaryAccent)
                 Text(L("Progress: %lld%%", Int(clamped * 100))).font(SanctuaryFont.roundedCaption(13)).foregroundStyle(palette.textSecondary)
-                Text(String(localized: "Keep practicing to unlock")).font(SanctuaryFont.roundedBody(13)).foregroundStyle(palette.textSecondary)
+                Text(L("Keep practicing to unlock")).font(SanctuaryFont.roundedBody(13)).foregroundStyle(palette.textSecondary)
             }
             .padding(16).sanctuaryGlass(cornerRadius: 20)
         }

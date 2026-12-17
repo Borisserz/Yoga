@@ -22,6 +22,7 @@ struct JournalWeeklyReflectionCard: View {
     @State private var isReflecting = false
     @State private var showAIConsent = false
     @State private var pendingCloudReflect = false
+    @State private var networkMonitor = NetworkMonitor.shared
 
     private static let storageKey = "yoga_journal_weekly_reflection_v1"
 
@@ -29,10 +30,40 @@ struct JournalWeeklyReflectionCard: View {
         VStack(alignment: .leading, spacing: 14) {
             headerRow
             reflectionBody
+            if let noticeKey = aiProxy.lastFallbackReason, !noticeKey.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "info.circle.fill")
+                        .foregroundStyle(palette.secondaryAccent)
+                    Text(LocalizedStringKey(noticeKey))
+                        .font(SanctuaryFont.roundedCaption(12))
+                        .foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+            }
+            if !networkMonitor.isConnected {
+                HStack(spacing: 8) {
+                    Image(systemName: "wifi.slash")
+                        .foregroundStyle(palette.secondaryAccent)
+                    Text("Offline — Smart Offline reflections active")
+                        .font(SanctuaryFont.roundedCaption(12))
+                        .foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.9), in: Capsule())
+                .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+            }
             actionsRow
         }
         .padding(18)
-        .sanctuaryGlass(cornerRadius: 26, tint: palette.primaryAccent.opacity(palette.isDark ? 0.14 : 0.09))
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card, tint: palette.primaryAccent.opacity(palette.isDark ? 0.14 : 0.09))
         .sheet(
             isPresented: $showAIConsent,
             onDismiss: {
@@ -87,6 +118,8 @@ struct JournalWeeklyReflectionCard: View {
                 Label("Privacy", systemImage: "lock.shield")
                     .font(SanctuaryFont.roundedCaption(11))
                     .foregroundStyle(palette.primaryAccent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 5)
                     .background(palette.primaryAccent.opacity(0.12), in: Capsule())
@@ -156,6 +189,8 @@ struct JournalWeeklyReflectionCard: View {
                 }
                 .font(SanctuaryFont.roundedTitle(14))
                 .foregroundStyle(fg)
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
                 .background(palette.primaryAccent, in: Capsule())
@@ -172,6 +207,8 @@ struct JournalWeeklyReflectionCard: View {
                     Label("Cloud AI", systemImage: "cloud")
                         .font(SanctuaryFont.roundedTitle(13))
                         .foregroundStyle(palette.primaryAccent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
                         .background(palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.85), in: Capsule())
@@ -187,7 +224,7 @@ struct JournalWeeklyReflectionCard: View {
         isReflecting = true
         HapticsManager.shared.playLightImpact()
 
-        let localeCode = Locale.current.language.languageCode?.identifier ?? "en"
+        let localeCode = AppLocale.languageCode
         let result = await aiProxy.reflectOnJournal(
             entries: Array(entries.prefix(7)),
             localeCode: localeCode

@@ -2,6 +2,20 @@ internal import SwiftUI
 internal import Charts
 import SwiftData
 
+private enum JournalFullScreen: Identifiable {
+    case camera(YogaPose)
+    case practice(YogaPose)
+    case quickPlan(DailyPlan)
+
+    var id: String {
+        switch self {
+        case .camera(let pose): return "camera-\(pose.key)"
+        case .practice(let pose): return "practice-\(pose.key)"
+        case .quickPlan(let plan): return "plan-\(plan.id)"
+        }
+    }
+}
+
 struct JournalView: View {
     @Environment(AppState.self) private var app
     @Environment(ThemeManager.self) private var themeManager
@@ -9,27 +23,36 @@ struct JournalView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \JournalEntryModel.date, order: .reverse) private var storedJournalEntries: [JournalEntryModel]
 
-    @State private var text = ""
     @State private var animateBackground = false
     @State private var timelineNodePulse = false
+    @State private var isRootVisible = true
     @State private var selectedPose: YogaPose?
+    @State private var activeFullScreen: JournalFullScreen?
+    @State private var pendingFullScreen: JournalFullScreen?
 
     init() {}
 
-    private var entryDateFormatter: DateFormatter {
+    private static let cachedEntryDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.locale = .current
+        formatter.locale = AppLanguageManager.formattingLocale
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter
+    }()
+
+    private var entryDateFormatter: DateFormatter {
+        let fmt = Self.cachedEntryDateFormatter
+        fmt.locale = AppLanguageManager.formattingLocale
+        return fmt
     }
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
+        let shouldAnimateBackdrop = animateBackground && isRootVisible && activeFullScreen == nil && selectedPose == nil
 
         NavigationStack {
             ZStack {
-                SanctuaryBackdropView(animate: animateBackground)
+                SanctuaryBackdropView(animate: shouldAnimateBackdrop)
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 22) {
@@ -42,9 +65,18 @@ struct JournalView: View {
                         WeeklyActivityCard(
                             weeklyActivity: app.weeklyActivity,
                             completedMinutes: app.completedMinutes,
+                            dailyGoalMinutes: app.sessionLengthMinutes,
                             streakDays: app.streakDays,
                             palette: palette
                         )
+
+                        WeeklyBodyHeatmapCard(
+                            sessions: app.sessions,
+                            levelKey: app.onboardingLevelKey,
+                            palette: palette
+                        ) { plan in
+                            activeFullScreen = .quickPlan(plan)
+                        }
 
                         PoseMasteryCardView(sessions: app.sessions) { pose in
                             selectedPose = pose
@@ -52,9 +84,8 @@ struct JournalView: View {
 
                         SanctuaryQuickLinkCard(totalXP: app.totalXP, palette: palette)
 
-                        ReflectionEditorCard(text: $text, palette: palette) {
-                            app.addEntry(text)
-                            text = ""
+                        ReflectionEditorCard(palette: palette) { savedText in
+                            app.addEntry(savedText)
                             HapticsManager.shared.playSuccess()
                         }
 
@@ -64,10 +95,35 @@ struct JournalView: View {
                     .padding(.vertical, 12)
                 }
             }
+            .onAppear { isRootVisible = true }
+            .onDisappear { isRootVisible = false }
             .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
             .navigationTitle("Progress")
-            .sheet(item: $selectedPose) { pose in
-                AIPoseGuideView(pose: pose)
+            .sheet(item: $selectedPose, onDismiss: {
+                if let pending = pendingFullScreen {
+                    pendingFullScreen = nil
+                    activeFullScreen = pending
+                }
+            }) { pose in
+                AIPoseGuideView(
+                    pose: pose,
+                    onStartCamera: {
+                        pendingFullScreen = .camera(pose)
+                    },
+                    onStartPractice: {
+                        pendingFullScreen = .practice(pose)
+                    }
+                )
+            }
+            .fullScreenCover(item: $activeFullScreen) { destination in
+                switch destination {
+                case .camera(let pose):
+                    AICameraSessionView(poseKey: pose.key)
+                case .practice(let pose):
+                    StandardPosePracticeView(pose: pose)
+                case .quickPlan(let plan):
+                    GuidedSessionView(plan: plan)
+                }
             }
             .onAppear {
                 animateBackground = !reduceMotion
@@ -79,6 +135,7 @@ struct JournalView: View {
                     }
                 }
             }
+            .onDisappear { animateBackground = false }
         }
     }
 
@@ -139,14 +196,28 @@ struct JournalView: View {
 private struct WeeklyActivityCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isChartAnimated = false
+    @State private var selectedDay: String?
 
     let weeklyActivity: [(label: String, minutes: Int)]
     let completedMinutes: Int
+    let dailyGoalMinutes: Int
     let streakDays: Int
     let palette: SanctuaryPalette
 
+    private var hasWeeklyPractice: Bool {
+        weeklyActivity.contains { $0.minutes > 0 }
+    }
+
+    private var selectedSlot: (label: String, minutes: Int)? {
+        guard let selectedDay else { return nil }
+        return weeklyActivity.first { $0.label == selectedDay }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        let maxMinutes = max(dailyGoalMinutes, weeklyActivity.map(\.minutes).max() ?? 0, 10)
+        let yUpperBound = Double(maxMinutes) + max(4.0, Double(maxMinutes) * 0.18)
+
+        return VStack(alignment: .leading, spacing: 18) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Weekly Activity")
@@ -162,36 +233,96 @@ private struct WeeklyActivityCard: View {
                     .foregroundStyle(palette.primaryAccent)
             }
 
-            Chart(Array(weeklyActivity.enumerated()), id: \.offset) { item in
-                BarMark(
-                    x: .value("Day", item.element.label),
-                    y: .value("Minutes", isChartAnimated ? Double(item.element.minutes) : 0.0)
+            if !hasWeeklyPractice {
+                FeatureEmptyStateView(
+                    systemImage: "chart.bar.xaxis",
+                    title: "No sessions recorded this week yet.",
+                    description: "Complete a practice to see your weekly distribution.",
+                    accent: palette.primaryAccent,
+                    compact: true
                 )
-                .foregroundStyle(
-                    LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .bottom, endPoint: .top)
-                )
-                .cornerRadius(6)
-            }
-            .chartYAxis {
-                AxisMarks(position: .leading) { _ in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [4, 4])).foregroundStyle(palette.border)
-                    AxisValueLabel().foregroundStyle(palette.textSecondary).font(SanctuaryFont.roundedCaption(10))
+                .frame(minHeight: 136)
+            } else {
+                Chart {
+                    ForEach(Array(weeklyActivity.enumerated()), id: \.offset) { item in
+                        let isHighlighted = selectedDay == nil || selectedDay == item.element.label
+                        BarMark(
+                            x: .value("Day", item.element.label),
+                            y: .value("Minutes", isChartAnimated ? Double(item.element.minutes) : 0.0)
+                        )
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [palette.primaryAccent, palette.secondaryAccent],
+                                startPoint: .bottom,
+                                endPoint: .top
+                            )
+                        )
+                        .opacity(isHighlighted ? 1.0 : 0.35)
+                        .cornerRadius(6)
+                    }
+
+                    if dailyGoalMinutes > 0 {
+                        RuleMark(y: .value("Daily Goal", dailyGoalMinutes))
+                            .lineStyle(StrokeStyle(lineWidth: 1.2, dash: [4, 4]))
+                            .foregroundStyle(palette.secondaryAccent.opacity(0.65))
+                            .annotation(position: .top, alignment: .trailing) {
+                                if selectedSlot == nil {
+                                    Text(L("Goal: %lld min", dailyGoalMinutes))
+                                        .font(SanctuaryFont.roundedCaption(9))
+                                        .foregroundStyle(palette.secondaryAccent)
+                                }
+                            }
+                    }
+
+                    if let slot = selectedSlot {
+                        RuleMark(x: .value("Day", slot.label))
+                            .foregroundStyle(palette.primaryAccent.opacity(0.28))
+                            .lineStyle(StrokeStyle(lineWidth: 1.5))
+                            .annotation(
+                                position: .top,
+                                alignment: .center,
+                                spacing: 6,
+                                overflowResolution: .init(x: .fit(to: .chart), y: .disabled)
+                            ) {
+                                Text("\(slot.label) · \(L("%lld min", slot.minutes))")
+                                    .font(SanctuaryFont.roundedCaption(11))
+                                    .foregroundStyle(palette.textPrimary)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(palette.elevatedSurface.opacity(0.95), in: Capsule())
+                                    .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+                            }
+                    }
                 }
-            }
-            .chartXAxis {
-                AxisMarks { _ in
-                    AxisGridLine().foregroundStyle(palette.border.opacity(0.4))
-                    AxisValueLabel().foregroundStyle(palette.textPrimary).font(SanctuaryFont.roundedCaption(10))
+                .chartYScale(domain: 0...yUpperBound)
+                .chartXSelection(value: $selectedDay)
+                .chartYAxis {
+                    AxisMarks(position: .leading) { _ in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [4, 4])).foregroundStyle(palette.border)
+                        AxisValueLabel().foregroundStyle(palette.textSecondary).font(SanctuaryFont.roundedCaption(10))
+                    }
                 }
-            }
-            .frame(height: 160)
-            .padding(.vertical, 4)
-            .onAppear {
-                if reduceMotion {
-                    isChartAnimated = true
-                } else {
-                    withAnimation(.spring(response: 0.8, dampingFraction: 0.72).delay(0.15)) {
+                .chartXAxis {
+                    AxisMarks { _ in
+                        AxisGridLine().foregroundStyle(palette.border.opacity(0.4))
+                        AxisValueLabel().foregroundStyle(palette.textPrimary).font(SanctuaryFont.roundedCaption(10))
+                    }
+                }
+                .frame(height: 170)
+                .padding(.vertical, 4)
+                .accessibilityLabel("Weekly practice minutes chart")
+                .onChange(of: selectedDay) { oldValue, newValue in
+                    if newValue != nil, newValue != oldValue {
+                        HapticsManager.shared.playSelection()
+                    }
+                }
+                .onAppear {
+                    if reduceMotion {
                         isChartAnimated = true
+                    } else {
+                        withAnimation(.spring(response: 0.8, dampingFraction: 0.72).delay(0.15)) {
+                            isChartAnimated = true
+                        }
                     }
                 }
             }
@@ -201,9 +332,219 @@ private struct WeeklyActivityCard: View {
                 StatBadge(title: "Streak", value: "\(streakDays)", icon: "flame.fill", accent: palette.secondaryAccent, palette: palette)
             }
         }
+            .padding(20)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.hero)
+    }
+}
+
+private struct WeeklyBodyHeatmapCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    let sessions: [SessionRecord]
+    let levelKey: String
+    let palette: SanctuaryPalette
+    let onPracticeZone: (DailyPlan) -> Void
+
+    @State private var selectedZone: BodyFocusZone?
+    @State private var summary: WeeklyBodyHeatmapSummary
+
+    init(
+        sessions: [SessionRecord],
+        levelKey: String,
+        palette: SanctuaryPalette,
+        onPracticeZone: @escaping (DailyPlan) -> Void
+    ) {
+        self.sessions = sessions
+        self.levelKey = levelKey
+        self.palette = palette
+        self.onPracticeZone = onPracticeZone
+        _summary = State(initialValue: BodyHeatmapAnalytics.compute(sessions: sessions))
+    }
+
+    var body: some View {
+        let activeZone = selectedZone ?? summary.dominantZone ?? summary.neglectedZones.first
+        let selectAnim: Animation? = reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)
+
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Balance Lotus")
+                        .font(SanctuaryFont.serifTitle(20))
+                        .foregroundStyle(palette.textPrimary)
+                    Text("7-day harmony across your practice zones")
+                        .font(SanctuaryFont.roundedBody(12))
+                        .foregroundStyle(palette.textSecondary)
+                }
+                Spacer()
+                Text(L("%lld of %lld", summary.totalActiveZones, BodyFocusZone.allCases.count))
+                    .font(SanctuaryFont.roundedCaption(11).monospacedDigit())
+                    .foregroundStyle(palette.primaryAccent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+            }
+
+            YogaBodyMapView(
+                mode: .heatmap(summary: summary, selectedZone: activeZone) { zone in
+                    selectedZone = zone
+                },
+                palette: palette,
+                height: 296
+            )
+
+            if let zone = activeZone {
+                let load = summary.load(for: zone)
+                let zoneColor = heatChipColor(for: load.normalizedIntensity)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(FlowBuilderEngine.focusZoneLabel(zone))
+                            .font(SanctuaryFont.serifTitle(18))
+                            .foregroundStyle(palette.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.78)
+                        Spacer()
+                        Text("\(L("%lld sessions", load.sessionHits)) · \(L("%lld min", load.minutes))")
+                            .font(SanctuaryFont.roundedCaption(12).monospacedDigit())
+                            .foregroundStyle(load.sessionHits > 0 ? zoneColor : palette.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(palette.border.opacity(0.6))
+                            Capsule()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [palette.heatLow, zoneColor],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                                .frame(width: max(load.normalizedIntensity > 0 ? 12 : 0, geo.size.width * load.normalizedIntensity))
+                        }
+                    }
+                    .frame(height: 6)
+
+                    HStack(spacing: 10) {
+                        if let suggestion = summary.neglectedZones.first, load.sessionHits > 0, suggestion != zone {
+                            Text(L("Needs love: %@", FlowBuilderEngine.focusZoneLabel(suggestion)))
+                                .font(SanctuaryFont.roundedBody(11))
+                                .foregroundStyle(palette.secondaryAccent)
+                                .lineLimit(2)
+                        } else {
+                            Text("Tap any area to inspect or launch a quick flow")
+                                .font(SanctuaryFont.roundedBody(11))
+                                .foregroundStyle(palette.textSecondary)
+                                .lineLimit(2)
+                        }
+
+                        Spacer(minLength: 4)
+
+                        Button {
+                            let goal: FlowGoal = (zone == .calm) ? .stressRelief : .mobility
+                            let request = FlowBuilderRequest(
+                                goal: goal,
+                                focusZones: [zone],
+                                level: AdaptivePlanEngine.level(for: levelKey),
+                                durationMinutes: 10,
+                                includeBreathing: true
+                            )
+                            let plan = FlowBuilderEngine.build(request: request).toDailyPlan()
+                            guard !plan.poses.isEmpty else { return }
+                            HapticsManager.shared.playLightImpact()
+                            onPracticeZone(plan)
+                        } label: {
+                            Label("Practice this zone", systemImage: "play.fill")
+                                .font(SanctuaryFont.roundedCaption(12))
+                                .foregroundStyle(palette.isDark ? Color.black : Color.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.78)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 40)
+                                .background(palette.primaryAccent, in: Capsule())
+                        }
+                        .buttonStyle(.tactile)
+                    }
+                }
+                .padding(14)
+                .sanctuaryGlass(cornerRadius: SanctuaryRadius.card)
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(BodyFocusZone.allCases, id: \.self) { zone in
+                        let isSelected = activeZone == zone
+                        let load = summary.load(for: zone)
+                        Button {
+                            withAnimation(selectAnim) { selectedZone = zone }
+                            HapticsManager.shared.playSelection()
+                        } label: {
+                            HStack(spacing: 5) {
+                                Circle()
+                                    .fill(heatChipColor(for: load.normalizedIntensity))
+                                    .frame(width: 7, height: 7)
+                                Text(FlowBuilderEngine.focusZoneLabel(zone))
+                                    .font(SanctuaryFont.roundedCaption(11))
+                            }
+                            .foregroundStyle(isSelected ? (palette.isDark ? Color.black : Color.white) : palette.textPrimary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(
+                                isSelected ? palette.primaryAccent : palette.elevatedSurface.opacity(0.85),
+                                in: Capsule()
+                            )
+                            .overlay(Capsule().strokeBorder(isSelected ? Color.clear : palette.border, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+
+            HStack(spacing: 10) {
+                Text("Intensity")
+                    .font(SanctuaryFont.roundedCaption(10))
+                    .foregroundStyle(palette.textSecondary)
+                legendDot(color: palette.heatLow, label: "Light")
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [palette.heatLow, palette.heatMid, palette.heatHigh],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: 56, height: 5)
+                legendDot(color: palette.heatHigh, label: "High")
+                Spacer()
+            }
+        }
         .padding(20)
-        .sanctuaryGlass(cornerRadius: 28)
-        .card3DTilt(maxTilt: 8.0, cornerRadius: 28.0, specularGlare: true)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.hero)
+        .onChange(of: sessions.count) { _, _ in
+            summary = BodyHeatmapAnalytics.compute(sessions: sessions)
+        }
+        .onChange(of: sessions.first?.id) { _, _ in
+            summary = BodyHeatmapAnalytics.compute(sessions: sessions)
+        }
+    }
+
+    private func heatChipColor(for intensity: Double) -> Color {
+        guard intensity > 0.01 else { return palette.border }
+        if intensity >= 0.75 { return palette.heatHigh }
+        if intensity >= 0.40 { return palette.heatMid }
+        return palette.heatLow
+    }
+
+    private func legendDot(color: Color, label: LocalizedStringKey) -> some View {
+        HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(label)
+                .font(SanctuaryFont.roundedCaption(10))
+                .foregroundStyle(palette.textSecondary)
+        }
     }
 }
 
@@ -218,7 +559,7 @@ private struct SanctuaryQuickLinkCard: View {
             SanctuaryView()
         } label: {
             HStack(spacing: 14) {
-                if UIImage(named: stage.assetName) != nil {
+                if BundledAssetRegistry.hasImage(named: stage.assetName) {
                     SanctuaryArtworkPortal(assetName: stage.assetName, size: 48, shape: .rounded(14), borderWidth: 1.0, shadowRadius: 4)
                 } else {
                     ZStack {
@@ -239,8 +580,7 @@ private struct SanctuaryQuickLinkCard: View {
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.textSecondary)
             }
             .padding(16)
-            .sanctuaryGlass(cornerRadius: 24, tint: palette.primaryAccent.opacity(palette.isDark ? 0.14 : 0.08))
-            .card3DTilt(maxTilt: 6.0, cornerRadius: 24.0, specularGlare: true)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card, tint: palette.primaryAccent.opacity(palette.isDark ? 0.14 : 0.08))
         }
         .buttonStyle(.plain)
     }
@@ -249,14 +589,14 @@ private struct SanctuaryQuickLinkCard: View {
 private struct ReflectionEditorCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isEditorFocused: Bool
+    @State private var draft = ""
     @State private var editorPulse = false
 
-    @Binding var text: String
     let palette: SanctuaryPalette
-    let onSave: () -> Void
+    let onSave: (String) -> Void
 
     var body: some View {
-        let trimmedEmpty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let trimmedEmpty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let activeForeground: Color = palette.isDark ? .black : .white
 
         VStack(alignment: .leading, spacing: 14) {
@@ -264,7 +604,7 @@ private struct ReflectionEditorCard: View {
                 .font(SanctuaryFont.serifTitle(18))
                 .foregroundStyle(palette.textPrimary)
 
-            TextEditor(text: $text)
+            TextEditor(text: $draft)
                 .scrollContentBackground(.hidden)
                 .focused($isEditorFocused)
                 .frame(height: 100)
@@ -282,8 +622,11 @@ private struct ReflectionEditorCard: View {
             HStack {
                 Spacer()
                 Button {
+                    let saved = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !saved.isEmpty else { return }
                     isEditorFocused = false
-                    onSave()
+                    onSave(saved)
+                    draft = ""
                 } label: {
                     Text("Save reflections")
                         .font(SanctuaryFont.roundedTitle(14))
@@ -297,7 +640,7 @@ private struct ReflectionEditorCard: View {
             }
         }
         .padding(20)
-        .sanctuaryGlass(cornerRadius: 26)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     private func resetEditorPulse() {
@@ -324,8 +667,7 @@ private struct StatBadge: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
-        .sanctuaryGlass(cornerRadius: 20, tint: accent.opacity(palette.isDark ? 0.12 : 0.07))
-        .card3DTilt(maxTilt: 8.0, cornerRadius: 20.0, specularGlare: true)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card, tint: accent.opacity(palette.isDark ? 0.12 : 0.07))
     }
 }
 
@@ -371,7 +713,7 @@ private struct JournalEntryRow: View {
                     .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading).lineSpacing(3)
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .sanctuaryGlass(cornerRadius: 22).card3DTilt(maxTilt: 6.0, cornerRadius: 22.0, specularGlare: true)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
         }
         .offset(y: (animateIn || reduceMotion) ? 0 : 20).opacity((animateIn || reduceMotion) ? 1 : 0)
         .onAppear {

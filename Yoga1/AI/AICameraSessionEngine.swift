@@ -5,12 +5,23 @@ internal import SwiftUI
 @MainActor
 @Observable
 final class AICameraSessionEngine {
+    static let initialPrepSeconds = 5
+    static let transitionPrepSeconds = 4
+
     let poses: [YogaPose]
     let isFlowMode: Bool
     let flowTitle: String?
+    let isEmbeddedInGuidedSession: Bool
+    @ObservationIgnored var onEmbeddedComplete: ((Int, TimeInterval) -> Void)?
 
     private(set) var currentIndex = 0
-    private(set) var feedbackText = L("camera.initializing")
+    private(set) var prepSecondsRemaining: Int = AICameraSessionEngine.initialPrepSeconds
+    private var prepHalfTickToggle = false
+    private var consecutiveMissTicks = 0
+    private var lastCameraPromptDate: Date = .distantPast
+    private var didSpeakLockOnForPose = false
+    private var didSpeakPoseCueForCurrentPose = false
+    private(set) var feedbackText = L("camera.prep_step_back")
     private(set) var isCorrect = false
     var isPaused = false
     private(set) var correctTime: TimeInterval = 0
@@ -23,29 +34,45 @@ final class AICameraSessionEngine {
     private(set) var finished = false
     private var recorded = false
 
-    private var timer: Timer?
-    private var pendingPoseCueTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var tickTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var pendingPoseCueTask: Task<Void, Never>?
     private var liveActivityToken: UUID?
 
-    init(poseKey: String) {
+    init(
+        poseKey: String,
+        isEmbeddedInGuidedSession: Bool = false,
+        onEmbeddedComplete: ((Int, TimeInterval) -> Void)? = nil
+    ) {
         let resolved = YogaLibrary.poses.first { $0.key == poseKey }
             ?? YogaPose(key: poseKey, sanskrit: "", level: 1, holdSeconds: 10, gradient: [.mint, .teal])
         self.poses = [resolved]
         self.isFlowMode = false
         self.flowTitle = nil
+        self.isEmbeddedInGuidedSession = isEmbeddedInGuidedSession
+        self.onEmbeddedComplete = onEmbeddedComplete
     }
 
-    init(flowPoses: [YogaPose], flowTitle: String? = nil) {
+    init(
+        flowPoses: [YogaPose],
+        flowTitle: String? = nil,
+        isEmbeddedInGuidedSession: Bool = false,
+        onEmbeddedComplete: ((Int, TimeInterval) -> Void)? = nil
+    ) {
         let fallback = YogaLibrary.poses.first ?? YogaPose(
             key: "tadasana", sanskrit: "Tadasana", level: 1, holdSeconds: 30, gradient: [.mint, .teal]
         )
         self.poses = flowPoses.isEmpty ? [fallback] : flowPoses
         self.isFlowMode = true
         self.flowTitle = flowTitle
+        self.isEmbeddedInGuidedSession = isEmbeddedInGuidedSession
+        self.onEmbeddedComplete = onEmbeddedComplete
     }
 
     // Opt out of Swift 6.2 synthesized isolated deinit, which aborts in swift_task_deinitOnExecutorImpl on iOS 26.3 Simulator.
-    nonisolated deinit {}
+    nonisolated deinit {
+        tickTask?.cancel()
+        pendingPoseCueTask?.cancel()
+    }
 
     var currentPose: YogaPose {
         poses.indices.contains(currentIndex) ? poses[currentIndex] : poses[0]
@@ -97,7 +124,19 @@ final class AICameraSessionEngine {
         app: AppState,
         reduceMotion: Bool
     ) {
-        guard timer == nil, !finished else { return }
+        start(
+            frameProvider: { (jointsProvider(), .default) },
+            app: app,
+            reduceMotion: reduceMotion
+        )
+    }
+
+    func start(
+        frameProvider: @escaping @MainActor () -> (PoseJointMap, PoseAnalysisContext),
+        app: AppState,
+        reduceMotion: Bool
+    ) {
+        guard tickTask == nil, !finished else { return }
         liveActivityToken = LiveActivityManager.shared.start(
             PracticeActivityStartConfig(
                 kind: .aiCamera,
@@ -109,18 +148,24 @@ final class AICameraSessionEngine {
                 remainingSeconds: remainingActivitySeconds
             )
         )
-        if isFlowMode { speakPoseCue(currentPose) }
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.processTick(joints: jointsProvider(), app: app, reduceMotion: reduceMotion)
+        if prepSecondsRemaining > 0 {
+            VoiceCoach.shared.speak(cue: .cameraPrepStepBack, fallbackText: L("camera.prep_step_back"))
+        } else {
+            speakPoseCue(currentPose)
+        }
+        tickTask = Task { @MainActor [weak self, weak app] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled, let self, let app else { break }
+                let (joints, context) = frameProvider()
+                self.processTick(joints: joints, context: context, app: app, reduceMotion: reduceMotion)
             }
         }
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        tickTask?.cancel()
+        tickTask = nil
         pendingPoseCueTask?.cancel()
         pendingPoseCueTask = nil
         if let token = liveActivityToken {
@@ -143,16 +188,62 @@ final class AICameraSessionEngine {
         advanceFlow(poseCompleted: false, app: app)
     }
 
+    func skipPrep() {
+        guard prepSecondsRemaining > 0, !finished else { return }
+        HapticsManager.shared.playLightImpact()
+        prepSecondsRemaining = 0
+        prepHalfTickToggle = false
+        consecutiveMissTicks = 0
+        lastCameraPromptDate = Date()
+        feedbackText = L("camera.initializing")
+        if !didSpeakPoseCueForCurrentPose {
+            speakPoseCue(currentPose)
+        }
+        syncLiveActivity()
+    }
+
+    func processTickForTesting(
+        joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
+        app: AppState,
+        reduceMotion: Bool = true,
+        context: PoseAnalysisContext = .default
+    ) {
+        processTick(joints: joints, context: context, app: app, reduceMotion: reduceMotion)
+    }
+
     private func processTick(
         joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
+        context: PoseAnalysisContext = .default,
         app: AppState,
         reduceMotion: Bool
     ) {
         guard !finished, !isPaused else { return }
+
+        if prepSecondsRemaining > 0 {
+            feedbackText = L("camera.prep_step_back")
+            prepHalfTickToggle.toggle()
+            if !prepHalfTickToggle {
+                prepSecondsRemaining = max(0, prepSecondsRemaining - 1)
+                if (1...3).contains(prepSecondsRemaining) {
+                    HapticsManager.shared.playLightImpact()
+                    if prepSecondsRemaining == 3 { YogaAudioEngine.shared.playSFX(.woodChime) }
+                } else if prepSecondsRemaining == 0 {
+                    HapticsManager.shared.playLightImpact()
+                    lastCameraPromptDate = Date()
+                    feedbackText = L("camera.initializing")
+                    if !didSpeakPoseCueForCurrentPose {
+                        speakPoseCue(currentPose)
+                    }
+                }
+            }
+            syncLiveActivity()
+            return
+        }
+
         elapsedPracticeSeconds += 0.5
 
         let tolerance = PoseToleranceLevel.from(levelKey: app.onboardingLevelKey)
-        let result = currentAlgorithm.analyzeDetailed(joints: joints, tolerance: tolerance)
+        let result = currentAlgorithm.analyzeDetailed(joints: joints, tolerance: tolerance, context: context)
         let bodyVisible = !joints.isEmpty
 
         if supportsLiveFormCheck {
@@ -173,17 +264,21 @@ final class AICameraSessionEngine {
             totalFrames += 1
             accuracySum += result.accuracy
         }
-        if result.feedback != feedbackText || (result.isCorrect && correctTime == 0.0) {
-            VoiceCoach.shared.speak(result.feedback)
-        }
-
         let didLockOn = !isCorrect && result.isCorrect
+        if didLockOn && !didSpeakLockOnForPose {
+            didSpeakLockOnForPose = true
+            VoiceCoach.shared.speak(cue: .cameraGreatForm, fallbackText: result.feedback)
+        } else if !bodyVisible && Date().timeIntervalSince(lastCameraPromptDate) >= 8.0 {
+            lastCameraPromptDate = Date()
+            VoiceCoach.shared.speak(cue: .cameraStepInFrame, fallbackText: result.feedback)
+        }
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
             feedbackText = result.feedback
             isCorrect = result.isCorrect
             jointStates = result.jointStates
             primaryAngle = result.primaryAngle
             if isCorrect {
+                consecutiveMissTicks = 0
                 correctTime += 0.5
                 if didLockOn {
                     YogaAudioEngine.shared.playSFX(.lockOn)
@@ -191,7 +286,10 @@ final class AICameraSessionEngine {
                 }
                 if correctTime >= targetHoldSeconds { handleHoldCompleted(app: app) }
             } else {
-                correctTime = max(0, correctTime - 0.25)
+                consecutiveMissTicks += 1
+                if consecutiveMissTicks >= 2 {
+                    correctTime = max(0, correctTime - 0.2)
+                }
             }
         }
     }
@@ -202,23 +300,32 @@ final class AICameraSessionEngine {
         app: AppState,
         reduceMotion: Bool
     ) {
-        if result.feedback != feedbackText { VoiceCoach.shared.speak(result.feedback) }
+        if !bodyVisible && Date().timeIntervalSince(lastCameraPromptDate) >= 8.0 {
+            lastCameraPromptDate = Date()
+            VoiceCoach.shared.speak(cue: .cameraStepInFrame, fallbackText: result.feedback)
+        }
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
             feedbackText = result.feedback
             isCorrect = false
             jointStates = [:]
             primaryAngle = nil
             if bodyVisible {
+                consecutiveMissTicks = 0
                 correctTime += 0.5
                 if correctTime == 0.5 { HapticsManager.shared.playLightImpact() }
                 if correctTime >= targetHoldSeconds { handleHoldCompleted(app: app) }
             } else {
-                correctTime = max(0, correctTime - 0.25)
+                consecutiveMissTicks += 1
+                if consecutiveMissTicks >= 2 {
+                    correctTime = max(0, correctTime - 0.2)
+                }
             }
         }
     }
+}
 
-    private func handleHoldCompleted(app: AppState) {
+private extension AICameraSessionEngine {
+    func handleHoldCompleted(app: AppState) {
         let isFinalFlowPose = isFlowMode && currentIndex >= poses.count - 1
         if isFinalFlowPose {
             HapticsManager.shared.playSuccess()
@@ -235,7 +342,7 @@ final class AICameraSessionEngine {
         }
     }
 
-    private func advanceFlow(poseCompleted: Bool, app: AppState) {
+    func advanceFlow(poseCompleted: Bool, app: AppState) {
         let entry = CameraFlowPoseScore(
             poseKey: currentPose.key,
             poseName: currentPose.name,
@@ -258,23 +365,31 @@ final class AICameraSessionEngine {
         }
     }
 
-    private func resetPoseMetrics() {
+    func resetPoseMetrics() {
         correctTime = 0
+        consecutiveMissTicks = 0
+        didSpeakLockOnForPose = false
+        didSpeakPoseCueForCurrentPose = false
+        lastCameraPromptDate = .distantPast
+        prepSecondsRemaining = Self.transitionPrepSeconds
+        prepHalfTickToggle = false
         totalFrames = 0
         accuracySum = 0
         isCorrect = false
         isPaused = false
         jointStates = [:]
         primaryAngle = nil
-        feedbackText = L("camera.initializing")
+        feedbackText = L("camera.prep_step_back")
     }
 
-    private func speakPoseCue(_ pose: YogaPose) {
+    func speakPoseCue(_ pose: YogaPose) {
+        didSpeakPoseCueForCurrentPose = true
         VoiceCoach.shared.speak(cue: .pose(pose.key), fallbackText: pose.instructions.first ?? pose.name, force: true)
     }
 
-    private func schedulePoseCue(_ pose: YogaPose) {
+    func schedulePoseCue(_ pose: YogaPose) {
         pendingPoseCueTask?.cancel()
+        didSpeakPoseCueForCurrentPose = true
         pendingPoseCueTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(1850))
             guard let self, !Task.isCancelled, !self.finished, !self.isPaused else { return }
@@ -282,22 +397,38 @@ final class AICameraSessionEngine {
         }
     }
 
-    private func completeSinglePoseSession(app: AppState) {
+    func completeSinglePoseSession(app: AppState) {
         guard !recorded else { return }
         recorded = true
         stop()
-        app.completeSession(minutes: 1, poseKey: currentPose.key, accuracy: currentPoseAccuracy)
+        if isEmbeddedInGuidedSession {
+            onEmbeddedComplete?(1, elapsedPracticeSeconds)
+        } else {
+            app.completeSession(minutes: 1, poseKey: currentPose.key, accuracy: currentPoseAccuracy)
+        }
         withAnimation(.spring) { finished = true }
     }
 
-    private func completeFlowSession(app: AppState) {
+    func completeFlowSession(app: AppState) {
         guard !recorded else { return }
         recorded = true
         stop()
+        let completedCount = flowScores.filter(\.completed).count
         let minutes = totalFlowMinutes
         let average = averageFlowAccuracy
-        if minutes > 0 {
-            app.completeSession(minutes: minutes, poseKey: poses.first?.key, accuracy: average)
+        if isEmbeddedInGuidedSession {
+            if completedCount > 0 || elapsedPracticeSeconds >= 10 {
+                onEmbeddedComplete?(completedCount, elapsedPracticeSeconds)
+            }
+        } else if minutes > 0 {
+            let completedKeys = flowScores.filter(\.completed).map(\.poseKey)
+            let recordedKeys = completedKeys.isEmpty ? poses.map(\.key) : completedKeys
+            app.completeSession(
+                minutes: minutes,
+                poseKey: recordedKeys.first,
+                poseKeys: recordedKeys,
+                accuracy: average
+            )
             YogaAudioEngine.shared.playSFX(.sessionComplete)
             VoiceCoach.shared.speak(cue: .sessionComplete, fallbackText: L("Session complete"), force: true)
         }

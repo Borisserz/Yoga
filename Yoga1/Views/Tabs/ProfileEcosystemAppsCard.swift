@@ -48,7 +48,7 @@ struct ProfileEcosystemAppsCard: View {
                     }
                 }
             }
-            .sanctuaryGlass(cornerRadius: 22)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
         }
     }
 
@@ -73,10 +73,12 @@ struct ProfileEcosystemAppsCard: View {
                     .font(SanctuaryFont.roundedTitle(14))
                     .foregroundStyle(palette.textPrimary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.82)
                 Text(L(item.taglineKey))
                     .font(SanctuaryFont.roundedBody(12))
                     .foregroundStyle(palette.textSecondary)
                     .lineLimit(2)
+                    .minimumScaleFactor(0.82)
             }
 
             Spacer()

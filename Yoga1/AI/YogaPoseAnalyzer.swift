@@ -19,11 +19,11 @@ struct GenericPoseAlgorithm: YogaPoseAlgorithm {
         tolerance: PoseToleranceLevel
     ) -> PoseAnalysisResult {
         if joints.isEmpty {
-            return PoseEvaluationBuilder.missingJoints(feedback: String(localized: "Step into frame"))
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Step into frame"))
         }
         // Never auto-succeed: live form scoring is not implemented for this pose.
         return PoseEvaluationBuilder.missingJoints(
-            feedback: String(localized: "Guide mode — form scoring isn’t available for this pose yet")
+            feedback: L("Guide mode — form scoring isn’t available for this pose yet")
         )
     }
 }

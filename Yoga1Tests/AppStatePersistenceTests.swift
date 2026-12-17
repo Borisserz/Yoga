@@ -88,7 +88,7 @@ final class AppStatePersistenceTests: XCTestCase {
         app.reset()
 
         XCTAssertFalse(app.hasCompletedOnboarding)
-        XCTAssertEqual(app.displayName, "Yogi")
+        XCTAssertEqual(app.displayName, L("Yogi"))
         XCTAssertEqual(app.moodKey, "mood.calm")
         XCTAssertNil(app.avatarData)
         XCTAssertNil(avatarStorage.load())
@@ -187,5 +187,37 @@ final class AppStatePersistenceTests: XCTestCase {
         let rawJSON = try XCTUnwrap(defaults.data(forKey: "yoga_app_state_v2"))
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: rawJSON) as? [String: Any])
         XCTAssertNotNil(object["avatarData"], "Failed disk migration must keep UserDefaults backup intact")
+    }
+
+    @MainActor
+    func testNormalizeStreakResetsExpiredStreakAfterMissedDay() throws {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
+        let app = AppState(defaults: defaults, avatarStorage: avatarStorage)
+
+        let calendar = Calendar.current
+        let threeDaysAgo = try XCTUnwrap(calendar.date(byAdding: .day, value: -3, to: Date()))
+        app.streakDays = 5
+        app.lastSessionDate = threeDaysAgo
+
+        app.normalizeStreakIfExpired(referenceDate: Date())
+        XCTAssertEqual(app.streakDays, 0)
+    }
+
+    @MainActor
+    func testCompleteSessionWithoutAccuracyPreservesLastSessionScoreAndRecordsAllPoseKeys() {
+        let avatarStorage = AvatarStorage(directoryURL: tempDir)
+        let app = AppState(defaults: defaults, avatarStorage: avatarStorage)
+
+        app.completeSession(minutes: 10, poseKey: "warrior_i", accuracy: 0.92)
+        XCTAssertEqual(app.lastSessionScore, 92)
+
+        app.completeSession(minutes: 8, poseKey: "cat_cow", poseKeys: ["cat_cow", "downward_dog", "balasana"], accuracy: nil)
+        XCTAssertEqual(app.lastSessionScore, 92)
+
+        let practicedKeys = AchievementDefinition.practicedStudioPoseKeys(for: app.sessions)
+        XCTAssertTrue(practicedKeys.contains("warrior_i"))
+        XCTAssertTrue(practicedKeys.contains("cat_cow"))
+        XCTAssertTrue(practicedKeys.contains("downward_dog"))
+        XCTAssertTrue(practicedKeys.contains("balasana"))
     }
 }

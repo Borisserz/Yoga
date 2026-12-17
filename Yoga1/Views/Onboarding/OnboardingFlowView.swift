@@ -31,57 +31,74 @@ struct OnboardingFlowView: View {
         ZStack {
             SanctuaryBackdropView(animate: animateBackground)
 
-            VStack(spacing: 20) {
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(palette.border)
-                        Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [palette.primaryAccent, palette.secondaryAccent],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(width: geo.size.width * CGFloat(step) / CGFloat(lastStep))
+            VStack(spacing: 16) {
+                HStack(spacing: 12) {
+                    if step > 0 && step != 8 {
+                        Button {
+                            handleBackAction()
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(palette.textPrimary)
+                                .frame(width: 34, height: 34)
+                                .background(palette.elevatedSurface.opacity(0.85), in: Circle())
+                                .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
+                        }
+                        .buttonStyle(.tactile)
+                        .accessibilityLabel(Text("Back"))
                     }
+
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule()
+                                .fill(palette.border)
+                            Capsule()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [palette.primaryAccent, palette.secondaryAccent],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                                .frame(width: geo.size.width * CGFloat(step) / CGFloat(lastStep))
+                        }
+                    }
+                    .frame(height: 6)
                 }
-                .frame(height: 6)
-                .padding(.top, 20)
+                .padding(.top, 16)
                 .padding(.horizontal)
 
-                Spacer()
-
-                VStack {
-                    OnboardingStepViews(
-                        step: step,
-                        experienceLevel: $experienceLevel,
-                        mainGoal: $mainGoal,
-                        focusAreas: $focusAreas,
-                        weeklyTarget: $weeklyTarget,
-                        preferredTime: $preferredTime,
-                        sessionLength: $sessionLength,
-                        nameInput: $nameInput,
-                        selectedAvatarIndex: $selectedAvatarIndex,
-                        generatingProgress: generatingProgress,
-                        generatingStatusIndex: generatingStatusIndex
-                    )
-                    .id(step)
-                    .transition(
-                        reduceMotion
-                            ? .opacity
-                            : .asymmetric(
-                                insertion: .move(edge: .trailing).combined(with: .opacity).combined(with: .scale(scale: 0.94)),
-                                removal: .move(edge: .leading).combined(with: .opacity).combined(with: .scale(scale: 0.94))
-                            )
-                    )
+                ScrollView(showsIndicators: false) {
+                    VStack {
+                        OnboardingStepViews(
+                            step: step,
+                            experienceLevel: $experienceLevel,
+                            mainGoal: $mainGoal,
+                            focusAreas: $focusAreas,
+                            weeklyTarget: $weeklyTarget,
+                            preferredTime: $preferredTime,
+                            sessionLength: $sessionLength,
+                            nameInput: $nameInput,
+                            selectedAvatarIndex: $selectedAvatarIndex,
+                            generatingProgress: generatingProgress,
+                            generatingStatusIndex: generatingStatusIndex
+                        )
+                        .id(step)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .asymmetric(
+                                    insertion: .move(edge: .trailing).combined(with: .opacity).combined(with: .scale(scale: 0.94)),
+                                    removal: .move(edge: .leading).combined(with: .opacity).combined(with: .scale(scale: 0.94))
+                                )
+                        )
+                    }
+                    .padding(24)
+                    .sanctuaryGlass(cornerRadius: 32)
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
                 }
-                .padding(24)
-                .sanctuaryGlass(cornerRadius: 32)
-                .padding(.horizontal)
-
-                Spacer()
+                .scrollBounceBehavior(.basedOnSize)
 
                 if step != 8 {
                     Button {
@@ -106,11 +123,24 @@ struct OnboardingFlowView: View {
             }
         }
         .onAppear {
-            animateBackground = true
+            animateBackground = !reduceMotion
         }
         .onDisappear {
             timerTask?.cancel()
             timerTask = nil
+        }
+    }
+
+    private func handleBackAction() {
+        guard step > 0, step != 8 else { return }
+        HapticsManager.shared.playLightImpact()
+        let anim: Animation? = reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.75)
+        withAnimation(anim) {
+            if step == 9 {
+                step = 7
+            } else {
+                step -= 1
+            }
         }
     }
 

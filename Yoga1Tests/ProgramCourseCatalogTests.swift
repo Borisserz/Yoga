@@ -120,4 +120,40 @@ final class ProgramCourseCatalogTests: XCTestCase {
         XCTAssertEqual(ProgramCourseCatalog.difficultyLabel(2), "INTERMEDIATE")
         XCTAssertEqual(ProgramCourseCatalog.difficultyLabel(3), "ADVANCED")
     }
+
+    @MainActor
+    func testCourseSessionPlannerRespectsLevelAndArcForDeepSleep() throws {
+        let day = CourseDay(dayNumber: 1, isCompleted: false, poseName: "legs_up_wall", durationMinutes: 10)
+        let plan = CourseSessionPlanner.buildPlan(
+            for: day,
+            courseTitleKey: "program.deep_sleep.title",
+            courseLevel: 1
+        )
+
+        XCTAssertGreaterThanOrEqual(plan.poses.count, 5)
+        XCTAssertTrue(plan.poses.allSatisfy { $0.level <= 1 })
+        XCTAssertTrue(plan.poses.contains { $0.key == "legs_up_wall" })
+        XCTAssertNotNil(plan.breath)
+
+        let phases = plan.poses.map(\.arcPhase)
+        if let lastWarmup = phases.lastIndex(of: .warmup), let firstCooldown = phases.firstIndex(of: .cooldown) {
+            XCTAssertLessThan(lastWarmup, firstCooldown)
+        }
+        let lastKey = try XCTUnwrap(plan.poses.last?.key)
+        XCTAssertTrue(["corpse", "legs_up_wall", "balasana", "happy_baby"].contains(lastKey))
+    }
+
+    @MainActor
+    func testCourseSessionPlannerIncludesFocusPoseAndBreathForStrength() {
+        let day = CourseDay(dayNumber: 3, isCompleted: false, poseName: "plank", durationMinutes: 12)
+        let plan = CourseSessionPlanner.buildPlan(
+            for: day,
+            courseTitleKey: "program.strength.title",
+            courseLevel: 2
+        )
+
+        XCTAssertTrue(plan.poses.allSatisfy { $0.level <= 2 })
+        XCTAssertTrue(plan.poses.contains { $0.key == "plank" })
+        XCTAssertNotNil(plan.breath)
+    }
 }

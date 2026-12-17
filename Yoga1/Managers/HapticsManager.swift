@@ -17,6 +17,12 @@ final class HapticsManager {
 
     // MARK: - Legacy UIKit Haptics
 
+    func playSelection() {
+        let generator = UISelectionFeedbackGenerator()
+        generator.prepare()
+        generator.selectionChanged()
+    }
+
     func playLightImpact() {
         triggerImpact(.light)
     }

@@ -55,9 +55,34 @@ struct AudioMixerSheet: View {
 
     private func soundscapesSection(palette: SanctuaryPalette) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Soundscapes")
-                .font(SanctuaryFont.serifTitle(18))
-                .foregroundStyle(palette.textPrimary)
+            HStack {
+                Text("Soundscapes")
+                    .font(SanctuaryFont.serifTitle(18))
+                    .foregroundStyle(palette.textPrimary)
+                Spacer()
+                Button {
+                    HapticsManager.shared.playLightImpact()
+                    if audioEngine.isAmbiencePlaying {
+                        audioEngine.pauseAmbience()
+                    } else {
+                        if audioEngine.settings.isMuted {
+                            audioEngine.settings.isMuted = false
+                        }
+                        _ = audioEngine.playAmbience()
+                    }
+                } label: {
+                    Label(
+                        audioEngine.isAmbiencePlaying ? "Pause Ambience" : "Play Ambience",
+                        systemImage: audioEngine.isAmbiencePlaying ? "pause.fill" : "play.fill"
+                    )
+                    .font(SanctuaryFont.roundedCaption(12))
+                    .foregroundStyle(palette.primaryAccent)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+                }
+                .buttonStyle(.tactile)
+            }
 
             LazyVGrid(columns: gridColumns, spacing: 12) {
                 ForEach(YogaSoundscape.allCases) { scape in
@@ -66,6 +91,9 @@ struct AudioMixerSheet: View {
                         isSelected: audioEngine.settings.selectedSoundscape == scape,
                         palette: palette
                     ) {
+                        if audioEngine.settings.isMuted {
+                            audioEngine.settings.isMuted = false
+                        }
                         audioEngine.crossfadeAmbience(to: scape)
                         HapticsManager.shared.playLightImpact()
                     }
@@ -128,7 +156,7 @@ struct AudioMixerSheet: View {
                 )
             }
             .padding(16)
-            .sanctuaryGlass(cornerRadius: 24)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
             .opacity(muted ? 0.45 : 1.0)
             .disabled(muted)
         }
@@ -175,10 +203,13 @@ struct AudioMixerSheet: View {
                 }
                 .padding(16)
             }
-            .sanctuaryGlass(cornerRadius: 24)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
 
             Button {
                 HapticsManager.shared.playLightImpact()
+                if audio.settings.isMuted {
+                    audio.settings.isMuted = false
+                }
                 audio.playSFX(.bowlStart)
             } label: {
                 Label("Test Singing Bowl", systemImage: "bell.and.waves.left.and.right.fill")
@@ -202,42 +233,66 @@ private struct SoundscapeTile: View {
     let action: () -> Void
 
     var body: some View {
+        let theme = SoundscapeVisualTheme.theme(for: soundscape)
+
         Button(action: action) {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill((isSelected ? palette.primaryAccent : palette.elevatedSurface).opacity(isSelected ? 0.22 : 1.0))
-                        .frame(width: 38, height: 38)
-                    Image(systemName: soundscape.symbolName)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(isSelected ? palette.primaryAccent : palette.textSecondary)
+            ZStack(alignment: .bottomLeading) {
+                Image(decorative: theme.artworkName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, minHeight: 84, maxHeight: 84)
+                    .clipped()
+
+                LinearGradient(
+                    colors: [
+                        theme.scrimTop.opacity(0.24),
+                        theme.scrimBottom.opacity(0.86)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        Image(systemName: soundscape.symbolName)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(isSelected ? .black : .white)
+                            .frame(width: 30, height: 30)
+                            .background(
+                                isSelected ? theme.accent : Color.black.opacity(0.38),
+                                in: Circle()
+                            )
+
+                        Spacer()
+
+                        if isSelected {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(theme.accent)
+                                .background(Color.black.opacity(0.4), in: Circle())
+                        }
+                    }
+
+                    Spacer(minLength: 4)
+
+                    Text(L(soundscape.titleKey))
+                        .font(SanctuaryFont.roundedTitle(13))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
                 }
-
-                Text(L(soundscape.titleKey))
-                    .font(SanctuaryFont.roundedTitle(13))
-                    .foregroundStyle(palette.textPrimary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-                    .multilineTextAlignment(.leading)
-
-                Spacer(minLength: 0)
-
-                if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(palette.primaryAccent)
-                }
+                .padding(10)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .sanctuaryGlass(
-                cornerRadius: 18,
-                tint: isSelected ? palette.primaryAccent.opacity(palette.isDark ? 0.24 : 0.16) : nil
-            )
+            .frame(maxWidth: .infinity, minHeight: 84, maxHeight: 84)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(isSelected ? palette.primaryAccent : Color.clear, lineWidth: 1.6)
+                    .strokeBorder(
+                        isSelected ? theme.accent : palette.border,
+                        lineWidth: isSelected ? 2.0 : 1.0
+                    )
             )
+            .shadow(color: isSelected ? theme.accent.opacity(0.28) : .clear, radius: 8, y: 3)
         }
         .buttonStyle(.tactile)
     }

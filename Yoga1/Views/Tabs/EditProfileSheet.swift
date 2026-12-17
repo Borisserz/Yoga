@@ -26,13 +26,18 @@ struct EditProfileSheet: View {
     @State private var profileName: String
     @State private var selectedPresetIndex: Int
     @State private var selectedPhotoData: Data?
+    @State private var previewImage: UIImage?
     @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var photoLoadTask: Task<Void, Never>?
+    @State private var isLoadingPhoto = false
+    @State private var photoLoadErrorKey: String?
 
     init(app: AppState) {
         self.app = app
         _profileName = State(initialValue: app.displayName)
         _selectedPresetIndex = State(initialValue: app.avatarPresetIndex)
         _selectedPhotoData = State(initialValue: app.avatarData)
+        _previewImage = State(initialValue: app.avatarImage)
     }
 
     var body: some View {
@@ -46,6 +51,12 @@ struct EditProfileSheet: View {
                 VStack(spacing: 28) {
                     headerSection(palette: palette)
                     avatarPreviewSection(palette: palette, badgeForeground: ctaForeground)
+                    if let photoLoadErrorKey {
+                        Text(LocalizedStringKey(photoLoadErrorKey))
+                            .font(SanctuaryFont.roundedCaption(12))
+                            .foregroundStyle(palette.secondaryAccent)
+                            .multilineTextAlignment(.center)
+                    }
                     presetSelectorSection(palette: palette)
                     nameInputSection(palette: palette)
                     actionButtonsSection(palette: palette, ctaForeground: ctaForeground)
@@ -54,13 +65,42 @@ struct EditProfileSheet: View {
             }
         }
         .onChange(of: selectedPhotoItem) { _, newItem in
-            Task {
-                if let data = try? await newItem?.loadTransferable(type: Data.self) {
+            photoLoadTask?.cancel()
+            guard let newItem else { return }
+            isLoadingPhoto = true
+            photoLoadErrorKey = nil
+            photoLoadTask = Task {
+                guard let rawData = try? await newItem.loadTransferable(type: Data.self),
+                      !Task.isCancelled else {
                     await MainActor.run {
-                        selectedPhotoData = data
+                        isLoadingPhoto = false
+                        photoLoadErrorKey = "avatar.load_error"
                     }
+                    return
+                }
+                let processed: (data: Data, image: UIImage)? = await Task.detached(priority: .userInitiated) {
+                    guard let jpeg = AvatarStorage.downsampleToJPEG(rawData),
+                          let image = UIImage(data: jpeg) else {
+                        return nil
+                    }
+                    return (jpeg, image)
+                }.value
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    if let processed {
+                        selectedPhotoData = processed.data
+                        previewImage = processed.image
+                        photoLoadErrorKey = nil
+                    } else {
+                        photoLoadErrorKey = "avatar.load_error"
+                    }
+                    isLoadingPhoto = false
                 }
             }
+        }
+        .onDisappear {
+            photoLoadTask?.cancel()
+            photoLoadTask = nil
         }
     }
 
@@ -82,6 +122,7 @@ struct EditProfileSheet: View {
                     .sanctuaryGlass(cornerRadius: 20)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(L("Close"))
         }
         .padding(.top, 16)
     }
@@ -122,7 +163,10 @@ struct EditProfileSheet: View {
             if selectedPhotoData != nil {
                 Button {
                     HapticsManager.shared.playLightImpact()
+                    photoLoadTask?.cancel()
+                    isLoadingPhoto = false
                     selectedPhotoData = nil
+                    previewImage = nil
                     selectedPhotoItem = nil
                 } label: {
                     Text("Remove Photo")
@@ -140,8 +184,13 @@ struct EditProfileSheet: View {
 
     @ViewBuilder
     private var avatarCircleContent: some View {
-        if let selectedPhotoData, let uiImage = UIImage(data: selectedPhotoData) {
-            Image(uiImage: uiImage)
+        if isLoadingPhoto {
+            Circle()
+                .fill(Color.black.opacity(0.25))
+                .frame(width: 120, height: 120)
+                .overlay(ProgressView())
+        } else if let previewImage {
+            Image(uiImage: previewImage)
                 .resizable()
                 .scaledToFill()
                 .frame(width: 120, height: 120)
@@ -173,7 +222,11 @@ struct EditProfileSheet: View {
 
                         Button {
                             HapticsManager.shared.playLightImpact()
+                            photoLoadTask?.cancel()
+                            isLoadingPhoto = false
                             selectedPhotoData = nil
+                            previewImage = nil
+                            selectedPhotoItem = nil
                             selectedPresetIndex = preset.id
                         } label: {
                             ZStack {
@@ -224,6 +277,11 @@ struct EditProfileSheet: View {
                     .foregroundStyle(palette.textPrimary)
                     .textInputAutocapitalization(.words)
                     .submitLabel(.done)
+                    .onChange(of: profileName) { _, updated in
+                        if updated.count > 32 {
+                            profileName = String(updated.prefix(32))
+                        }
+                    }
 
                 if !profileName.isEmpty {
                     Button {
@@ -250,7 +308,8 @@ struct EditProfileSheet: View {
                 app.updateProfile(
                     name: profileName,
                     avatarData: selectedPhotoData,
-                    avatarPresetIndex: selectedPresetIndex
+                    avatarPresetIndex: selectedPresetIndex,
+                    predecodedImage: previewImage
                 )
                 dismiss()
             } label: {
@@ -263,8 +322,8 @@ struct EditProfileSheet: View {
                     .shadow(color: palette.primaryAccent.opacity(0.32), radius: 8, y: 3)
             }
             .buttonStyle(.tactile)
-            .disabled(isEmptyName)
-            .opacity(isEmptyName ? 0.55 : 1.0)
+            .disabled(isEmptyName || isLoadingPhoto)
+            .opacity((isEmptyName || isLoadingPhoto) ? 0.55 : 1.0)
 
             Button {
                 HapticsManager.shared.playLightImpact()

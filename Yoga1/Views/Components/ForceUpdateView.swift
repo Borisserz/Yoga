@@ -14,7 +14,7 @@ struct ForceUpdateView: View {
         let ctaForeground: Color = palette.isDark ? .black : .white
 
         ZStack {
-            SanctuaryBackdropView(animate: true)
+            SanctuaryBackdropView(animate: false)
 
             VStack(spacing: 28) {
                 Spacer()
