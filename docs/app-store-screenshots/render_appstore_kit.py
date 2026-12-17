@@ -394,7 +394,13 @@ def data_uri(path: Path) -> str:
     return f"data:image/png;base64,{b64}"
 
 
-def render_html_to_rgb_png(html: str, width: int, height: int, out_path: Path, tmp_dir: Path) -> None:
+def render_html_to_rgb_png(
+    html: str, width: int, height: int, out_path: Path, tmp_dir: Path, scale: int = 1
+) -> None:
+    if width % scale != 0 or height % scale != 0:
+        raise ValueError(f"Target size {width}x{height} must be divisible by scale {scale}")
+    win_w = width // scale
+    win_h = height // scale
     html_file = tmp_dir / f"{out_path.parent.parent.name}_{out_path.parent.name}_{out_path.stem}_{width}x{height}.html"
     raw_shot = tmp_dir / f"{out_path.parent.parent.name}_{out_path.parent.name}_{out_path.stem}_{width}x{height}.png"
     html_file.write_text(html, encoding="utf-8")
@@ -405,8 +411,8 @@ def render_html_to_rgb_png(html: str, width: int, height: int, out_path: Path, t
         "--disable-gpu",
         "--hide-scrollbars",
         "--no-sandbox",
-        "--force-device-scale-factor=1",
-        f"--window-size={width},{height}",
+        f"--force-device-scale-factor={scale}",
+        f"--window-size={win_w},{win_h}",
         f"--screenshot={raw_shot}",
         html_file.as_uri(),
     ]
@@ -420,7 +426,7 @@ def render_html_to_rgb_png(html: str, width: int, height: int, out_path: Path, t
         rgb = img.convert("RGB")
         assert rgb.size == (width, height), (rgb.size, (width, height))
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        rgb.save(out_path, "PNG", compress_level=6)
+        rgb.save(out_path, "PNG", optimize=True, compress_level=9)
 
 
 def sanctuary_ladder_html(lang: str, is_phone: bool, t: ThemeStyle, art_uris: dict[str, str]) -> str:
@@ -650,7 +656,18 @@ def build_screenshot_html(
 # Header & Search Banners (with Terracotta Zen AppIcon + Variant A 3-up Preview)
 # ---------------------------------------------------------------------------
 
-def build_header_1920_html(lang: str, icon_uri: str, stage_uris: dict[int, str], ui_today: str, ui_sanctuary: str) -> str:
+def build_header_1920_html(
+    lang: str,
+    icon_uri: str,
+    stage_uris: dict[int, str],
+    ui_today: str,
+    ui_sanctuary: str,
+    logical_w: int = 1920,
+    logical_h: int = 1080,
+) -> str:
+    def sc(v: float) -> int:
+        return round(v * (logical_w / 1920.0))
+
     if lang == "en":
         badge = "YOGA COACH & RELAX · V2.0"
         title = "Your daily yoga.<br>A growing sanctuary."
@@ -665,7 +682,7 @@ def build_header_1920_html(lang: str, icon_uri: str, stage_uris: dict[int, str],
         s_labels = ["Росток", "Бамбук", "Вечный сад"]
 
     pills_html = "".join(
-        f'<span style="padding:11px 20px;border-radius:999px;background:rgba(61,214,181,0.14);border:1.5px solid rgba(61,214,181,0.30);color:#8AF0DA;font-size:21px;font-weight:600;">{p}</span>'
+        f'<span style="padding:{sc(11)}px {sc(20)}px;border-radius:999px;background:rgba(61,214,181,0.14);border:{sc(1.5)}px solid rgba(61,214,181,0.30);color:#8AF0DA;font-size:{sc(21)}px;font-weight:600;">{p}</span>'
         for p in pills
     )
 
@@ -674,31 +691,31 @@ def build_header_1920_html(lang: str, icon_uri: str, stage_uris: dict[int, str],
 <head><meta charset="utf-8" />
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  html, body {{ width: 1920px; height: 1080px; overflow: hidden;
+  html, body {{ width: {logical_w}px; height: {logical_h}px; overflow: hidden;
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
     background: linear-gradient(130deg, #071210 0%, #0E231D 52%, #091315 100%);
     -webkit-font-smoothing: antialiased; }}
-  .wrap {{ position: relative; width: 1920px; height: 1080px; display: flex; align-items: center; justify-content: space-between;
-    padding: 64px 86px;
+  .wrap {{ position: relative; width: {logical_w}px; height: {logical_h}px; display: flex; align-items: center; justify-content: space-between;
+    padding: {sc(64)}px {sc(86)}px;
     background-image: radial-gradient(circle at 22% 20%, rgba(61,214,181,0.22), transparent 50%),
                       radial-gradient(circle at 80% 55%, rgba(229,184,105,0.20), transparent 52%); }}
-  .left {{ width: 920px; z-index: 2; }}
-  .brand-row {{ display: flex; align-items: center; gap: 20px; }}
-  .app-icon {{ width: 88px; height: 88px; border-radius: 22px; overflow: hidden; border: 1.5px solid rgba(255,255,255,0.22); box-shadow: 0 18px 40px rgba(0,0,0,0.45); }}
+  .left {{ width: {sc(920)}px; z-index: 2; }}
+  .brand-row {{ display: flex; align-items: center; gap: {sc(20)}px; }}
+  .app-icon {{ width: {sc(88)}px; height: {sc(88)}px; border-radius: {sc(22)}px; overflow: hidden; border: {sc(1.5)}px solid rgba(255,255,255,0.22); box-shadow: 0 {sc(18)}px {sc(40)}px rgba(0,0,0,0.45); }}
   .app-icon img {{ width: 100%; height: 100%; display: block; }}
-  .badge {{ padding: 9px 18px; border-radius: 999px; background: rgba(229,184,105,0.16); border: 1.5px solid rgba(229,184,105,0.34); color: #F2CE88; font-size: 18px; font-weight: 700; letter-spacing: 0.14em; }}
-  h1 {{ margin-top: 30px; font-family: 'New York', ui-serif, Georgia, serif; font-size: 86px; font-weight: 700; line-height: 1.05; color: #F5F8F6; letter-spacing: -0.02em; }}
-  .sub {{ margin-top: 22px; font-size: 30px; line-height: 1.35; color: #B8CBC4; max-width: 820px; }}
-  .pills {{ margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; }}
-  .evo {{ margin-top: 36px; display: inline-flex; align-items: center; gap: 22px; padding: 16px 26px; border-radius: 24px; background: rgba(11, 26, 22, 0.76); border: 1.5px solid rgba(110,231,204,0.24); }}
-  .evo-item {{ display: flex; align-items: center; gap: 12px; }}
-  .evo-item img {{ width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid #3DD6B5; }}
-  .evo-item.gold img {{ border-color: #E5B869; box-shadow: 0 0 22px rgba(229,184,105,0.4); }}
-  .evo-lbl {{ font-size: 19px; font-weight: 700; color: #F4F7F5; }}
-  .evo-arrow {{ width: 32px; height: 2px; background: linear-gradient(90deg, #3DD6B5, #E5B869); }}
-  .right {{ position: relative; width: 820px; height: 950px; z-index: 2; }}
-  .card-back {{ position: absolute; right: 12px; top: 36px; width: 410px; border-radius: 40px; overflow: hidden; border: 2px solid rgba(255,255,255,0.16); box-shadow: 0 36px 80px rgba(0,0,0,0.55); opacity: 0.94; }}
-  .card-front {{ position: absolute; left: 26px; top: 0; width: 446px; border-radius: 44px; overflow: hidden; border: 2.5px solid rgba(110,231,204,0.34); box-shadow: 0 44px 100px rgba(0,0,0,0.68), 0 0 70px rgba(61,214,181,0.16); }}
+  .badge {{ padding: {sc(9)}px {sc(18)}px; border-radius: 999px; background: rgba(229,184,105,0.16); border: {sc(1.5)}px solid rgba(229,184,105,0.34); color: #F2CE88; font-size: {sc(18)}px; font-weight: 700; letter-spacing: 0.14em; }}
+  h1 {{ margin-top: {sc(30)}px; font-family: 'New York', ui-serif, Georgia, serif; font-size: {sc(86)}px; font-weight: 700; line-height: 1.05; color: #F5F8F6; letter-spacing: -0.02em; }}
+  .sub {{ margin-top: {sc(22)}px; font-size: {sc(30)}px; line-height: 1.35; color: #B8CBC4; max-width: {sc(820)}px; }}
+  .pills {{ margin-top: {sc(30)}px; display: flex; flex-wrap: wrap; gap: {sc(12)}px; }}
+  .evo {{ margin-top: {sc(36)}px; display: inline-flex; align-items: center; gap: {sc(22)}px; padding: {sc(16)}px {sc(26)}px; border-radius: {sc(24)}px; background: rgba(11, 26, 22, 0.76); border: {sc(1.5)}px solid rgba(110,231,204,0.24); }}
+  .evo-item {{ display: flex; align-items: center; gap: {sc(12)}px; }}
+  .evo-item img {{ width: {sc(56)}px; height: {sc(56)}px; border-radius: 50%; object-fit: cover; border: {sc(2)}px solid #3DD6B5; }}
+  .evo-item.gold img {{ border-color: #E5B869; box-shadow: 0 0 {sc(22)}px rgba(229,184,105,0.4); }}
+  .evo-lbl {{ font-size: {sc(19)}px; font-weight: 700; color: #F4F7F5; }}
+  .evo-arrow {{ width: {sc(32)}px; height: {sc(2)}px; background: linear-gradient(90deg, #3DD6B5, #E5B869); }}
+  .right {{ position: relative; width: {sc(820)}px; height: {sc(950)}px; z-index: 2; }}
+  .card-back {{ position: absolute; right: {sc(12)}px; top: {sc(36)}px; width: {sc(410)}px; border-radius: {sc(40)}px; overflow: hidden; border: {sc(2)}px solid rgba(255,255,255,0.16); box-shadow: 0 {sc(36)}px {sc(80)}px rgba(0,0,0,0.55); opacity: 0.94; }}
+  .card-front {{ position: absolute; left: {sc(26)}px; top: 0; width: {sc(446)}px; border-radius: {sc(44)}px; overflow: hidden; border: {sc(2.5)}px solid rgba(110,231,204,0.34); box-shadow: 0 {sc(44)}px {sc(100)}px rgba(0,0,0,0.68), 0 0 {sc(70)}px rgba(61,214,181,0.16); }}
   .card-back img, .card-front img {{ width: 100%; height: auto; display: block; }}
 </style></head>
 <body>
@@ -728,8 +745,18 @@ def build_header_1920_html(lang: str, icon_uri: str, stage_uris: dict[int, str],
 
 
 def build_header_wide_2560_html(
-    lang: str, icon_uri: str, stage_uris: dict[int, str], ui_today: str, ui_sanctuary: str, ui_pose: str
+    lang: str,
+    icon_uri: str,
+    stage_uris: dict[int, str],
+    ui_today: str,
+    ui_sanctuary: str,
+    ui_pose: str,
+    logical_w: int = 2560,
+    logical_h: int = 1080,
 ) -> str:
+    def sc(v: float) -> int:
+        return round(v * (logical_w / 2560.0))
+
     if lang == "en":
         badge = "APP STORE · IPHONE & IPAD · 100% FREE"
         title = "Yoga Coach &amp; relax"
@@ -746,30 +773,30 @@ def build_header_wide_2560_html(
 <head><meta charset="utf-8" />
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  html, body {{ width: 2560px; height: 1080px; overflow: hidden;
+  html, body {{ width: {logical_w}px; height: {logical_h}px; overflow: hidden;
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
     background: linear-gradient(125deg, #071210 0%, #0F241F 45%, #0D1622 100%);
     -webkit-font-smoothing: antialiased; }}
-  .wrap {{ position: relative; width: 2560px; height: 1080px; display: flex; align-items: center; justify-content: space-between;
-    padding: 58px 96px;
+  .wrap {{ position: relative; width: {logical_w}px; height: {logical_h}px; display: flex; align-items: center; justify-content: space-between;
+    padding: {sc(58)}px {sc(96)}px;
     background-image: radial-gradient(circle at 18% 22%, rgba(61,214,181,0.24), transparent 46%),
                       radial-gradient(circle at 74% 38%, rgba(229,184,105,0.20), transparent 50%); }}
-  .left {{ width: 1040px; z-index: 2; }}
-  .brand {{ display: flex; align-items: center; gap: 22px; }}
-  .icon {{ width: 96px; height: 96px; border-radius: 24px; overflow: hidden; border: 2px solid rgba(255,255,255,0.22); box-shadow: 0 20px 44px rgba(0,0,0,0.45); }}
+  .left {{ width: {sc(1040)}px; z-index: 2; }}
+  .brand {{ display: flex; align-items: center; gap: {sc(22)}px; }}
+  .icon {{ width: {sc(96)}px; height: {sc(96)}px; border-radius: {sc(24)}px; overflow: hidden; border: {sc(2)}px solid rgba(255,255,255,0.22); box-shadow: 0 {sc(20)}px {sc(44)}px rgba(0,0,0,0.45); }}
   .icon img {{ width: 100%; height: 100%; display: block; }}
-  .badge {{ padding: 10px 22px; border-radius: 999px; background: rgba(61,214,181,0.14); border: 1.5px solid rgba(61,214,181,0.32); color: #74EBD0; font-size: 20px; font-weight: 700; letter-spacing: 0.14em; }}
-  h1 {{ margin-top: 28px; font-family: 'New York', ui-serif, Georgia, serif; font-size: 104px; font-weight: 700; color: #F7FAF8; line-height: 1.02; letter-spacing: -0.025em; }}
-  .sub {{ margin-top: 22px; font-size: 33px; line-height: 1.38; color: #B9CCC5; max-width: 940px; }}
-  .stages {{ margin-top: 38px; display: inline-flex; align-items: center; gap: 24px; padding: 18px 28px; border-radius: 26px; background: rgba(11,26,22,0.78); border: 1.5px solid rgba(229,184,105,0.28); }}
-  .st {{ display: flex; align-items: center; gap: 14px; }}
-  .st img {{ width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #3DD6B5; }}
-  .st.end img {{ border-color: #E5B869; box-shadow: 0 0 24px rgba(229,184,105,0.45); }}
-  .st span {{ font-size: 21px; font-weight: 700; color: #F5F8F6; }}
-  .line {{ width: 42px; height: 2px; background: linear-gradient(90deg, #3DD6B5, #E5B869); }}
-  .triptych {{ display: flex; align-items: flex-end; gap: 28px; z-index: 2; }}
-  .shot {{ width: 396px; border-radius: 38px; overflow: hidden; border: 2px solid rgba(255,255,255,0.16); box-shadow: 0 36px 84px rgba(0,0,0,0.58); }}
-  .shot.center {{ width: 432px; transform: translateY(-18px); border-color: rgba(110,231,204,0.38); box-shadow: 0 46px 105px rgba(0,0,0,0.72), 0 0 70px rgba(61,214,181,0.18); }}
+  .badge {{ padding: {sc(10)}px {sc(22)}px; border-radius: 999px; background: rgba(61,214,181,0.14); border: {sc(1.5)}px solid rgba(61,214,181,0.32); color: #74EBD0; font-size: {sc(20)}px; font-weight: 700; letter-spacing: 0.14em; }}
+  h1 {{ margin-top: {sc(28)}px; font-family: 'New York', ui-serif, Georgia, serif; font-size: {sc(104)}px; font-weight: 700; color: #F7FAF8; line-height: 1.02; letter-spacing: -0.025em; }}
+  .sub {{ margin-top: {sc(22)}px; font-size: {sc(33)}px; line-height: 1.38; color: #B9CCC5; max-width: {sc(940)}px; }}
+  .stages {{ margin-top: {sc(38)}px; display: inline-flex; align-items: center; gap: {sc(24)}px; padding: {sc(18)}px {sc(28)}px; border-radius: {sc(26)}px; background: rgba(11,26,22,0.78); border: {sc(1.5)}px solid rgba(229,184,105,0.28); }}
+  .st {{ display: flex; align-items: center; gap: {sc(14)}px; }}
+  .st img {{ width: {sc(64)}px; height: {sc(64)}px; border-radius: 50%; object-fit: cover; border: {sc(2)}px solid #3DD6B5; }}
+  .st.end img {{ border-color: #E5B869; box-shadow: 0 0 {sc(24)}px rgba(229,184,105,0.45); }}
+  .st span {{ font-size: {sc(21)}px; font-weight: 700; color: #F5F8F6; }}
+  .line {{ width: {sc(42)}px; height: {sc(2)}px; background: linear-gradient(90deg, #3DD6B5, #E5B869); }}
+  .triptych {{ display: flex; align-items: flex-end; gap: {sc(28)}px; z-index: 2; }}
+  .shot {{ width: {sc(396)}px; border-radius: {sc(38)}px; overflow: hidden; border: {sc(2)}px solid rgba(255,255,255,0.16); box-shadow: 0 {sc(36)}px {sc(84)}px rgba(0,0,0,0.58); }}
+  .shot.center {{ width: {sc(432)}px; transform: translateY(-{sc(18)}px); border-color: rgba(110,231,204,0.38); box-shadow: 0 {sc(46)}px {sc(105)}px rgba(0,0,0,0.72), 0 0 {sc(70)}px rgba(61,214,181,0.18); }}
   .shot img {{ width: 100%; height: auto; display: block; }}
 </style></head>
 <body>
@@ -793,6 +820,208 @@ def build_header_wide_2560_html(
       <div class="shot"><img src="{ui_today}" /></div>
       <div class="shot center"><img src="{ui_sanctuary}" /></div>
       <div class="shot"><img src="{ui_pose}" /></div>
+    </div>
+  </div>
+</body></html>"""
+
+
+def build_asc_header_html(
+    lang: str, stage_uris: dict[int, str], logical_w: int, logical_h: int
+) -> str:
+    def sc(v: float) -> int:
+        return round(v * (logical_h / 1475.0))
+
+    if lang == "en":
+        badge_text = "YOGA 2.0 · 100% FREE"
+        h1_line1 = "Your daily yoga."
+        h1_line2 = "Grow a living garden."
+        h1_sz = sc(56)
+        sub_text = "Adaptive daily flows, on-device AI posture cues &amp; 6 breathing rhythms."
+        sub_sz = sc(23)
+        s_labels = ["Seedling", "Bamboo", "Eternal"]
+    else:
+        badge_text = "YOGA 2.0 · БЕСПЛАТНО"
+        h1_line1 = "Йога каждый день."
+        h1_line2 = "Расти живой сад."
+        h1_sz = sc(54)
+        sub_text = "Адаптивные потоки, AI-подсказки осанки на устройстве и 6 техник дыхания."
+        sub_sz = sc(22)
+        s_labels = ["Росток", "Бамбук", "Вечный сад"]
+
+    bokeh = [
+        (11, 22, 18, 0.22, "#3DD6B5"),
+        (17, 68, 28, 0.14, "#E5B869"),
+        (24, 38, 12, 0.26, "#8AF0DA"),
+        (31, 18, 14, 0.16, "#E5B869"),
+        (68, 18, 16, 0.18, "#3DD6B5"),
+        (77, 74, 24, 0.16, "#E5B869"),
+        (84, 30, 14, 0.24, "#8AF0DA"),
+        (90, 58, 22, 0.18, "#3DD6B5"),
+    ]
+    bokeh_html = "".join(
+        f'<div style="position:absolute;left:{bx}%;top:{by}%;width:{sc(sz)}px;height:{sc(sz)}px;border-radius:50%;background:{col};opacity:{op};filter:blur({sc(4)}px);pointer-events:none;"></div>'
+        for bx, by, sz, op, col in bokeh
+    )
+
+    return f"""<!doctype html>
+<html>
+<head><meta charset="utf-8" />
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  html, body {{ width: {logical_w}px; height: {logical_h}px; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    background: linear-gradient(135deg, #05110E 0%, #0C261F 52%, #071715 100%);
+    -webkit-font-smoothing: antialiased; }}
+  .wrap {{ position: relative; width: {logical_w}px; height: {logical_h}px; overflow: hidden;
+    background-image:
+      radial-gradient(circle at 61% 40%, rgba(229,184,105,0.26), transparent 34%),
+      radial-gradient(circle at 38% 36%, rgba(61,214,181,0.22), transparent 46%),
+      radial-gradient(circle at 12% 45%, rgba(61,214,181,0.10), transparent 28%),
+      radial-gradient(circle at 88% 45%, rgba(229,184,105,0.10), transparent 28%); }}
+  .halo-inner {{ position: absolute; left: 61%; top: 40%;
+    width: {sc(590)}px; height: {sc(590)}px; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    border: {max(1, sc(1.5))}px solid rgba(110,231,204,0.16);
+    box-shadow: 0 0 {sc(80)}px rgba(61,214,181,0.08);
+    pointer-events: none; }}
+  .halo-outer {{ position: absolute; left: 61%; top: 40%;
+    width: {sc(880)}px; height: {sc(880)}px; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    border: {max(1, sc(1.5))}px solid rgba(229,184,105,0.11);
+    pointer-events: none; }}
+  .safe-hero {{ position: absolute; left: 50%; top: {sc(320)}px;
+    transform: translateX(-50%);
+    width: {sc(1150)}px; height: {sc(530)}px;
+    display: flex; align-items: center; justify-content: space-between; z-index: 3; }}
+  .left-col {{ width: {sc(600)}px; display: flex; flex-direction: column; align-items: flex-start; }}
+  .top-pill {{ padding: {sc(8)}px {sc(18)}px; border-radius: 999px;
+    background: rgba(229,184,105,0.16); border: {max(1, sc(1.5))}px solid rgba(229,184,105,0.38);
+    color: #F4D590; font-size: {sc(17)}px; font-weight: 700; letter-spacing: 0.13em;
+    white-space: nowrap; }}
+  h1 {{ margin-top: {sc(20)}px; font-family: 'New York', ui-serif, Georgia, serif;
+    font-size: {h1_sz}px; font-weight: 700; line-height: 1.07; color: #F7FAF8;
+    letter-spacing: -0.02em; }}
+  h1 .accent {{ background: linear-gradient(90deg, #8AF0DA 0%, #F2CE88 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; }}
+  .sub {{ margin-top: {sc(18)}px; font-size: {sub_sz}px; line-height: 1.36;
+    color: #BDD0C9; max-width: {sc(570)}px; }}
+  .evo-strip {{ margin-top: {sc(24)}px; display: inline-flex; align-items: center; gap: {sc(14)}px;
+    padding: {sc(10)}px {sc(18)}px; border-radius: 999px;
+    background: rgba(8,22,18,0.78); border: {max(1, sc(1.5))}px solid rgba(110,231,204,0.28);
+    box-shadow: 0 {sc(14)}px {sc(36)}px rgba(0,0,0,0.40); }}
+  .evo-step {{ display: flex; align-items: center; gap: {sc(8)}px; }}
+  .evo-step img {{ width: {sc(42)}px; height: {sc(42)}px; border-radius: 50%; object-fit: cover;
+    border: {max(1, sc(2))}px solid #3DD6B5; }}
+  .evo-step.final img {{ border-color: #E5B869; box-shadow: 0 0 {sc(14)}px rgba(229,184,105,0.42); }}
+  .evo-step span {{ font-size: {sc(15)}px; font-weight: 700; color: #F4F7F5; white-space: nowrap; }}
+  .evo-arrow {{ font-size: {sc(15)}px; font-weight: 700; color: #74EBD0; opacity: 0.85; }}
+  .right-col {{ position: relative; width: {sc(490)}px; height: {sc(510)}px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; }}
+  .hero-medallion {{ width: {sc(420)}px; height: {sc(420)}px; border-radius: 50%; padding: {sc(10)}px;
+    background: linear-gradient(135deg, rgba(229,184,105,0.34), rgba(61,214,181,0.28));
+    border: {max(1, sc(2))}px solid rgba(229,184,105,0.46);
+    box-shadow: 0 {sc(34)}px {sc(90)}px rgba(0,0,0,0.68), 0 0 {sc(82)}px rgba(229,184,105,0.26); }}
+  .hero-medallion-inner {{ width: 100%; height: 100%; border-radius: 50%; padding: {sc(5)}px;
+    background: linear-gradient(135deg, #E5B869, #3DD6B5); }}
+  .hero-medallion-inner img {{ width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }}
+  .sat-orb {{ position: absolute; border-radius: 50%; padding: {sc(4)}px;
+    box-shadow: 0 {sc(18)}px {sc(44)}px rgba(0,0,0,0.60); }}
+  .sat-orb img {{ width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }}
+  .sat-top {{ left: 0; top: {sc(18)}px; width: {sc(104)}px; height: {sc(104)}px;
+    background: linear-gradient(135deg, #3DD6B5, rgba(110,231,204,0.55)); }}
+  .sat-bot {{ right: 0; bottom: {sc(18)}px; width: {sc(108)}px; height: {sc(108)}px;
+    background: linear-gradient(135deg, #E5B869, rgba(242,206,136,0.55)); }}
+</style></head>
+<body>
+  <div class="wrap">
+    {bokeh_html}
+    <div class="halo-outer"></div>
+    <div class="halo-inner"></div>
+    <div class="safe-hero">
+      <div class="left-col">
+        <div class="top-pill">{badge_text}</div>
+        <h1>{h1_line1}<br><span class="accent">{h1_line2}</span></h1>
+        <p class="sub">{sub_text}</p>
+        <div class="evo-strip">
+          <div class="evo-step"><img src="{stage_uris[1]}" /><span>{s_labels[0]}</span></div>
+          <span class="evo-arrow">&rarr;</span>
+          <div class="evo-step"><img src="{stage_uris[3]}" /><span>{s_labels[1]}</span></div>
+          <span class="evo-arrow">&rarr;</span>
+          <div class="evo-step final"><img src="{stage_uris[6]}" /><span>{s_labels[2]}</span></div>
+        </div>
+      </div>
+      <div class="right-col">
+        <div class="hero-medallion">
+          <div class="hero-medallion-inner"><img src="{stage_uris[6]}" /></div>
+        </div>
+        <div class="sat-orb sat-top"><img src="{stage_uris[1]}" /></div>
+        <div class="sat-orb sat-bot"><img src="{stage_uris[3]}" /></div>
+      </div>
+    </div>
+  </div>
+</body></html>"""
+
+
+def build_search_3x2_html(lang: str, icon_uri: str, stage6_uri: str, ui_sanctuary: str) -> str:
+    if lang == "en":
+        pill = "100% FREE · ON-DEVICE AI"
+        title = "Daily Yoga.<br>Grow Your Tree."
+        sub = "Adaptive flows, pose camera coach &amp; 6-stage living garden."
+        cta = "Download Free"
+        h1_sz = 94
+    else:
+        pill = "БЕСПЛАТНО · AI НА УСТРОЙСТВЕ"
+        title = "Йога каждый день.<br>Расти свой сад."
+        sub = "Адаптивные потоки, камера-коуч и живое дерево в 6 этапов."
+        cta = "Скачать бесплатно"
+        h1_sz = 80
+
+    return f"""<!doctype html>
+<html>
+<head><meta charset="utf-8" />
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  html, body {{ width: 1920px; height: 1280px; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    background: linear-gradient(135deg, #071210 0%, #0F231E 56%, #081214 100%);
+    -webkit-font-smoothing: antialiased; }}
+  .wrap {{ position: relative; width: 1920px; height: 1280px; display: flex; align-items: center; justify-content: space-between;
+    padding: 96px 116px;
+    background-image: radial-gradient(circle at 20% 24%, rgba(61,214,181,0.24), transparent 52%),
+                      radial-gradient(circle at 82% 52%, rgba(229,184,105,0.22), transparent 52%); }}
+  .left {{ width: 900px; z-index: 2; }}
+  .top-row {{ display: flex; align-items: center; gap: 22px; }}
+  .icon {{ width: 98px; height: 98px; border-radius: 24px; overflow: hidden; border: 2px solid rgba(255,255,255,0.22); box-shadow: 0 20px 44px rgba(0,0,0,0.45); }}
+  .icon img {{ width: 100%; height: 100%; display: block; }}
+  .pill {{ padding: 12px 24px; border-radius: 999px; background: rgba(61,214,181,0.16); border: 2px solid rgba(61,214,181,0.34); color: #74EBD0; font-size: 21px; font-weight: 700; letter-spacing: 0.12em; }}
+  h1 {{ margin-top: 32px; font-family: 'New York', ui-serif, Georgia, serif; font-size: {h1_sz}px; font-weight: 700; line-height: 1.08; color: #F5F8F6; letter-spacing: -0.02em; }}
+  .sub {{ margin-top: 24px; font-size: 34px; line-height: 1.35; color: #B8CBC4; max-width: 820px; }}
+  .bottom {{ margin-top: 40px; display: flex; align-items: center; gap: 26px; }}
+  .cta {{ padding: 20px 42px; border-radius: 999px; background: linear-gradient(135deg, #3DD6B5, #29B697); color: #061411; font-size: 28px; font-weight: 800; box-shadow: 0 18px 44px rgba(61,214,181,0.30); }}
+  .brand-name {{ font-size: 26px; font-weight: 600; color: #E5B869; }}
+  .right {{ position: relative; width: 700px; height: 1088px; display: flex; align-items: center; justify-content: flex-end; gap: 26px; z-index: 2; }}
+  .tree-portal {{ width: 248px; height: 248px; border-radius: 50%; padding: 6px; background: linear-gradient(135deg, #E5B869, #3DD6B5); box-shadow: 0 32px 76px rgba(0,0,0,0.55), 0 0 56px rgba(229,184,105,0.28); align-self: center; flex-shrink: 0; }}
+  .tree-portal img {{ width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }}
+  .ui-card {{ width: 410px; border-radius: 42px; overflow: hidden; border: 3px solid rgba(110,231,204,0.34); box-shadow: 0 38px 92px rgba(0,0,0,0.65); flex-shrink: 0; }}
+  .ui-card img {{ width: 100%; height: auto; display: block; }}
+</style></head>
+<body>
+  <div class="wrap">
+    <div class="left">
+      <div class="top-row">
+        <div class="icon"><img src="{icon_uri}" /></div>
+        <div class="pill">{pill}</div>
+      </div>
+      <h1>{title}</h1>
+      <p class="sub">{sub}</p>
+      <div class="bottom">
+        <div class="cta">{cta}</div>
+        <div class="brand-name">Yoga Coach &amp; relax</div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="tree-portal"><img src="{stage6_uri}" /></div>
+      <div class="ui-card"><img src="{ui_sanctuary}" /></div>
     </div>
   </div>
 </body></html>"""
@@ -1007,19 +1236,24 @@ def main() -> None:
     try:
         art_uris = {
             "sanctuary_stage_1": data_uri(ART_ROOT / "sanctuary_stage_1.png"),
+            "sanctuary_stage_2": data_uri(ART_ROOT / "sanctuary_stage_2.png"),
             "sanctuary_stage_3": data_uri(ART_ROOT / "sanctuary_stage_3.png"),
+            "sanctuary_stage_5": data_uri(ART_ROOT / "sanctuary_stage_5.png"),
             "sanctuary_stage_6": data_uri(ART_ROOT / "sanctuary_stage_6.png"),
             "med_cat_gratitude": data_uri(ART_ROOT / "med_cat_gratitude.png"),
             "achievement_sanctuary_eternal": data_uri(ART_ROOT / "achievement_sanctuary_eternal.png"),
         }
         stage_uris = {
             1: art_uris["sanctuary_stage_1"],
+            2: art_uris["sanctuary_stage_2"],
             3: art_uris["sanctuary_stage_3"],
+            5: art_uris["sanctuary_stage_5"],
             6: art_uris["sanctuary_stage_6"],
         }
         icon_light_uri = data_uri(APP_ICON_LIGHT)
 
-        banners_only = "--banners-only" in sys.argv
+        asc_header_only = "--asc-header-only" in sys.argv
+        banners_only = "--banners-only" in sys.argv or asc_header_only
 
         if not banners_only:
             for legacy_dir in (OUT_ROOT / "iphone-6.9", OUT_ROOT / "ipad-13"):
@@ -1067,12 +1301,24 @@ def main() -> None:
                     )
 
         # Render Header & Search Banners (EN + RU) using the new Terracotta Zen AppIcon & Variant A 3-up preview
-        banner_jobs: list[tuple[str, int, int, Path, str]] = []
+        banner_jobs: list[tuple[str, int, int, int, Path, str]] = []
         for lang in ("en", "ru"):
             banner_dir = OUT_ROOT / "banners" / lang
             banner_dir.mkdir(parents=True, exist_ok=True)
-            for old in banner_dir.glob("*.png"):
-                old.unlink()
+            if not asc_header_only:
+                for old in banner_dir.glob("*.png"):
+                    old.unlink()
+
+            if asc_header_only:
+                banner_jobs.append((
+                    build_asc_header_html(lang, stage_uris, logical_w=2622, logical_h=1475),
+                    5244,
+                    2950,
+                    2,
+                    banner_dir / "header-banner-5244x2950.png",
+                    f"banners/{lang}/header-banner-5244x2950.png",
+                ))
+                continue
 
             raw_today = data_uri(RAW_ROOT / "iphone-6.9" / lang / "01_today.png")
             raw_sanctuary = data_uri(RAW_ROOT / "iphone-6.9" / lang / "02_sanctuary_night.png")
@@ -1082,17 +1328,21 @@ def main() -> None:
             s3 = data_uri(OUT_ROOT / lang / "iphone-6.9" / "03-ai-camera-coach.png")
 
             banner_jobs.extend([
-                (build_header_1920_html(lang, icon_light_uri, stage_uris, raw_today, raw_sanctuary), 1920, 1080, banner_dir / "header-banner-1920x1080.png", f"banners/{lang}/header-banner-1920x1080.png"),
-                (build_header_wide_2560_html(lang, icon_light_uri, stage_uris, raw_today, raw_sanctuary, raw_pose), 2560, 1080, banner_dir / "header-banner-wide-2560x1080.png", f"banners/{lang}/header-banner-wide-2560x1080.png"),
-                (build_search_1200_html(lang, icon_light_uri, stage_uris[6], raw_sanctuary), 1200, 628, banner_dir / "search-banner-1200x628.png", f"banners/{lang}/search-banner-1200x628.png"),
-                (build_event_details_1080_html(lang, stage_uris, raw_sanctuary), 1080, 1920, banner_dir / "search-event-details-1080x1920.png", f"banners/{lang}/search-event-details-1080x1920.png"),
-                (build_search_3up_preview_html(lang, icon_light_uri, s1, s2, s3), 1320, 1760, banner_dir / "search-results-3up-preview.png", f"banners/{lang}/search-results-3up-preview.png"),
+                (build_header_1920_html(lang, icon_light_uri, stage_uris, raw_today, raw_sanctuary), 1920, 1080, 1, banner_dir / "header-banner-1920x1080.png", f"banners/{lang}/header-banner-1920x1080.png"),
+                (build_asc_header_html(lang, stage_uris, logical_w=2622, logical_h=1475), 5244, 2950, 2, banner_dir / "header-banner-5244x2950.png", f"banners/{lang}/header-banner-5244x2950.png"),
+                (build_header_wide_2560_html(lang, icon_light_uri, stage_uris, raw_today, raw_sanctuary, raw_pose), 2560, 1080, 1, banner_dir / "header-banner-wide-2560x1080.png", f"banners/{lang}/header-banner-wide-2560x1080.png"),
+                (build_asc_header_html(lang, stage_uris, logical_w=1920, logical_h=823), 3840, 1646, 2, banner_dir / "header-banner-wide-3840x1646.png", f"banners/{lang}/header-banner-wide-3840x1646.png"),
+                (build_search_1200_html(lang, icon_light_uri, stage_uris[6], raw_sanctuary), 1200, 628, 1, banner_dir / "search-banner-1200x628.png", f"banners/{lang}/search-banner-1200x628.png"),
+                (build_search_3x2_html(lang, icon_light_uri, stage_uris[6], raw_sanctuary), 1920, 1280, 1, banner_dir / "search-banner-1920x1280.png", f"banners/{lang}/search-banner-1920x1280.png"),
+                (build_search_3x2_html(lang, icon_light_uri, stage_uris[6], raw_sanctuary), 3840, 2560, 2, banner_dir / "search-banner-3840x2560.png", f"banners/{lang}/search-banner-3840x2560.png"),
+                (build_event_details_1080_html(lang, stage_uris, raw_sanctuary), 1080, 1920, 1, banner_dir / "search-event-details-1080x1920.png", f"banners/{lang}/search-event-details-1080x1920.png"),
+                (build_search_3up_preview_html(lang, icon_light_uri, s1, s2, s3), 1320, 1760, 1, banner_dir / "search-results-3up-preview.png", f"banners/{lang}/search-results-3up-preview.png"),
             ])
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             futs = {
-                pool.submit(render_html_to_rgb_png, html, W, H, out_path, tmp_dir): label
-                for html, W, H, out_path, label in banner_jobs
+                pool.submit(render_html_to_rgb_png, html, W, H, out_path, tmp_dir, scale): label
+                for html, W, H, scale, out_path, label in banner_jobs
             }
             for fut in as_completed(futs):
                 fut.result()

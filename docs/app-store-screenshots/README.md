@@ -2,7 +2,7 @@
 
 Guideline **2.3.10-safe** full-resolution App Store marketing kit rendered from **real iOS/iPadOS 26.3 Simulator captures** (`iPhone 17 Pro Max` and `iPad Pro 13-inch M5`) in **Editorial Asymmetric + Floating Glass Callouts** style, paired with the **Terracotta Zen** App Icon (`AppIcon.appiconset`).
 
-- **Zero tilted mockups, zero fake/non-Apple bezels, zero mascots** (all 70 App Store assets + 3 AppIcons validated as `RGB` without alpha channel).
+- **Zero tilted mockups, zero fake/non-Apple bezels, zero mascots** (all 40 screenshots + 18 banners + 3 AppIcons validated as `RGB` without alpha channel).
 - **Primary ASO copy:** [EN-US (`docs/ASC_ASO_COPY_EN.md`)](../ASC_ASO_COPY_EN.md) · [RU (`docs/ASC_ASO_COPY_RU.md`)](../ASC_ASO_COPY_RU.md)
 
 ---
@@ -18,7 +18,7 @@ docs/app-store-screenshots/
 │   ├── iphone-6.9/   # 10 PNGs · 1320 × 2868 · RGB (App Store RU)
 │   └── ipad-13/      # 10 PNGs · 2064 × 2752 · RGB (App Store RU)
 ├── banners/
-│   ├── en/           # Header (1920×1080, 2560×1080), Search (1200×628, 1080×1920, 3-up Preview)
+│   ├── en/           # Header (5244×2950, 3840×1646, 1920×1080, 2560×1080), Search (3840×2560, 1920×1280, 1200×628, 1080×1920, 3-up)
 │   └── ru/           # RU Header, Search & In-App Event banners
 ├── iphone-6.9/       # Synced mirror of en/iphone-6.9/ (for README & direct links)
 ├── ipad-13/          # Synced mirror of en/ipad-13/
@@ -50,6 +50,10 @@ Upload all 10 PNGs in numbered order for **both English (U.S.) and Russian** und
 
 | Asset | Dimensions | Usage |
 |---|---|---|
+| `header-banner-5244x2950.png` | `5244 × 2950` (16:9) | **App Store Connect Header** & Search Results (primary 5K) |
+| `header-banner-wide-3840x1646.png` | `3840 × 1646` (21:9) | **App Store Connect Header** (4K ultrawide) |
+| `search-banner-3840x2560.png` | `3840 × 2560` (3:2) | **App Store Connect Search Results** (primary 4K 3:2) |
+| `search-banner-1920x1280.png` | `1920 × 1280` (3:2) | **App Store Connect Search Results** (HD 3:2) |
 | `header-banner-1920x1080.png` | `1920 × 1080` (16:9) | App Store In-App Event Card, Feature Header, Landing Hero |
 | `header-banner-wide-2560x1080.png` | `2560 × 1080` (21:9) | Wide Editorial Header, Social/GitHub/Promo Banner |
 | `search-banner-1200x628.png` | `1200 × 628` | Apple Search Ads / Social Search Card |
