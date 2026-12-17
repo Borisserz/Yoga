@@ -50,6 +50,24 @@
         }
       }
     },
+    "NSHealthShareUsageDescription" : {
+      "comment" : "Privacy - Health Share Usage Description",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yoga connects with Apple Health to check workout sync status and keep your completed yoga sessions, mindful minutes, and active energy in sync with the Health app."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yoga подключается к Apple Health, чтобы проверять статус синхронизации и поддерживать завершённые йога-сессии, минуты осознанности и активную энергию в актуальном состоянии в приложении «Здоровье»."
+          }
+        }
+      }
+    },
     "NSHealthUpdateUsageDescription" : {
       "comment" : "Privacy - Health Update Usage Description",
       "extractionState" : "manual",
