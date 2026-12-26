@@ -4,16 +4,32 @@ private enum StudioFullScreen: Identifiable {
     case ambient
     case camera(YogaPose)
     case practice(YogaPose)
+    case workout(DailyPlan)
 
     var id: String {
         switch self {
         case .ambient: return "ambient"
         case .camera(let pose): return "camera-\(pose.key)"
         case .practice(let pose): return "practice-\(pose.key)"
+        case .workout(let plan): return "workout-\(plan.id.uuidString)"
         }
     }
 }
 
+private enum PracticeBrowserMode: String, CaseIterable, Identifiable {
+    case workouts
+    case poses
+
+    var id: String { rawValue }
+    var title: LocalizedStringKey {
+        switch self {
+        case .workouts: return "Workouts"
+        case .poses: return "Poses"
+        }
+    }
+}
+
+/// Native Practice tab featuring curated multi-pose Workouts + full 38-pose studio library.
 struct SessionStudioView: View {
     @Environment(AppState.self) private var app
     @Environment(ThemeManager.self) private var themeManager
@@ -21,11 +37,10 @@ struct SessionStudioView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @State private var browserMode: PracticeBrowserMode = .workouts
     @State private var selectedLevel = 1
     @State private var selectedCategory: PoseCategory?
     @State private var searchText = ""
-    @State private var animateBackground = false
-    @State private var isRootVisible = true
     @State private var selectedAIPose: YogaPose?
     @State private var activeFullScreen: StudioFullScreen?
     @State private var pendingFullScreen: StudioFullScreen?
@@ -33,6 +48,18 @@ struct SessionStudioView: View {
     @State private var pendingModalTask: Task<Void, Never>?
 
     init() {}
+
+    var filteredWorkouts: [CuratedYogaWorkout] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return CuratedWorkoutCatalog.all.filter { workout in
+            if let category = selectedCategory, workout.category != category { return false }
+            guard !query.isEmpty else { return true }
+            return workout.title.lowercased().contains(query)
+                || workout.subtitle.lowercased().contains(query)
+                || workout.focusLabel.lowercased().contains(query)
+                || workout.poses.contains(where: { $0.name.lowercased().contains(query) })
+        }
+    }
 
     var filteredPoses: [YogaPose] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -50,44 +77,77 @@ struct SessionStudioView: View {
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
-
-        let shouldAnimateBackdrop = animateBackground && isRootVisible && activeFullScreen == nil && selectedAIPose == nil && !showingBreathCoach
+        let activeScape = audioEngine.settings.selectedSoundscape
 
         NavigationStack {
-            ZStack {
-                SanctuaryBackdropView(animate: shouldAnimateBackdrop)
+            ScrollView {
+                VStack(spacing: 16) {
+                    Picker("Practice Mode", selection: $browserMode) {
+                        ForEach(PracticeBrowserMode.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .sensoryFeedback(.selection, trigger: browserMode)
 
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 16) {
-                        studioHeroBanner(palette: palette)
-                        CustomSegmentedPicker(selection: $selectedLevel)
-                        CategoryFilterRow(selection: $selectedCategory)
+                    if browserMode == .poses {
+                        Picker("Level", selection: $selectedLevel) {
+                            Text("Beginner").tag(1)
+                            Text("Intermediate").tag(2)
+                            Text("Advanced").tag(3)
+                        }
+                        .pickerStyle(.segmented)
+                        .sensoryFeedback(.selection, trigger: selectedLevel)
+                    }
+
+                    CategoryFilterRow(selection: $selectedCategory)
+
+                    if browserMode == .workouts {
+                        workoutListSection(palette: palette)
+                    } else {
                         poseListSection(palette: palette)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+            }
+            .scrollIndicators(.hidden)
+            .background(palette.background.ignoresSafeArea())
+            .navigationTitle("Practice")
+            .navigationBarTitleDisplayMode(.large)
+            .searchable(text: $searchText, prompt: Text(browserMode == .workouts ? "Search workouts or poses" : "Search poses"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        activeFullScreen = .ambient
+                        HapticsManager.shared.playLightImpact()
+                    } label: {
+                        Label("Ambient", systemImage: activeScape.symbolName)
+                            .labelStyle(.titleAndIcon)
+                            .font(.footnote.weight(.medium))
+                    }
+                    .tint(palette.primaryAccent)
                 }
             }
-            .onAppear { isRootVisible = true }
-            .onDisappear { isRootVisible = false }
-            .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
-            .navigationTitle("Studio")
-            .searchable(text: $searchText, prompt: Text("Search poses"))
             .navigationDestination(isPresented: $showingBreathCoach) {
                 BreathCoachView()
             }
         }
         .onAppear {
-            animateBackground = !reduceMotion
             applyPendingDeepLink()
         }
         .onDisappear {
-            animateBackground = false
             pendingModalTask?.cancel()
             pendingModalTask = nil
         }
         .onChange(of: app.pendingDeepLink) { _, _ in
             applyPendingDeepLink()
+        }
+        .onChange(of: activeFullScreen?.id) { _, newID in
+            if newID != nil {
+                PoseAudioGuidePlayer.shared.stop()
+            }
         }
         .sheet(item: $selectedAIPose, onDismiss: {
             if let pending = pendingFullScreen {
@@ -109,6 +169,8 @@ struct SessionStudioView: View {
                 AICameraSessionView(poseKey: pose.key)
             case .practice(let pose):
                 StandardPosePracticeView(pose: pose)
+            case .workout(let plan):
+                GuidedSessionView(plan: plan)
             }
         }
     }
@@ -133,108 +195,31 @@ struct SessionStudioView: View {
         }
     }
 
-    private func studioHeroBanner(palette: SanctuaryPalette) -> some View {
-        let activeScape = audioEngine.settings.selectedSoundscape
-        let activeTheme = SoundscapeVisualTheme.theme(for: activeScape)
-        let previewScapes: [YogaSoundscape] = [.templeRain, .cedarForest, .nightCosmos]
-
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("PRACTICE STUDIO")
-                        .font(SanctuaryFont.roundedCaption(10))
-                        .foregroundStyle(SanctuaryPalette.night.primaryAccent)
-                        .tracking(2.2)
-
-                    Text("Space of Flow")
-                        .font(SanctuaryFont.serifTitle(25))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.45), radius: 4, y: 2)
-                        .minimumScaleFactor(0.8)
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                Button {
-                    activeFullScreen = .ambient
-                    HapticsManager.shared.playLightImpact()
-                } label: {
-                    HStack(spacing: 6) {
-                        HStack(spacing: -6) {
-                            ForEach(previewScapes) { scape in
-                                let scapeTheme = SoundscapeVisualTheme.theme(for: scape)
-                                Image(decorative: scapeTheme.artworkName)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 18, height: 18)
-                                    .clipShape(Circle())
-                                    .overlay(Circle().strokeBorder(.black.opacity(0.55), lineWidth: 1))
-                            }
+    @ViewBuilder
+    private func workoutListSection(palette: SanctuaryPalette) -> some View {
+        let workouts = filteredWorkouts
+        if workouts.isEmpty {
+            ContentUnavailableView.search(text: searchText)
+                .padding(.top, 40)
+        } else {
+            LazyVStack(spacing: 14) {
+                ForEach(workouts) { workout in
+                    CuratedWorkoutCard(
+                        workout: workout,
+                        palette: palette,
+                        onStart: {
+                            HapticsManager.shared.playLightImpact()
+                            PoseAudioGuidePlayer.shared.stop()
+                            activeFullScreen = .workout(workout.toDailyPlan())
+                        },
+                        onSelectPose: { pose in
+                            HapticsManager.shared.playLightImpact()
+                            selectedAIPose = pose
                         }
-                        Text("Ambient")
-                            .font(SanctuaryFont.roundedCaption(12))
-                            .minimumScaleFactor(0.8)
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(palette.isDark ? .black : .white)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 40)
-                    .background(palette.primaryAccent, in: Capsule())
-                    .shadow(color: palette.primaryAccent.opacity(0.32), radius: 8, y: 3)
+                    )
                 }
-                .buttonStyle(.tactile)
-            }
-
-            HStack(spacing: 8) {
-                HStack(spacing: 5) {
-                    Image(systemName: activeScape.symbolName)
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(activeTheme.accent)
-                    Text(L(activeScape.titleKey))
-                        .font(SanctuaryFont.roundedCaption(11))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.78)
-                }
-                .layoutPriority(1)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .background(Color.black.opacity(0.42), in: Capsule())
-                .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 0.8))
-
-                Text("Find balance for your body & mind with AI guidance")
-                    .font(SanctuaryFont.roundedBody(12))
-                    .foregroundStyle(.white.opacity(0.86))
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 20)
-        .background {
-            ZStack {
-                Image(decorative: activeTheme.artworkName)
-                    .resizable()
-                    .scaledToFill()
-
-                LinearGradient(
-                    colors: [
-                        activeTheme.scrimBottom.opacity(0.74),
-                        activeTheme.scrimTop.opacity(0.42)
-                    ],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(palette.border, lineWidth: 1.2)
-        )
-        .shadow(color: Color.black.opacity(palette.isDark ? 0.28 : 0.14), radius: 12, y: 6)
-        .padding(.top, 4)
     }
 
     @ViewBuilder
@@ -242,76 +227,29 @@ struct SessionStudioView: View {
         if filteredPoses.isEmpty {
             ContentUnavailableView.search(text: searchText)
                 .padding(.top, 40)
-                .transition(.opacity)
         } else {
-            let listAnim: Animation? = reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.78)
-            LazyVStack(spacing: 12) {
-                ForEach(filteredPoses) { pose in
-                    Button {
+            let poses = filteredPoses
+            LazyVStack(spacing: 0) {
+                ForEach(Array(poses.enumerated()), id: \.element.id) { index, pose in
+                    PoseRow(pose: pose, palette: palette) {
                         HapticsManager.shared.playLightImpact()
                         selectedAIPose = pose
-                    } label: {
-                        PoseRow(pose: pose)
                     }
-                    .buttonStyle(.tactile)
+
+                    if index < poses.count - 1 {
+                        Divider()
+                            .overlay(palette.border)
+                            .padding(.leading, 76)
+                    }
                 }
             }
-            .animation(listAnim, value: filteredPoses)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+            .animation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion), value: poses)
         }
     }
 }
 
-// MARK: - Premium Sliding Segmented Picker
-
-private struct CustomSegmentedPicker: View {
-    @Environment(ThemeManager.self) private var themeManager
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    @Binding var selection: Int
-    private let options = [(1, "Beginner"), (2, "Intermediate"), (3, "Advanced")]
-    @Namespace private var activeSegmentNamespace
-
-    var body: some View {
-        let palette = themeManager.palette(for: colorScheme)
-        let activeText: Color = palette.isDark ? .black : .white
-
-        HStack(spacing: 0) {
-            ForEach(options, id: \.0) { val, text in
-                let isActive = (selection == val)
-
-                Button {
-                    let anim: Animation? = reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75)
-                    withAnimation(anim) {
-                        selection = val
-                    }
-                    HapticsManager.shared.playLightImpact()
-                } label: {
-                    Text(LocalizedStringKey(text))
-                        .font(SanctuaryFont.roundedCaption(13))
-                        .foregroundStyle(isActive ? activeText : palette.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.78)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background {
-                            if isActive {
-                                Capsule()
-                                    .fill(palette.primaryAccent)
-                                    .matchedGeometryEffect(id: "active_segment_indicator", in: activeSegmentNamespace)
-                                    .shadow(color: palette.primaryAccent.opacity(0.30), radius: 8)
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(4)
-        .sanctuaryGlass(cornerRadius: 999, interactive: true)
-    }
-}
-
-// MARK: - Category Filter Chips
+// MARK: - Category Filter Chips (Clean SF Symbols, Zero Photo Stickers)
 
 private struct CategoryFilterRow: View {
     @Environment(ThemeManager.self) private var themeManager
@@ -322,14 +260,13 @@ private struct CategoryFilterRow: View {
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
-        let chipAnim: Animation? = reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.75)
+        let chipAnim = SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)
 
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
                 FilterChip(
                     title: L("All"),
-                    category: nil,
-                    tint: palette.primaryAccent,
+                    icon: "square.grid.2x2",
                     isSelected: selection == nil,
                     palette: palette
                 ) {
@@ -338,16 +275,10 @@ private struct CategoryFilterRow: View {
                     }
                 }
 
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(palette.border)
-                    .frame(width: 1.5, height: 22)
-                    .padding(.horizontal, 2)
-
                 ForEach(PoseCategory.allCases) { category in
                     FilterChip(
                         title: category.title,
-                        category: category,
-                        tint: category.tint,
+                        icon: category.icon,
                         isSelected: selection == category,
                         palette: palette
                     ) {
@@ -357,134 +288,189 @@ private struct CategoryFilterRow: View {
                     }
                 }
             }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 4)
         }
+        .scrollIndicators(.hidden)
+        .sensoryFeedback(.selection, trigger: selection)
     }
 }
 
 private struct FilterChip: View {
     let title: String
-    let category: PoseCategory?
-    let tint: Color
+    let icon: String
     let isSelected: Bool
     let palette: SanctuaryPalette
     let action: () -> Void
 
     var body: some View {
-        let forcesLightText = (tint == .indigo || tint == .purple || tint == .blue)
-        let activeText: Color = forcesLightText ? .white : (palette.isDark ? .black : .white)
-
         Button(action: action) {
-            HStack(spacing: 8) {
-                if let category, BundledAssetRegistry.hasImage(named: "category_\(category.rawValue)") {
-                    Image(decorative: "category_\(category.rawValue)")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 22, height: 22)
-                        .clipShape(Circle())
-                        .overlay(Circle().strokeBorder(palette.border, lineWidth: 0.8))
-                } else if let category {
-                    Image(systemName: category.icon)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(isSelected ? activeText : tint)
-                } else {
-                    Image(systemName: "square.grid.2x2.fill")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(isSelected ? activeText : tint)
-                }
-
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
                 Text(title)
-                    .font(SanctuaryFont.roundedCaption(12))
+                    .font(.footnote.weight(.medium))
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
             .background(
-                Capsule().fill(
-                    isSelected
-                        ? tint.opacity(palette.isDark ? 0.90 : 0.95)
-                        : palette.elevatedSurface.opacity(palette.isDark ? 0.60 : 0.85)
-                )
+                Capsule().fill(isSelected ? palette.primaryAccent : palette.surface)
             )
-            .overlay(
-                Capsule()
-                    .strokeBorder(isSelected ? Color.clear : palette.border, lineWidth: 1)
-            )
-            .foregroundStyle(isSelected ? activeText : palette.textPrimary)
-            .shadow(color: isSelected ? tint.opacity(0.28) : .clear, radius: 8, y: 3)
-            .scaleEffect(isSelected ? 1.03 : 1.0)
+            .foregroundStyle(isSelected ? palette.onPrimaryAccent : palette.textPrimary)
         }
         .buttonStyle(.tactile)
     }
 }
 
-// MARK: - Pose Row
+// MARK: - Grouped Pose Row
 
 private struct PoseRow: View {
-    @Environment(ThemeManager.self) private var themeManager
-    @Environment(\.colorScheme) private var colorScheme
-
     let pose: YogaPose
+    let palette: SanctuaryPalette
+    let onTap: () -> Void
 
     var body: some View {
-        let palette = themeManager.palette(for: colorScheme)
+        let howTo = YogaPoseAIContent.getAnalysis(for: pose.key).technique
 
-        HStack(spacing: 12) {
-            AnimatedPoseView(pose: pose, size: 48, animateFrames: false)
-                .overlay(
-                    Circle()
-                        .strokeBorder(palette.border, lineWidth: 1)
-                )
-                .shadow(color: pose.gradient.first?.opacity(0.32) ?? .clear, radius: 6, y: 3)
+        HStack(spacing: 10) {
+            Button(action: onTap) {
+                HStack(spacing: 14) {
+                    AnimatedPoseView(pose: pose, size: 52, animateFrames: false)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(pose.name)
-                    .font(SanctuaryFont.roundedTitle(15))
-                    .foregroundStyle(palette.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(pose.name)
+                            .font(.headline)
+                            .foregroundStyle(palette.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
 
-                HStack(spacing: 4) {
-                    Text(pose.sanskrit)
-                        .font(.system(size: 11, weight: .medium, design: .serif).italic())
-                        .foregroundStyle(palette.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        HStack(spacing: 5) {
+                            Text(pose.sanskrit)
+                                .font(.caption.italic())
+                                .foregroundStyle(palette.textSecondary)
+                                .lineLimit(1)
 
-                    Text("•")
-                        .font(.system(size: 8))
-                        .foregroundStyle(palette.textSecondary.opacity(0.5))
+                            Text("·")
+                                .foregroundStyle(palette.textTertiary)
 
-                    Text(L("%lld sec", pose.holdSeconds))
-                        .font(SanctuaryFont.roundedCaption(10).monospacedDigit())
-                        .foregroundStyle(palette.primaryAccent)
-                        .fixedSize()
+                            Text(L("%lld sec", pose.holdSeconds))
+                                .font(.system(.caption, design: .rounded).weight(.semibold).monospacedDigit())
+                                .foregroundStyle(palette.primaryAccent)
+                                .fixedSize()
 
-                    Text("•")
-                        .font(.system(size: 8))
-                        .foregroundStyle(palette.textSecondary.opacity(0.5))
+                            Text("·")
+                                .foregroundStyle(palette.textTertiary)
 
-                    Text(pose.focus)
-                        .font(SanctuaryFont.roundedCaption(10))
-                        .foregroundStyle(palette.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                            Text(pose.focus)
+                                .font(.caption)
+                                .foregroundStyle(palette.textSecondary)
+                                .lineLimit(1)
+                        }
+
+                        Text(howTo)
+                            .font(.footnote)
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
+
+                    Spacer(minLength: 4)
                 }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
 
-            Spacer()
+            PoseInlineAudioButton(pose: pose, palette: palette)
 
             Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(palette.textSecondary)
-                .padding(8)
-                .background(palette.elevatedSurface.opacity(0.8), in: Circle())
-                .overlay(
-                    Circle().strokeBorder(palette.border, lineWidth: 1)
-                )
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(palette.textTertiary)
         }
         .padding(.vertical, 12)
-        .padding(.horizontal, 12)
+        .padding(.leading, 14)
+        .padding(.trailing, 12)
+        .frame(minHeight: 82)
+    }
+}
+
+// MARK: - Curated Multi-Pose Workout Card
+
+private struct CuratedWorkoutCard: View {
+    let workout: CuratedYogaWorkout
+    let palette: SanctuaryPalette
+    let onStart: () -> Void
+    let onSelectPose: (YogaPose) -> Void
+
+    var body: some View {
+        let poses = workout.poses
+
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(workout.focusLabel)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.primaryAccent)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(palette.accentSurface, in: Capsule())
+
+                        Text(L("%lld min", workout.minutes))
+                            .font(.system(.caption, design: .rounded).weight(.semibold).monospacedDigit())
+                            .foregroundStyle(palette.textSecondary)
+
+                        Text("·")
+                            .foregroundStyle(palette.textTertiary)
+
+                        Text(L("%lld poses", poses.count))
+                            .font(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                    }
+
+                    Text(workout.title)
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(palette.textPrimary)
+
+                    Text(workout.subtitle)
+                        .font(.footnote)
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(2)
+                }
+
+                Spacer(minLength: 4)
+
+                Button(action: onStart) {
+                    Text("Start")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.onPrimaryAccent)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(palette.primaryAccent, in: Capsule())
+                }
+                .buttonStyle(.tactile)
+            }
+
+            ScrollView(.horizontal) {
+                HStack(spacing: 10) {
+                    ForEach(poses) { pose in
+                        Button {
+                            onSelectPose(pose)
+                        } label: {
+                            VStack(spacing: 5) {
+                                AnimatedPoseView(pose: pose, size: 60, animateFrames: false)
+                                Text(pose.name)
+                                    .font(.caption2.weight(.medium))
+                                    .foregroundStyle(palette.textPrimary)
+                                    .lineLimit(1)
+                                    .frame(width: 66)
+                            }
+                        }
+                        .buttonStyle(.tactile)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .padding(14)
         .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 }

@@ -15,7 +15,6 @@ struct BreathCoachView: View {
     @State private var scale: CGFloat = 0.65
     @State private var running = false
     @State private var breathingTask: Task<Void, Never>?
-    @State private var animateBackground = false
     @State private var ambientPlaying = false
     @State private var startedAmbientHere = false
     @State private var showAudioMixer = false
@@ -29,29 +28,32 @@ struct BreathCoachView: View {
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
 
-        ZStack {
-            SanctuaryBackdropView(animate: animateBackground)
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 24) {
-                    headerSection(palette: palette)
-                    patternSelectorRow(palette: palette)
-                    BreathSphereView(
-                        selected: selected,
-                        phase: phase,
-                        phaseEndDate: phaseEndDate,
-                        scale: scale,
-                        palette: palette
-                    )
-                    BreathSummaryCard(selected: selected, palette: palette)
-                    actionRow(palette: palette)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+        ScrollView {
+            VStack(spacing: 18) {
+                BreathSphereView(
+                    selected: selected,
+                    phase: phase,
+                    phaseEndDate: phaseEndDate,
+                    scale: scale,
+                    palette: palette
+                )
+
+                patternSelectorCarousel(palette: palette)
+                    .opacity(running ? 0.55 : 1.0)
+                    .animation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion), value: running)
+
+                BreathSummaryCard(selected: selected, palette: palette)
+
+                actionRow(palette: palette)
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
         }
-        .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
+        .scrollIndicators(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("Breathing")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -59,15 +61,13 @@ struct BreathCoachView: View {
                     showAudioMixer = true
                 } label: {
                     Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(palette.textPrimary)
                 }
+                .tint(palette.primaryAccent)
                 .accessibilityLabel("Sound & Audio Mixer")
             }
         }
         .sheet(isPresented: $showAudioMixer) { AudioMixerSheet() }
         .onAppear {
-            animateBackground = !reduceMotion
             ambientPlaying = audioEngine.isAmbiencePlaying && !audioEngine.settings.isMuted
         }
         .onChange(of: audioEngine.isAmbiencePlaying) { _, isPlaying in
@@ -89,7 +89,6 @@ struct BreathCoachView: View {
             }
         }
         .onDisappear {
-            animateBackground = false
             reset()
             PracticeKeepAwakeManager.shared.end(keepAwakeToken)
             keepAwakeToken = nil
@@ -101,31 +100,31 @@ struct BreathCoachView: View {
         }
     }
 
-    private func headerSection(palette: SanctuaryPalette) -> some View {
-        VStack(spacing: 6) {
-            Text(L("breath.coach.title")).font(SanctuaryFont.serifDisplay(26)).foregroundStyle(palette.textPrimary)
-            Text(L("breath.coach.subtitle")).font(SanctuaryFont.roundedBody(14)).foregroundStyle(palette.textSecondary).multilineTextAlignment(.center)
-        }
-        .padding(.top, 4)
-    }
+    private func patternSelectorCarousel(palette: SanctuaryPalette) -> some View {
+        let chipAnim = SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("3D Breath Rituals")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(palette.textSecondary)
+                .padding(.horizontal, 2)
 
-    private func patternSelectorRow(palette: SanctuaryPalette) -> some View {
-        let chipAnim: Animation? = reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75)
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
-        return LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(YogaLibrary.breathPatterns) { pattern in
-                BreathPatternCard(pattern: pattern, isActive: selected == pattern, palette: palette) {
-                    withAnimation(chipAnim) { selected = pattern }
-                    HapticsManager.shared.playLightImpact()
+            ScrollView(.horizontal) {
+                HStack(spacing: 10) {
+                    ForEach(YogaLibrary.breathPatterns) { pattern in
+                        BreathPatternCard(pattern: pattern, isActive: selected == pattern, palette: palette) {
+                            withAnimation(chipAnim) { selected = pattern }
+                            HapticsManager.shared.playSelection()
+                        }
+                        .disabled(running)
+                    }
                 }
-                .disabled(running)
             }
+            .scrollIndicators(.hidden)
         }
     }
 
     private func actionRow(palette: SanctuaryPalette) -> some View {
-        let activeText: Color = palette.isDark ? .black : .white
-        return HStack(spacing: 14) {
+        HStack(spacing: 12) {
             Button {
                 running ? reset() : runPattern()
             } label: {
@@ -134,12 +133,11 @@ struct BreathCoachView: View {
                     systemImage: running ? "arrow.counterclockwise" : "play.fill"
                 )
                 .contentTransition(.symbolEffect(.replace))
-                .font(SanctuaryFont.roundedTitle(16))
-                .foregroundStyle(running ? palette.textPrimary : activeText)
-                .frame(maxWidth: .infinity).padding(.vertical, 16)
-                .background(running ? AnyShapeStyle(palette.elevatedSurface) : AnyShapeStyle(palette.primaryAccent), in: Capsule())
-                .overlay(Capsule().strokeBorder(running ? palette.border : Color.clear, lineWidth: 1))
-                .shadow(color: running ? .clear : palette.primaryAccent.opacity(0.28), radius: 10, y: 4)
+                .font(.headline)
+                .foregroundStyle(running ? palette.textPrimary : palette.onPrimaryAccent)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 50)
+                .background(running ? palette.surface : palette.primaryAccent, in: Capsule())
             }
             .buttonStyle(.tactile)
 
@@ -160,20 +158,16 @@ struct BreathCoachView: View {
                     HapticsManager.shared.playLightImpact()
                 }
             } label: {
-                ZStack {
-                    Circle().fill(palette.elevatedSurface).frame(width: 52, height: 52)
-                    Image(systemName: isAudibleSound ? "speaker.wave.3.fill" : "speaker.slash.fill")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(palette.textPrimary)
-                        .contentTransition(.symbolEffect(.replace))
-                        .symbolEffect(.variableColor.iterative, isActive: isAudibleSound && !reduceMotion)
-                }
-                .sanctuaryGlass(cornerRadius: 26)
+                Image(systemName: isAudibleSound ? "speaker.wave.3.fill" : "speaker.slash.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(isAudibleSound ? palette.primaryAccent : palette.textSecondary)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 50, height: 50)
+                    .background(palette.surface, in: Circle())
             }
             .buttonStyle(.tactile)
             .accessibilityLabel(isAudibleSound ? L("ambient.a11y.mute") : L("ambient.a11y.play"))
         }
-        .padding(.bottom, 16)
     }
 }
 
@@ -325,7 +319,7 @@ private extension BreathCoachView {
         liveActivityToken = nil
         running = false
         phaseEndDate = nil
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.5)) {
+        withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)) {
             phase = L("phase.ready")
             scale = 0.65
         }

@@ -3,66 +3,78 @@ internal import SwiftUI
 // MARK: - Standard Pose Practice Subviews
 
 struct StandardPoseHeaderBar: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+
     let pose: YogaPose
     let onClose: () -> Void
     let onOpenMixer: () -> Void
 
-    private let palette = SanctuaryPalette.night
+    private var palette: SanctuaryPalette {
+        themeManager.palette(for: colorScheme)
+    }
 
     var body: some View {
-        HStack {
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(palette.textSecondary)
-                    .frame(width: 44, height: 44)
-                    .sanctuaryGlass(cornerRadius: 22, interactive: true, paletteOverride: .night)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.tactile)
-            .accessibilityLabel(L("Close"))
+        VStack(spacing: 10) {
+            HStack {
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(palette.textPrimary)
+                        .frame(width: 44, height: 44)
+                        .background(palette.surface, in: Circle())
+                        .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.tactile)
+                .accessibilityLabel(L("Close"))
 
-            Spacer()
+                Spacer()
 
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("STANDARD PRACTICE")
-                    .font(SanctuaryFont.roundedCaption(10))
-                    .tracking(1.6)
-                    .foregroundStyle(palette.primaryAccent)
                 Text(pose.sanskrit)
-                    .font(SanctuaryFont.serifSubtitle(13).italic())
+                    .font(SanctuaryFont.serifSubtitle(14).italic())
                     .foregroundStyle(palette.textSecondary)
+                    .lineLimit(1)
+
+                Spacer()
+
+                Button(action: onOpenMixer) {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(palette.textPrimary)
+                        .frame(width: 44, height: 44)
+                        .background(palette.surface, in: Circle())
+                        .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.tactile)
+                .accessibilityLabel("Sound & Audio Mixer")
             }
 
-            Button(action: onOpenMixer) {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(palette.textPrimary)
-                    .frame(width: 44, height: 44)
-                    .sanctuaryGlass(cornerRadius: 22, interactive: true, paletteOverride: .night)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.tactile)
-            .accessibilityLabel("Sound & Audio Mixer")
-            .padding(.leading, 8)
+            CircadianSwitchStatusRow()
         }
     }
 }
 
 struct StandardPoseStepCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+
     let pose: YogaPose
     let stepIndex: Int
     let currentStep: String
 
-    private let palette = SanctuaryPalette.night
+    private var palette: SanctuaryPalette {
+        themeManager.palette(for: colorScheme)
+    }
 
     var body: some View {
         VStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 12, weight: .bold))
+                    Image(systemName: "figure.mind.and.body")
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(palette.primaryAccent)
                     Text(L("Step %lld of %lld", stepIndex + 1, max(1, pose.instructions.count)))
                         .font(SanctuaryFont.roundedCaption(12))
@@ -83,20 +95,16 @@ struct StandardPoseStepCard: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .sanctuaryGlass(cornerRadius: 22, paletteOverride: .night)
-            .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85), value: stepIndex)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+            .animation(reduceMotion ? nil : SanctuaryMotion.smooth, value: stepIndex)
 
             if pose.instructions.count > 1 {
                 HStack(spacing: 6) {
                     ForEach(0..<pose.instructions.count, id: \.self) { i in
                         Capsule()
-                            .fill(
-                                i == stepIndex
-                                    ? AnyShapeStyle(LinearGradient(colors: pose.gradient, startPoint: .leading, endPoint: .trailing))
-                                    : AnyShapeStyle(palette.border)
-                            )
+                            .fill(i == stepIndex ? palette.primaryAccent : palette.border)
                             .frame(width: i == stepIndex ? 18 : 7, height: 7)
-                            .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: stepIndex)
+                            .animation(reduceMotion ? nil : SanctuaryMotion.snappy, value: stepIndex)
                     }
                 }
             }
@@ -106,6 +114,8 @@ struct StandardPoseStepCard: View {
 
 struct StandardPoseDialView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
 
     let pose: YogaPose
     let progress: Double
@@ -113,67 +123,78 @@ struct StandardPoseDialView: View {
     let elapsedSeconds: Int
     let holdSeconds: Int
 
-    private let palette = SanctuaryPalette.night
+    private var palette: SanctuaryPalette {
+        themeManager.palette(for: colorScheme)
+    }
 
     private var remainingSeconds: Int {
         max(0, holdSeconds - elapsedSeconds)
     }
 
+    private var formattedRemaining: String {
+        String(format: "%d:%02d", remainingSeconds / 60, remainingSeconds % 60)
+    }
+
     var body: some View {
-        ZStack {
-            Circle().stroke(palette.border, lineWidth: 14).frame(width: 250, height: 250)
-            Circle()
-                .fill(LinearGradient(colors: pose.gradient.map { $0.opacity(0.14) }, startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 236, height: 236)
-                .scaleEffect(pulseOrb && !reduceMotion ? 1.05 : 0.96)
-                .blur(radius: 4)
-            Circle()
-                .trim(from: 0, to: CGFloat(progress))
-                .stroke(
-                    LinearGradient(colors: pose.gradient, startPoint: .top, endPoint: .bottom),
-                    style: StrokeStyle(lineWidth: 12, lineCap: .round)
-                )
-                .frame(width: 250, height: 250)
-                .rotationEffect(.degrees(-90))
-                .shadow(color: pose.gradient.first?.opacity(0.45) ?? .clear, radius: 10)
-            Circle()
-                .trim(from: 0, to: CGFloat(progress))
-                .stroke(palette.textPrimary.opacity(0.35), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                .frame(width: 254, height: 254)
-                .rotationEffect(.degrees(-90))
-                .blur(radius: 0.5)
-            VStack(spacing: 8) {
-                AnimatedPoseView(pose: pose, size: 88)
+        VStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(palette.surface)
+                    .frame(width: 232, height: 232)
+
+                Circle()
+                    .fill(palette.primaryAccent.opacity(palette.isDark ? 0.10 : 0.06))
+                    .frame(width: 218, height: 218)
+                    .scaleEffect(pulseOrb && !reduceMotion ? 1.02 : 0.98)
+
+                AnimatedPoseView(pose: pose, size: 204)
                     .clipShape(Circle())
-                    .overlay(Circle().strokeBorder(palette.border, lineWidth: 1.5))
-                    .shadow(color: pose.gradient.first?.opacity(0.4) ?? .clear, radius: 10)
-                Text(pose.name)
-                    .font(SanctuaryFont.serifTitle(19))
-                    .foregroundStyle(palette.textPrimary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.78)
-                    .padding(.horizontal, 16)
-                Text(L("%lld sec", remainingSeconds))
-                    .font(SanctuaryFont.roundedMetric(22))
+
+                Circle()
+                    .stroke(palette.primaryAccent.opacity(palette.isDark ? 0.22 : 0.16), lineWidth: 11)
+                    .frame(width: 232, height: 232)
+
+                Circle()
+                    .trim(from: 0, to: CGFloat(progress))
+                    .stroke(
+                        palette.primaryAccent,
+                        style: StrokeStyle(lineWidth: 11, lineCap: .round)
+                    )
+                    .frame(width: 232, height: 232)
+                    .rotationEffect(.degrees(-90))
+            }
+            .frame(width: 244, height: 244)
+
+            VStack(spacing: 4) {
+                Text(formattedRemaining)
+                    .font(.system(size: 38, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(palette.primaryAccent)
                     .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
                     .animation(reduceMotion ? nil : .linear(duration: 0.1), value: remainingSeconds)
+
+                Text(pose.name)
+                    .font(SanctuaryFont.serifTitle(20))
+                    .foregroundStyle(palette.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.82)
+                    .padding(.horizontal, 16)
             }
         }
-        .frame(width: 270, height: 270)
     }
 }
 
 struct StandardPoseCompletionView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.colorScheme) private var colorScheme
+
     let pose: YogaPose
     let elapsedSeconds: Int
     let onDone: () -> Void
 
-    @State private var flareRotation: Double = 0
-
-    private let palette = SanctuaryPalette.night
+    private var palette: SanctuaryPalette {
+        themeManager.palette(for: colorScheme)
+    }
 
     private var durationLabel: String {
         if elapsedSeconds >= 60 {
@@ -184,60 +205,47 @@ struct StandardPoseCompletionView: View {
     }
 
     var body: some View {
-        ZStack {
-            SanctuaryParticleCanvas(isDarkOverride: true)
-                .ignoresSafeArea()
+        VStack(spacing: 22) {
+            VStack(spacing: 14) {
+                ZStack(alignment: .bottomTrailing) {
+                    AnimatedPoseView(pose: pose, size: 84)
+                        .clipShape(Circle())
+                        .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
 
-            VStack(spacing: 24) {
-                ZStack {
-                    Image(systemName: "sun.max.fill")
-                        .font(.system(size: 120))
-                        .foregroundStyle((pose.gradient.first ?? palette.primaryAccent).opacity(0.12))
-                        .rotationEffect(.degrees(reduceMotion ? 0 : flareRotation))
-                        .blur(radius: 2)
-                    VStack(spacing: 14) {
-                        AnimatedPoseView(pose: pose, size: 78)
-                            .clipShape(Circle())
-                            .overlay(Circle().strokeBorder(palette.border, lineWidth: 1.5))
-                        Text("Pose Complete")
-                            .font(SanctuaryFont.serifDisplay(26))
-                            .foregroundStyle(palette.textPrimary)
-                        Text(pose.name)
-                            .font(SanctuaryFont.roundedTitle(15))
-                            .foregroundStyle(palette.textSecondary)
-                        Text(durationLabel)
-                            .font(SanctuaryFont.roundedMetric(13))
-                            .foregroundStyle(palette.primaryAccent)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 6)
-                            .background(palette.primaryAccent.opacity(0.14), in: Capsule())
-                    }
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 24))
+                        .foregroundStyle(palette.primaryAccent)
+                        .background(palette.surface, in: Circle())
                 }
 
-                Button(action: onDone) {
-                    Text("Done")
-                        .font(SanctuaryFont.roundedTitle(16))
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(
-                            LinearGradient(
-                                colors: [palette.primaryAccent, palette.secondaryAccent],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            in: Capsule()
-                        )
-                }
-                .buttonStyle(.tactile)
+                Text("Pose Complete")
+                    .font(SanctuaryFont.serifDisplay(26))
+                    .foregroundStyle(palette.textPrimary)
+
+                Text(pose.name)
+                    .font(SanctuaryFont.roundedTitle(15))
+                    .foregroundStyle(palette.textSecondary)
+
+                Text(durationLabel)
+                    .font(SanctuaryFont.roundedMetric(13))
+                    .foregroundStyle(palette.primaryAccent)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .background(palette.primaryAccent.opacity(palette.isDark ? 0.18 : 0.12), in: Capsule())
             }
-            .padding(28)
-            .sanctuaryGlass(cornerRadius: 32, paletteOverride: .night)
-            .padding(.horizontal, 24)
+
+            Button(action: onDone) {
+                Text("Done")
+                    .font(SanctuaryFont.roundedTitle(16))
+                    .foregroundStyle(palette.onPrimaryAccent)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(palette.primaryAccent, in: Capsule())
+            }
+            .buttonStyle(.tactile)
         }
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.linear(duration: 18).repeatForever(autoreverses: false)) { flareRotation = 360 }
-        }
+        .padding(26)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+        .padding(.horizontal, 24)
     }
 }

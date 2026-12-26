@@ -5,7 +5,7 @@ import CoreGraphics
 // MARK: - Geometry Utils
 
 extension CGPoint {
-    func angle(to p2: CGPoint, p3: CGPoint, aspectRatio: CGFloat = 1.0) -> CGFloat {
+    nonisolated func angle(to p2: CGPoint, p3: CGPoint, aspectRatio: CGFloat = 1.0) -> CGFloat {
         // Angle at vertex p2 formed by points self (p1) and p3 in isotropic space.
         let scaleX = aspectRatio > 0 ? aspectRatio : 1.0
         let vector1 = CGVector(dx: (self.x - p2.x) * scaleX, dy: self.y - p2.y)
@@ -24,7 +24,7 @@ extension CGPoint {
         return angle
     }
 
-    func distance(to other: CGPoint, aspectRatio: CGFloat = 1.0) -> CGFloat {
+    nonisolated func distance(to other: CGPoint, aspectRatio: CGFloat = 1.0) -> CGFloat {
         let scaleX = aspectRatio > 0 ? aspectRatio : 1.0
         return hypot((self.x - other.x) * scaleX, self.y - other.y)
     }

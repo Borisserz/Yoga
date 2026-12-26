@@ -3,6 +3,10 @@ import SwiftData
 
 enum TodayRoute: Hashable {
     case sanctuary
+    case meditation
+    case breathing
+    case quests
+    case trophyVault
 }
 
 private enum TodaySheet: String, Identifiable {
@@ -14,8 +18,7 @@ private enum TodaySheet: String, Identifiable {
     var id: String { rawValue }
 }
 
-/// The personalized home screen. Surfaces one adaptive "practice for today",
-/// the floating 3D Living Sanctuary preview, intensity controls, and progress metrics.
+/// First-party Apple-style Today tab with real large navigation title, un-boxed hero plan, and calm vertical rhythm.
 struct TodayView: View {
     @Environment(AppState.self) private var app
     @Environment(ThemeManager.self) private var themeManager
@@ -23,20 +26,19 @@ struct TodayView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
-    @Query(sort: \CustomFlowModel.createdAt, order: .reverse) private var savedFlows: [CustomFlowModel]
-
-    @State private var animateBackground = false
     @State private var intensityOverride: PracticeIntensity?
     @State private var selectedArchetype: DailyPracticeArchetype?
     @State private var variantOffset = 0
     @State private var currentDay = Calendar.current.startOfDay(for: Date())
     @State private var activeSessionPlan: DailyPlan?
     @State private var activeSheet: TodaySheet?
+    @State private var selectedGuidePose: YogaPose?
     @State private var showWhy = false
     @State private var navigationPath: [TodayRoute] = []
-    @State private var isRootVisible = true
     @State private var pendingModalTask: Task<Void, Never>?
     @State private var tourManager = YogaSpotlightTourManager.shared
+    @State private var healthKit = HealthKitManager.shared
+    @State private var dismissedReadinessBanner = false
     @Namespace private var transitionNamespace
 
     init() {}
@@ -55,75 +57,90 @@ struct TodayView: View {
         )
     }
 
+    private var greetingKey: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        return hour < 12 ? "Good morning" : (hour < 18 ? "Good afternoon" : "Good evening")
+    }
+
     var body: some View {
         let plan = self.plan
         let palette = themeManager.palette(for: colorScheme)
 
-        let shouldAnimateBackdrop = animateBackground && isRootVisible && activeSessionPlan == nil && activeSheet == nil && navigationPath.isEmpty
-
         NavigationStack(path: $navigationPath) {
-            ZStack {
-                SanctuaryBackdropView(animate: shouldAnimateBackdrop)
-                ScrollViewReader { scrollProxy in
-                    ScrollView(showsIndicators: false) {
-                        VStack(spacing: 14) {
-                            greeting(palette: palette)
-                            VStack(spacing: 10) {
-                                IntensitySelector3D(selection: $intensityOverride)
-                                    .id("spotlight_daily_plan")
-                                    .yogaSpotlightTarget(step: .dailyPlan)
-                                TodayPlanCardView(
-                                    plan: plan,
-                                    onStart: { activeSessionPlan = plan },
-                                    expandedWhy: $showWhy,
-                                    selectedArchetype: selectedArchetype,
-                                    onShuffle: {
-                                        HapticsManager.shared.playSelection()
-                                        let anim: Animation? = reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.8)
-                                        withAnimation(anim) {
-                                            selectedArchetype = nil
-                                            variantOffset += 1
-                                        }
-                                    },
-                                    onSelectArchetype: { arch in
-                                        HapticsManager.shared.playSelection()
-                                        let anim: Animation? = reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.8)
-                                        withAnimation(anim) {
-                                            selectedArchetype = arch
-                                            intensityOverride = arch?.intensity
-                                            variantOffset = 0
-                                        }
+            ScrollViewReader { scrollProxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        Text(LocalizedStringKey(greetingKey))
+                            .font(.subheadline)
+                            .foregroundStyle(palette.textSecondary)
+                            .padding(.horizontal, 2)
+
+                        SanctuaryPreviewCard(totalXP: app.totalXP, transitionNamespace: transitionNamespace)
+                            .id("spotlight_sanctuary")
+                            .yogaSpotlightTarget(step: .sanctuary)
+
+                        BentoQuickActionsRow(
+                            earnedAchievementsCount: app.earnedAchievements.count,
+                            totalAchievementsCount: AchievementDefinition.allAchievements.count
+                        )
+                        .id("spotlight_mindful_hub")
+                        .yogaSpotlightTarget(step: .mindfulHub)
+
+                        if let readiness = healthKit.readinessSnapshot, !dismissedReadinessBanner {
+                            HealthReadinessBanner(
+                                snapshot: readiness,
+                                currentIntensity: intensityOverride,
+                                palette: palette,
+                                onApply: {
+                                    withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)) {
+                                        intensityOverride = readiness.recommendedIntensity
+                                        selectedArchetype = nil
                                     }
-                                )
-                            }
-                            .sanctuaryScrollCard()
-                            SanctuaryPreviewCard(totalXP: app.totalXP, transitionNamespace: transitionNamespace)
-                                .id("spotlight_sanctuary")
-                                .yogaSpotlightTarget(step: .sanctuary)
-                                .sanctuaryScrollCard()
-                            BentoQuickActionsRow(
-                                earnedAchievementsCount: app.earnedAchievements.count,
-                                totalAchievementsCount: AchievementDefinition.allAchievements.count
-                            )
-                            .id("spotlight_mindful_hub")
-                            .yogaSpotlightTarget(step: .mindfulHub)
-                            .sanctuaryScrollCard()
-                            if !savedFlows.isEmpty {
-                                SavedFlowsQuickResumeRow(flows: savedFlows) { flow in
-                                    let customPlan = GeneratedFlowPlan.fromSwiftDataModel(flow).toDailyPlan()
-                                    guard !customPlan.poses.isEmpty else { return }
-                                    HapticsManager.shared.playLightImpact()
-                                    activeSessionPlan = customPlan
+                                    HapticsManager.shared.playSelection()
+                                },
+                                onDismiss: {
+                                    withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)) {
+                                        dismissedReadinessBanner = true
+                                    }
                                 }
-                                .sanctuaryScrollCard()
-                            }
-                            BuildPracticeBentoCard(palette: palette) {
-                                HapticsManager.shared.playLightImpact()
-                                activeSheet = .practiceBuilder
-                            }
-                            .id("spotlight_flow_builder")
-                            .yogaSpotlightTarget(step: .flowBuilder)
-                            .sanctuaryScrollCard()
+                            )
+                        }
+
+                        VStack(spacing: 12) {
+                            IntensitySelector3D(selection: $intensityOverride)
+                                .id("spotlight_daily_plan")
+                                .yogaSpotlightTarget(step: .dailyPlan)
+
+                            TodayPlanCardView(
+                                plan: plan,
+                                onStart: { activeSessionPlan = plan },
+                                expandedWhy: $showWhy,
+                                selectedArchetype: selectedArchetype,
+                                onShuffle: {
+                                    HapticsManager.shared.playSelection()
+                                    let anim = SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)
+                                    withAnimation(anim) {
+                                        selectedArchetype = nil
+                                        variantOffset += 1
+                                    }
+                                },
+                                onSelectArchetype: { arch in
+                                    HapticsManager.shared.playSelection()
+                                    let anim = SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)
+                                    withAnimation(anim) {
+                                        selectedArchetype = arch
+                                        intensityOverride = arch?.intensity
+                                        variantOffset = 0
+                                    }
+                                },
+                                onSelectPose: { pose in
+                                    HapticsManager.shared.playLightImpact()
+                                    selectedGuidePose = pose
+                                }
+                            )
+                        }
+
+                        VStack(alignment: .leading, spacing: 12) {
                             ProgressHub3D(
                                 weeklyDone: app.sessionsThisWeek,
                                 weeklyTarget: app.weeklyTargetDays,
@@ -133,7 +150,7 @@ struct TodayView: View {
                                 xpInto: app.xpIntoLevel,
                                 xpNext: app.xpForNextLevel
                             )
-                            .sanctuaryScrollCard()
+
                             BentoStatsCard(
                                 minutes: app.completedMinutes,
                                 streak: app.streakDays,
@@ -142,40 +159,75 @@ struct TodayView: View {
                                 onTapStreak: { activeSheet = .streakDetail },
                                 onTapMood: { activeSheet = .moodCheckIn }
                             )
-                            .sanctuaryScrollCard()
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 6)
+
+                        BuildPracticeRow(palette: palette) {
+                            HapticsManager.shared.playLightImpact()
+                            activeSheet = .practiceBuilder
+                        }
+                        .id("spotlight_flow_builder")
+                        .yogaSpotlightTarget(step: .flowBuilder)
                     }
-                    .onChange(of: tourManager.currentStep) { _, step in
-                        scrollToSpotlightTarget(step, proxy: scrollProxy)
-                    }
-                    .onChange(of: tourManager.isTourActive) { _, isActive in
-                        guard isActive else { return }
-                        scrollToSpotlightTarget(tourManager.currentStep, proxy: scrollProxy)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .padding(.bottom, 24)
+                }
+                .scrollIndicators(.hidden)
+                .background(palette.background.ignoresSafeArea())
+                .task {
+                    await healthKit.refreshReadiness()
+                }
+                .onChange(of: tourManager.currentStep) { _, step in
+                    scrollToSpotlightTarget(step, proxy: scrollProxy)
+                }
+                .onChange(of: tourManager.isTourActive) { _, isActive in
+                    guard isActive else { return }
+                    scrollToSpotlightTarget(tourManager.currentStep, proxy: scrollProxy)
+                }
+            }
+            .navigationTitle("Today")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: 8) {
+                        CircadianLiveClockPill()
+
+                        Button {
+                            HapticsManager.shared.playLightImpact()
+                            activeSheet = .moodCheckIn
+                        } label: {
+                            Image(systemName: moodIcon(for: app.moodKey))
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(palette.primaryAccent)
+                                .frame(width: 32, height: 32)
+                                .background(palette.accentSurface, in: Circle())
+                        }
+                        .buttonStyle(.tactile)
+                        .accessibilityLabel(app.mood)
                     }
                 }
             }
-            .onAppear { isRootVisible = true }
-            .onDisappear { isRootVisible = false }
-            .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
-            .navigationTitle("Today")
-            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: TodayRoute.self) { route in
                 switch route {
                 case .sanctuary:
                     SanctuaryView()
                         .navigationTransition(.zoom(sourceID: "sanctuaryHero", in: transitionNamespace))
+                case .meditation:
+                    MeditationLibraryView()
+                case .breathing:
+                    BreathCoachView()
+                case .quests:
+                    ChallengeArenaView()
+                case .trophyVault:
+                    TrophyVaultView()
                 }
             }
         }
         .onAppear {
-            animateBackground = !reduceMotion
             refreshDayIfNeeded()
             applyPendingDeepLink()
         }
         .onDisappear {
-            animateBackground = false
             pendingModalTask?.cancel()
             pendingModalTask = nil
         }
@@ -203,9 +255,13 @@ struct TodayView: View {
             variantOffset = 0
             activeSessionPlan = nil
             activeSheet = nil
+            selectedGuidePose = nil
         }
         .fullScreenCover(item: $activeSessionPlan) { sessionPlan in
             GuidedSessionView(plan: sessionPlan)
+        }
+        .sheet(item: $selectedGuidePose) { pose in
+            AIPoseGuideView(pose: pose)
         }
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
@@ -283,55 +339,10 @@ private extension TodayView {
 
     func scrollToSpotlightTarget(_ step: YogaSpotlightStep, proxy: ScrollViewProxy) {
         guard tourManager.isTourActive, let anchorID = step.scrollAnchorID else { return }
-        let anim: Animation? = reduceMotion ? nil : .easeInOut(duration: 0.32)
+        let anim = SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)
         withAnimation(anim) {
             proxy.scrollTo(anchorID, anchor: .center)
         }
-    }
-
-    func greeting(palette: SanctuaryPalette) -> some View {
-        let hour = Calendar.current.component(.hour, from: Date())
-        let key = hour < 12 ? "Good morning" : (hour < 18 ? "Good afternoon" : "Good evening")
-        let iconForeground: Color = palette.isDark ? .black : .white
-        let avatarGrad = LinearGradient(
-            colors: [palette.primaryAccent, palette.primaryAccent.opacity(0.75)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-
-        return HStack(spacing: 14) {
-            ZStack {
-                Circle().fill(avatarGrad).frame(width: 46, height: 46).shadow(color: palette.primaryAccent.opacity(0.28), radius: 8)
-                Image(systemName: "figure.yoga").font(.system(size: 20, weight: .semibold)).foregroundStyle(iconForeground)
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if app.streakDays > 0 {
-                    ZStack {
-                        Circle().fill(palette.accessibleTerracotta).frame(width: 18, height: 18)
-                        Text("\(app.streakDays)").font(SanctuaryFont.roundedCaption(9)).foregroundStyle(iconForeground).lineLimit(1).minimumScaleFactor(0.6)
-                    }
-                    .offset(x: 4, y: 4)
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(LocalizedStringKey(key)).font(SanctuaryFont.serifTitle(22)).foregroundStyle(palette.textPrimary).lineLimit(1).minimumScaleFactor(0.82)
-                Text("Here's your practice for today").font(SanctuaryFont.roundedBody(13)).foregroundStyle(palette.textSecondary)
-            }
-            Spacer(minLength: 8)
-            Button {
-                HapticsManager.shared.playLightImpact()
-                activeSheet = .moodCheckIn
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: moodIcon(for: app.moodKey)).font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.primaryAccent)
-                    Text(app.mood).font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textPrimary).lineLimit(1).minimumScaleFactor(0.78)
-                }
-                .padding(.horizontal, 11).frame(minHeight: 36).sanctuaryGlass(cornerRadius: 18, interactive: true).contentShape(Capsule())
-            }
-            .buttonStyle(.tactile)
-        }
-        .padding(.vertical, 6)
     }
 
     func moodIcon(for moodKey: String) -> String {
@@ -344,35 +355,94 @@ private extension TodayView {
     }
 }
 
-private struct BuildPracticeBentoCard: View {
+private struct HealthReadinessBanner: View {
+    let snapshot: HealthReadinessSnapshot
+    let currentIntensity: PracticeIntensity?
+    let palette: SanctuaryPalette
+    let onApply: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        let isApplied = (currentIntensity == snapshot.recommendedIntensity)
+
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Label("Apple Health Sync", systemImage: "heart.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.primaryAccent)
+                Spacer()
+                if !snapshot.formattedMetrics.isEmpty {
+                    Text(snapshot.formattedMetrics)
+                        .font(.system(.caption, design: .rounded).monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                }
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(palette.textTertiary)
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss readiness suggestion")
+            }
+
+            Text(snapshot.headline)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button(action: onApply) {
+                Text(isApplied ? L("Applied") : snapshot.recommendedIntensity.title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(isApplied ? palette.primaryAccent : palette.onPrimaryAccent)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(isApplied ? palette.accentSurface : palette.primaryAccent, in: Capsule())
+            }
+            .buttonStyle(.tactile)
+            .disabled(isApplied)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+    }
+}
+
+private struct BuildPracticeRow: View {
     let palette: SanctuaryPalette
     let onTap: () -> Void
 
     var body: some View {
-        let iconGrad = LinearGradient(
-            colors: [palette.primaryAccent.opacity(0.24), palette.secondaryAccent.opacity(0.18)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
         Button(action: onTap) {
             HStack(spacing: 14) {
-                ZStack {
-                    Circle().fill(iconGrad).frame(width: 44, height: 44)
-                    Image(systemName: "wand.and.stars").font(.system(size: 18, weight: .bold)).foregroundStyle(palette.primaryAccent)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Build Practice").font(SanctuaryFont.serifTitle(17)).foregroundStyle(palette.textPrimary)
+                Image(systemName: "wand.and.stars")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(palette.primaryAccent)
+                    .frame(width: 28, alignment: .center)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Build Practice")
+                        .font(.headline)
+                        .foregroundStyle(palette.textPrimary)
                     Text("Tailor a custom sequence for your mood and time")
-                        .font(SanctuaryFont.roundedBody(12))
+                        .font(.footnote)
                         .foregroundStyle(palette.textSecondary)
-                        .lineLimit(2).minimumScaleFactor(0.88).multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                 }
+
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.textSecondary)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(palette.textTertiary)
             }
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading).sanctuaryCard(cornerRadius: SanctuaryRadius.card, tint: palette.primaryAccent)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
         }
-        .buttonStyle(.tactile).accessibilityIdentifier("today.buildPracticeButton")
+        .buttonStyle(.tactile)
+        .accessibilityIdentifier("today.buildPracticeButton")
     }
 }
 

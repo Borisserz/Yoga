@@ -6,7 +6,7 @@ enum YogaBodyMapMode {
 }
 
 /// Interactive 7-petal Balance Lotus Mandala supporting focus-zone selection
-/// and 7-day anatomical balance inspection without anatomical figures.
+/// and 7-day anatomical balance inspection (zero ThemeManager environment dependency for standalone testability).
 struct YogaBodyMapView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -16,9 +16,7 @@ struct YogaBodyMapView: View {
     var height: CGFloat = 264
     var isVisible: Bool = true
 
-    @State private var clockStartDate = Date()
     @State private var medallionBump = false
-    @State private var medallionBumpTask: Task<Void, Never>?
 
     private var medallionSelectionToken: String {
         switch mode {
@@ -42,7 +40,6 @@ struct YogaBodyMapView: View {
     }
 
     var body: some View {
-        let isAnimating = isVisible && !reduceMotion && scenePhase == .active
         let states = renderStates
         let focused = externalSelectedZone
 
@@ -52,21 +49,16 @@ struct YogaBodyMapView: View {
             let lotusRadius = min(max(54, (cardWidth - 168) * 0.5), max(54, (height - 74) * 0.5))
 
             ZStack {
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isAnimating)) { timeline in
-                    let elapsed = isAnimating ? max(0.0, timeline.date.timeIntervalSince(clockStartDate)) : 0.0
-                    let breathScale = isAnimating ? (0.5 - 0.5 * cos(elapsed * (.pi * 2.0 / 4.8))) : 0.35
-
-                    BalanceLotusCanvas(
-                        zoneStates: states,
-                        focusedZone: focused,
-                        accentColor: activeTintColor,
-                        palette: palette,
-                        lotusRadius: lotusRadius,
-                        breathScale: breathScale,
-                        isAnimating: isAnimating
-                    )
-                    .frame(width: cardWidth, height: height)
-                }
+                BalanceLotusCanvas(
+                    zoneStates: states,
+                    focusedZone: focused,
+                    accentColor: activeTintColor,
+                    palette: palette,
+                    lotusRadius: lotusRadius,
+                    breathScale: 0.45,
+                    isAnimating: false
+                )
+                .frame(width: cardWidth, height: height)
 
                 petalHitTargets(rect: rect, lotusRadius: lotusRadius)
                 perimeterLabelsLayer(states: states, rect: rect, lotusRadius: lotusRadius)
@@ -75,26 +67,22 @@ struct YogaBodyMapView: View {
             .frame(width: cardWidth, height: height)
         }
         .frame(height: height)
-        .onDisappear {
-            medallionBumpTask?.cancel()
-            medallionBumpTask = nil
-        }
+        .sensoryFeedback(.selection, trigger: medallionSelectionToken)
     }
 
     private func centerMedallion(rect: CGRect) -> some View {
         ZStack {
             Circle()
-                .fill(palette.surface.opacity(palette.isDark ? 0.92 : 0.96))
-                .overlay(
+                .fill(palette.surface)
+                .overlay {
                     Circle()
-                        .strokeBorder(activeTintColor.opacity(0.45), lineWidth: 1.2)
-                )
-                .shadow(color: activeTintColor.opacity(0.22), radius: 10)
+                        .strokeBorder(palette.border, lineWidth: 0.75)
+                }
 
             switch mode {
             case .heatmap(let summary, _, _):
                 Text("\(summary.totalActiveZones)/\(BodyFocusZone.allCases.count)")
-                    .font(SanctuaryFont.roundedCaption(12).weight(.bold).monospacedDigit())
+                    .font(.system(.caption, design: .rounded).bold().monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
                     .contentTransition(reduceMotion ? .identity : .numericText())
             case .selector(let selected, _):
@@ -104,25 +92,24 @@ struct YogaBodyMapView: View {
                         .foregroundStyle(palette.primaryAccent)
                 } else {
                     Text("\(selected.count)")
-                        .font(SanctuaryFont.serifTitle(16))
+                        .font(.system(.headline, design: .rounded).bold().monospacedDigit())
                         .foregroundStyle(activeTintColor)
                         .contentTransition(reduceMotion ? .identity : .numericText())
                 }
             }
         }
         .frame(width: 44, height: 44)
-        .scaleEffect(medallionBump && !reduceMotion ? 1.12 : 1.0)
-        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.58), value: medallionBump)
+        .scaleEffect(medallionBump && !reduceMotion ? 1.08 : 1.0)
         .position(x: rect.midX, y: rect.midY)
         .allowsHitTesting(false)
         .onChange(of: medallionSelectionToken) { _, _ in
             guard !reduceMotion else { return }
-            medallionBumpTask?.cancel()
-            medallionBump = true
-            medallionBumpTask = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(170))
-                guard !Task.isCancelled else { return }
-                medallionBump = false
+            withAnimation(SanctuaryMotion.press) {
+                medallionBump = true
+            } completion: {
+                withAnimation(SanctuaryMotion.snappy) {
+                    medallionBump = false
+                }
             }
         }
     }
@@ -143,7 +130,6 @@ struct YogaBodyMapView: View {
                         guard dist >= 22 && dist <= radius else { return }
                         let tapAngle = atan2(dy, dx)
                         if let zone = nearestZone(toAngle: tapAngle) {
-                            HapticsManager.shared.playSelection()
                             handleTap(zone)
                         }
                     }
@@ -172,7 +158,7 @@ struct YogaBodyMapView: View {
             ForEach(states, id: \.zone) { state in
                 let raw = BalanceLotusGeometry.point(for: state.zone, radius: labelRadius, in: rect)
                 let clampedX = min(max(raw.x, 56), max(56, rect.width - 56))
-                let clampedY = min(max(raw.y, 15), max(15, rect.height - 15))
+                let clampedY = min(max(raw.y, 18), max(18, rect.height - 18))
                 zoneLabelPill(state: state)
                     .position(x: clampedX, y: clampedY)
             }
@@ -181,32 +167,30 @@ struct YogaBodyMapView: View {
 
     private func zoneLabelPill(state: BodyZoneRenderState) -> some View {
         let isFocused = (state.zone == externalSelectedZone) || state.isSelected
-        let pillBg = isFocused
-            ? state.color.opacity(palette.isDark ? 0.28 : 0.22)
-            : palette.elevatedSurface.opacity(palette.isDark ? 0.72 : 0.88)
-        let strokeColor = isFocused ? state.color.opacity(0.75) : palette.border.opacity(0.65)
-        let dotColor = (state.isActive || isFocused) ? state.color : palette.textSecondary.opacity(0.45)
+        let focusedBg: Color = (state.intensity > 0.01 && state.intensity < 0.40) ? palette.primaryAccent : state.color
+        let pillBg = isFocused ? focusedBg : palette.subtleFill
+        let labelFg = isFocused ? palette.onPrimaryAccent : palette.textPrimary
 
         return Button {
-            HapticsManager.shared.playSelection()
             handleTap(state.zone)
         } label: {
             HStack(spacing: 4) {
-                Circle()
-                    .fill(dotColor)
-                    .frame(width: 6, height: 6)
+                if !isFocused && state.isActive {
+                    Circle()
+                        .fill(state.color)
+                        .frame(width: 6, height: 6)
+                }
                 Text(FlowBuilderEngine.focusZoneLabel(state.zone))
-                    .font(SanctuaryFont.roundedCaption(11).weight(isFocused ? .semibold : .medium))
-                    .foregroundStyle(isFocused ? palette.textPrimary : palette.textSecondary)
+                    .font(.caption.weight(isFocused ? .semibold : .medium))
+                    .foregroundStyle(labelFg)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.72)
+                    .minimumScaleFactor(0.75)
             }
             .frame(maxWidth: 96)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
             .background(Capsule().fill(pillBg))
-            .overlay(Capsule().strokeBorder(strokeColor, lineWidth: isFocused ? 1.1 : 0.7))
-            .frame(minHeight: 40)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -225,7 +209,7 @@ struct YogaBodyMapView: View {
         switch mode {
         case .selector(let selected, _):
             let isSelected = selected.contains(zone)
-            let activeColor = (zone == .calm) ? palette.primaryAccent : palette.secondaryAccent
+            let activeColor = (zone == .calm) ? palette.breathTeal : palette.primaryAccent
             return BodyZoneRenderState(
                 zone: zone,
                 color: isSelected ? activeColor : palette.elevatedSurface,
@@ -261,7 +245,7 @@ struct YogaBodyMapView: View {
     }
 
     private func handleTap(_ zone: BodyFocusZone) {
-        let anim: Animation? = reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)
+        let anim = SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)
         withAnimation(anim) {
             switch mode {
             case .selector(_, let onToggle):

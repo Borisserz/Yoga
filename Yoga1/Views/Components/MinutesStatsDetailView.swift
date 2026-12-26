@@ -31,7 +31,6 @@ struct MinutesStatsDetailView: View {
     @State private var selectedPeriod: StatsPeriod = .sevenDays
     @State private var selectedSlotID: String?
     @State private var isChartAnimated = false
-    @Namespace private var periodNamespace
 
     nonisolated static func nextMilestone(for completedMinutes: Int) -> Int {
         let safe = max(0, completedMinutes)
@@ -90,49 +89,38 @@ struct MinutesStatsDetailView: View {
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
 
-        ZStack {
-            SanctuaryBackdropView(animate: false)
-
+        NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
-                    closeHeader(palette: palette)
                     heroRingSection(palette: palette)
                     weeklyDistributionCard(palette: palette)
                     metricsGrid(palette: palette)
                 }
-                .padding()
+                .padding(.horizontal, 16)
+                .padding(.vertical, 20)
+            }
+            .background(palette.background.ignoresSafeArea())
+            .navigationTitle("Total Practice Time")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        HapticsManager.shared.playLightImpact()
+                        dismiss()
+                    }
+                    .font(SanctuaryFont.roundedTitle(15))
+                    .foregroundStyle(palette.primaryAccent)
+                }
             }
         }
         .onAppear {
             let milestone = Self.nextMilestone(for: app.completedMinutes)
             let target = Double(app.completedMinutes) / Double(max(1, milestone))
-            if reduceMotion {
+            withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)) {
                 ringProgress = target
-            } else {
-                withAnimation(.easeOut(duration: 1.5)) {
-                    ringProgress = target
-                }
             }
         }
-    }
-
-    private func closeHeader(palette: SanctuaryPalette) -> some View {
-        HStack {
-            Spacer()
-            Button {
-                HapticsManager.shared.playLightImpact()
-                dismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(palette.textSecondary)
-                    .padding(10)
-                    .sanctuaryGlass(cornerRadius: 20, interactive: true)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Close")
-        }
-        .padding(.bottom, 4)
     }
 
     private func heroRingSection(palette: SanctuaryPalette) -> some View {
@@ -141,51 +129,36 @@ struct MinutesStatsDetailView: View {
         return VStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .stroke(palette.border, lineWidth: 2)
-                    .frame(width: 170, height: 170)
-
-                Circle()
-                    .fill(palette.elevatedSurface)
-                    .frame(width: 164, height: 164)
-                    .shadow(color: .black.opacity(palette.isDark ? 0.45 : 0.10), radius: 8, y: 4)
-
-                Circle()
-                    .stroke(palette.border, lineWidth: 12)
-                    .frame(width: 140, height: 140)
+                    .stroke(palette.subtleFill, lineWidth: 12)
+                    .frame(width: 148, height: 148)
 
                 Circle()
                     .trim(from: 0, to: CGFloat(clampedRing))
                     .stroke(
-                        LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        palette.primaryAccent,
                         style: StrokeStyle(lineWidth: 12, lineCap: .round)
                     )
-                    .frame(width: 140, height: 140)
+                    .frame(width: 148, height: 148)
                     .rotationEffect(.degrees(-90))
-                    .shadow(color: palette.primaryAccent.opacity(0.32), radius: 10)
 
                 VStack(spacing: 2) {
                     Text("\(app.completedMinutes)")
                         .font(SanctuaryFont.roundedMetric(38))
                         .foregroundStyle(palette.textPrimary)
                         .contentTransition(reduceMotion ? .identity : .numericText())
-                        .animation(reduceMotion ? nil : .snappy, value: app.completedMinutes)
+                        .animation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion), value: app.completedMinutes)
                     Text("Minutes")
-                        .font(SanctuaryFont.roundedCaption(11))
+                        .font(SanctuaryFont.roundedCaption(12))
                         .foregroundStyle(palette.textSecondary)
                 }
             }
-            .frame(width: 180, height: 180)
-
-            Text("Total Practice Time")
-                .font(SanctuaryFont.serifTitle(20))
-                .foregroundStyle(palette.textPrimary)
-                .padding(.top, 4)
+            .frame(width: 164, height: 164)
 
             Text(L("%lld / %lld min", app.completedMinutes, Self.nextMilestone(for: app.completedMinutes)))
-                .font(SanctuaryFont.roundedCaption(12))
+                .font(SanctuaryFont.roundedCaption(13).monospacedDigit())
                 .foregroundStyle(palette.textSecondary)
         }
-        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
     }
 
     private func weeklyDistributionCard(palette: SanctuaryPalette) -> some View {
@@ -194,7 +167,6 @@ struct MinutesStatsDetailView: View {
         let periodSubtitle = selectedPeriod == .sevenDays
             ? L("stats.distribution.7d_subtitle", periodMinutes)
             : L("stats.distribution.30d_subtitle", periodMinutes)
-        let chipAnim: Animation? = reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.78)
 
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 12) {
@@ -202,42 +174,33 @@ struct MinutesStatsDetailView: View {
                     Text(selectedPeriod == .sevenDays ? "Weekly Distribution" : "Monthly Distribution")
                         .font(SanctuaryFont.roundedTitle(16))
                         .foregroundStyle(palette.textPrimary)
-                    Text(periodSubtitle)
-                        .font(SanctuaryFont.roundedBody(12))
-                        .foregroundStyle(palette.textSecondary)
-                        .contentTransition(reduceMotion ? .identity : .numericText())
-                        .animation(reduceMotion ? nil : .snappy, value: periodMinutes)
-                }
-                Spacer()
-                HStack(spacing: 4) {
-                    ForEach(StatsPeriod.allCases, id: \.self) { period in
-                        let isSelected = (selectedPeriod == period)
-                        Button {
-                            withAnimation(chipAnim) {
-                                selectedPeriod = period
-                                selectedSlotID = nil
-                            }
-                            HapticsManager.shared.playSelection()
-                        } label: {
-                            Text(period.localizedTitle)
-                                .font(SanctuaryFont.roundedCaption(11))
-                                .foregroundStyle(isSelected ? (palette.isDark ? Color.black : Color.white) : palette.textSecondary)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background {
-                                    if isSelected {
-                                        Capsule()
-                                            .fill(palette.primaryAccent)
-                                            .matchedGeometryEffect(id: "minutesPeriodPill", in: periodNamespace)
-                                    }
-                                }
+                    HStack(spacing: 6) {
+                        Text(periodSubtitle)
+                            .font(SanctuaryFont.roundedBody(12))
+                            .foregroundStyle(palette.textSecondary)
+                            .contentTransition(reduceMotion ? .identity : .numericText())
+                            .animation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion), value: periodMinutes)
+                        if app.sessionLengthMinutes > 0 {
+                            Text("·")
+                                .foregroundStyle(palette.textTertiary)
+                            Text(L("Goal: %lld min", app.sessionLengthMinutes))
+                                .font(SanctuaryFont.roundedCaption(12))
+                                .foregroundStyle(palette.textSecondary)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
-                .padding(3)
-                .background(palette.elevatedSurface.opacity(0.85), in: Capsule())
-                .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+                Spacer(minLength: 8)
+            }
+
+            Picker("Period", selection: $selectedPeriod) {
+                ForEach(StatsPeriod.allCases, id: \.self) { period in
+                    Text(period.localizedTitle).tag(period)
+                }
+            }
+            .pickerStyle(.segmented)
+            .onChange(of: selectedPeriod) { _, _ in
+                selectedSlotID = nil
+                HapticsManager.shared.playSelection()
             }
 
             if !hasPeriodPractice {
@@ -261,11 +224,11 @@ struct MinutesStatsDetailView: View {
                     palette: palette,
                     reduceMotion: reduceMotion
                 )
-                .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.8), value: selectedPeriod)
+                .animation(SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion), value: selectedPeriod)
             }
         }
-        .padding(20)
-        .sanctuaryCard(cornerRadius: SanctuaryRadius.hero)
+        .padding(18)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     private func metricsGrid(palette: SanctuaryPalette) -> some View {
@@ -273,7 +236,13 @@ struct MinutesStatsDetailView: View {
             ? 0
             : Int((Double(app.completedMinutes) / Double(app.sessions.count)).rounded())
 
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
+        return LazyVGrid(
+            columns: [
+                GridItem(.flexible(), spacing: 12),
+                GridItem(.flexible(), spacing: 12)
+            ],
+            spacing: 12
+        ) {
             MetricCard(
                 title: "Sessions Done",
                 valueText: "\(app.sessions.count)",
@@ -306,7 +275,7 @@ struct MinutesStatsDetailView: View {
                 valueText: "\(app.weeklyTargetDays)",
                 subtitle: "Target days/week",
                 systemImage: "calendar",
-                color: palette.secondaryAccent,
+                color: palette.breathTeal,
                 palette: palette
             )
         }
@@ -335,24 +304,15 @@ private struct MinutesDistributionChart: View {
                     x: .value("Day", slot.id),
                     y: .value("Minutes", isChartAnimated ? Double(slot.minutes) : 0.0)
                 )
-                .foregroundStyle(
-                    LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .bottom, endPoint: .top)
-                )
-                .opacity(isHighlighted ? 1.0 : 0.35)
-                .cornerRadius(isThirtyDays ? 3 : 6)
+                .foregroundStyle(palette.primaryAccent)
+                .opacity(isHighlighted ? 1.0 : 0.32)
+                .cornerRadius(isThirtyDays ? 3 : 5)
             }
 
             if dailyGoalMinutes > 0 {
                 RuleMark(y: .value("Daily Goal", dailyGoalMinutes))
-                    .lineStyle(StrokeStyle(lineWidth: 1.2, dash: [4, 4]))
-                    .foregroundStyle(palette.secondaryAccent.opacity(0.65))
-                    .annotation(position: .top, alignment: .trailing) {
-                        if selectedSlot == nil {
-                            Text(L("Goal: %lld min", dailyGoalMinutes))
-                                .font(SanctuaryFont.roundedCaption(9))
-                                .foregroundStyle(palette.secondaryAccent)
-                        }
-                    }
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    .foregroundStyle(palette.textTertiary)
             }
 
             if let slot = selectedSlot {
@@ -372,8 +332,7 @@ private struct MinutesDistributionChart: View {
                             .minimumScaleFactor(0.8)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
-                            .background(palette.elevatedSurface.opacity(0.95), in: Capsule())
-                            .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+                            .background(palette.elevatedSurface, in: Capsule())
                     }
             }
         }
@@ -386,35 +345,33 @@ private struct MinutesDistributionChart: View {
         }
         .chartYAxis {
             AxisMarks(position: .leading) { _ in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.75, dash: [4, 4]))
                     .foregroundStyle(palette.border)
                 AxisValueLabel()
                     .foregroundStyle(palette.textSecondary)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.caption2.monospacedDigit())
             }
         }
         .chartXAxis {
             if !isThirtyDays {
                 AxisMarks { value in
-                    AxisGridLine().foregroundStyle(palette.border.opacity(0.6))
-                    AxisValueLabel {
-                        if let id = value.as(String.self),
-                           let slot = slots.first(where: { $0.id == id }) {
-                            Text(slot.axisLabel)
-                                .foregroundStyle(palette.textPrimary)
-                                .font(SanctuaryFont.roundedCaption(10))
-                        }
-                    }
-                }
-            } else {
-                AxisMarks(values: thirtyDayAxisTickIDs) { value in
-                    AxisGridLine().foregroundStyle(palette.border.opacity(0.5))
                     AxisValueLabel {
                         if let id = value.as(String.self),
                            let slot = slots.first(where: { $0.id == id }) {
                             Text(slot.axisLabel)
                                 .foregroundStyle(palette.textSecondary)
-                                .font(SanctuaryFont.roundedCaption(10).monospacedDigit())
+                                .font(SanctuaryFont.roundedCaption(11))
+                        }
+                    }
+                }
+            } else {
+                AxisMarks(values: thirtyDayAxisTickIDs) { value in
+                    AxisValueLabel {
+                        if let id = value.as(String.self),
+                           let slot = slots.first(where: { $0.id == id }) {
+                            Text(slot.axisLabel)
+                                .foregroundStyle(palette.textSecondary)
+                                .font(SanctuaryFont.roundedCaption(11).monospacedDigit())
                         }
                     }
                 }
@@ -424,12 +381,8 @@ private struct MinutesDistributionChart: View {
         .padding(.vertical, 4)
         .accessibilityLabel(isThirtyDays ? "Monthly practice minutes chart" : "Weekly practice minutes chart")
         .onAppear {
-            if reduceMotion {
+            withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)) {
                 isChartAnimated = true
-            } else {
-                withAnimation(.spring(response: 0.75, dampingFraction: 0.76).delay(0.1)) {
-                    isChartAnimated = true
-                }
             }
         }
     }
@@ -444,28 +397,21 @@ private struct MetricCard: View {
     let palette: SanctuaryPalette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                ZStack {
-                    Circle()
-                        .fill(color.opacity(0.16))
-                        .frame(width: 34, height: 34)
-                    Image(systemName: systemImage)
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(color)
-                }
-                Spacer()
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            Image(systemName: systemImage)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(color)
+                .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: valueText)
-                    .font(SanctuaryFont.roundedMetric(20))
+                    .font(SanctuaryFont.roundedMetric(22))
                     .foregroundStyle(palette.textPrimary)
                 Text(title)
-                    .font(SanctuaryFont.roundedCaption(11))
+                    .font(SanctuaryFont.roundedCaption(12))
                     .foregroundStyle(palette.textPrimary)
                 Text(subtitle)
-                    .font(SanctuaryFont.roundedBody(10))
+                    .font(SanctuaryFont.roundedBody(11))
                     .foregroundStyle(palette.textSecondary)
             }
         }

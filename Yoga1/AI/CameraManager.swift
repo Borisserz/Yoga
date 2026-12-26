@@ -1,5 +1,7 @@
 internal import SwiftUI
 @preconcurrency import AVFoundation
+import CoreImage
+import UIKit
 import Vision
 import Observation
 
@@ -105,6 +107,19 @@ final class CameraManager {
     func resetHandsFreeTracker() {
         handsFreeTracker.reset()
         handHoldProgress = 0
+    }
+
+    /// Captures the next live camera frame on-device for the private Flexibility Progress Tracker.
+    func captureCurrentFrameSnapshot(_ completion: @escaping @MainActor (UIImage?) -> Void) {
+        guard !isSimulator, isAuthorized, let delegate = cameraDelegate else {
+            completion(nil)
+            return
+        }
+        delegate.requestSingleFrameCapture { cgImage in
+            Task { @MainActor in
+                completion(cgImage.map { UIImage(cgImage: $0) })
+            }
+        }
     }
 
     func attachPreviewLayer(_ layer: AVCaptureVideoPreviewLayer) {
@@ -590,6 +605,15 @@ nonisolated final class CameraDelegate: NSObject, AVCaptureVideoDataOutputSample
     private let visionProcessor = VisionProcessor()
     private let processingLock = NSLock()
     private var isProcessingFrame = false
+    private let captureLock = NSLock()
+    private var pendingCapture: (@Sendable (CGImage?) -> Void)?
+    private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+
+    func requestSingleFrameCapture(_ handler: @escaping @Sendable (CGImage?) -> Void) {
+        captureLock.withLock {
+            pendingCapture = handler
+        }
+    }
 
     init(
         handsFreeBox: AtomicBoolBox,
@@ -615,6 +639,20 @@ nonisolated final class CameraDelegate: NSObject, AVCaptureVideoDataOutputSample
         guard shouldProcess else { return }
         defer {
             processingLock.withLock { isProcessingFrame = false }
+        }
+
+        let captureHandler = captureLock.withLock { () -> (@Sendable (CGImage?) -> Void)? in
+            let current = pendingCapture
+            pendingCapture = nil
+            return current
+        }
+        if let captureHandler {
+            let renderedCG: CGImage? = autoreleasepool {
+                guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return nil }
+                let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
+                return ciContext.createCGImage(ciImage, from: ciImage.extent)
+            }
+            captureHandler(renderedCG)
         }
 
         let bodyStride: Int

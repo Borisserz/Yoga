@@ -1,9 +1,9 @@
 import Foundation
 internal import SwiftUI
 
-// MARK: - Floating Sanctuary Preview Card
+// MARK: - Living 3D Sanctuary Hero Card
 
-/// Compact floating 3D Living Sanctuary preview card linking directly into `SanctuaryView`.
+/// Floating 3D Living Sanctuary hero card with gentle levitation, contact shadow, and subtle gyro tilt.
 struct SanctuaryPreviewCard: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
@@ -11,31 +11,29 @@ struct SanctuaryPreviewCard: View {
 
     let totalXP: Int
     var transitionNamespace: Namespace.ID? = nil
-    @State private var isFloating = false
+
+    @State private var isVisible = false
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
         let stage = SanctuaryStage.stage(forXP: totalXP)
-        let stageTint = stage.fallbackColors.first ?? palette.primaryAccent
 
-        sanctuaryLink(stage: stage, palette: palette, stageTint: stageTint)
-            .onAppear {
-                guard !reduceMotion, !isFloating else { return }
-                withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) { isFloating = true }
-            }
+        sanctuaryLink(stage: stage, palette: palette)
+            .onAppear { isVisible = true }
+            .onDisappear { isVisible = false }
     }
 
     @ViewBuilder
-    private func sanctuaryLink(stage: SanctuaryStage, palette: SanctuaryPalette, stageTint: Color) -> some View {
+    private func sanctuaryLink(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
         let link = NavigationLink(value: TodayRoute.sanctuary) {
-            HStack(spacing: 16) {
-                dioramaPreview(stage: stage, palette: palette)
+            HStack(spacing: 14) {
+                floatingDiorama(stage: stage, palette: palette)
                 stageDetails(stage: stage, palette: palette)
             }
-            .padding(16)
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .sanctuaryCard(cornerRadius: SanctuaryRadius.card, elevated: true, tint: stageTint)
-            .card3DTilt(maxTilt: 6, cornerRadius: SanctuaryRadius.card, specularGlare: true)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.hero)
+            .card3DTilt(maxTilt: 5, cornerRadius: SanctuaryRadius.hero, specularGlare: false, enableGyro: true)
         }
         .buttonStyle(.plain)
 
@@ -46,80 +44,76 @@ struct SanctuaryPreviewCard: View {
         }
     }
 
-    private func dioramaPreview(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
-        let glowColors = [
-            (stage.fallbackColors.first ?? palette.primaryAccent).opacity(0.30),
-            (stage.fallbackColors.last ?? palette.secondaryAccent).opacity(0.10),
-            .clear
-        ]
-        return ZStack {
-            Circle().fill(RadialGradient(colors: glowColors, center: .center, startRadius: 8, endRadius: 56)).frame(width: 96, height: 96)
-            Ellipse().fill(Color.black.opacity(palette.isDark ? 0.36 : 0.14))
-                .frame(width: 64, height: 12).blur(radius: 5).offset(y: 38)
-            dioramaImage(stage: stage, palette: palette).frame(width: 84, height: 84)
-                .offset(y: isFloating && !reduceMotion ? -4 : 3)
-        }
-        .frame(width: 96, height: 96)
-    }
-
-    @ViewBuilder
-    private func dioramaImage(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
-        if BundledAssetRegistry.hasImage(named: stage.assetName) {
-            SanctuaryArtworkPortal(assetName: stage.assetName, size: 84, shape: .rounded(22), shadowRadius: 8)
-        } else {
-            let grad = LinearGradient(colors: stage.fallbackColors, startPoint: .topLeading, endPoint: .bottomTrailing)
-            ZStack {
-                Circle().fill(palette.elevatedSurface.opacity(0.92)).frame(width: 64, height: 64)
-                    .overlay(Circle().strokeBorder(grad, lineWidth: 2.5))
-                Image(systemName: stage.symbolName).font(.system(size: 26, weight: .semibold)).foregroundStyle(grad)
-            }
-        }
+    private func floatingDiorama(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
+        LivingSanctuaryIslandView(
+            stage: stage,
+            size: 100,
+            cornerRadius: 14,
+            palette: palette,
+            interactive: false,
+            enableGyro: false,
+            showHintPill: false,
+            isVisible: isVisible,
+            stageProgress: stage.progress(forXP: totalXP)
+        )
     }
 
     private func stageDetails(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
         let ratio = stage.progress(forXP: totalXP)
-        let barGradient = LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .leading, endPoint: .trailing)
 
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Text(L("Stage %lld of %lld", stage.rawValue, SanctuaryStage.allCases.count))
-                    .font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.primaryAccent)
-                    .padding(.horizontal, 9).padding(.vertical, 4)
-                    .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.primaryAccent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(palette.accentSurface, in: Capsule())
                 Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.textSecondary)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(palette.textTertiary)
             }
-            Text(stage.title).font(SanctuaryFont.serifTitle(20)).foregroundStyle(palette.textPrimary)
-                .lineLimit(1).minimumScaleFactor(0.75)
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(palette.border)
-                    Capsule().fill(barGradient).frame(width: max(8, geo.size.width * ratio))
-                }
-            }.frame(height: 7)
+
+            Text(stage.title)
+                .font(.title3.bold())
+                .foregroundStyle(palette.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+
+            SanctuaryProgressBar(
+                progress: ratio,
+                tint: palette.primaryAccent,
+                trackColor: palette.subtleFill,
+                height: 6
+            )
+
             HStack {
                 Text(L("%lld XP", totalXP))
-                    .font(SanctuaryFont.roundedCaption(11).monospacedDigit())
+                    .font(.system(.caption, design: .rounded).weight(.semibold).monospacedDigit())
                     .foregroundStyle(palette.primaryAccent)
                     .contentTransition(reduceMotion ? .identity : .numericText())
-                    .animation(reduceMotion ? nil : .snappy, value: totalXP)
+                    .animation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion), value: totalXP)
                 Spacer()
                 if let next = stage.nextStage {
                     Text(L("%lld XP to %@", max(0, next.minimumXP - totalXP), next.title))
-                        .font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.textSecondary)
-                        .lineLimit(1).minimumScaleFactor(0.72)
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 } else {
-                    Text("Max stage reached").font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.secondaryAccent)
-                        .lineLimit(1).minimumScaleFactor(0.8)
+                    Text("Max stage reached")
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
                 }
             }
         }
     }
 }
 
-// MARK: - Bento Quick Actions
+// MARK: - Mindful Hub Quick Actions (3D Sculptural Previews on Native Apple Cards)
 
-/// Quick-launch Bento grid for Meditation, Breath Coach, Quests, and the 3D Trophy Vault.
 struct BentoQuickActionsRow: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
@@ -127,38 +121,54 @@ struct BentoQuickActionsRow: View {
     let earnedAchievementsCount: Int
     let totalAchievementsCount: Int
 
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
 
-        LazyVGrid(columns: columns, spacing: 12) {
-            NavigationLink { MeditationLibraryView() } label: {
-                BentoQuickActionCard(
+        LazyVGrid(columns: columns, spacing: 10) {
+            NavigationLink(value: TodayRoute.meditation) {
+                BentoQuickActionTile(
                     title: "Meditate",
-                    description: L("Find calm and clarity with mindful practices"),
-                    systemImage: "moon.stars.fill", assetName: "med_cat_stress", accentColor: palette.calmIndigo, palette: palette
+                    badge: L("%lldm", MeditationLibrary.featured.displayMinutes),
+                    systemImage: "moon.stars.fill",
+                    artworkAsset: "med_cat_sleep",
+                    artworkShape: .rounded(12),
+                    accentColor: palette.calmIndigo,
+                    palette: palette
                 )
             }
-            NavigationLink { BreathCoachView() } label: {
-                BentoQuickActionCard(
+            NavigationLink(value: TodayRoute.breathing) {
+                BentoQuickActionTile(
                     title: "Breathing",
-                    description: L("Relieve stress and increase immediate focus"),
-                    systemImage: "wind", assetName: "breath_box", accentColor: palette.primaryAccent, palette: palette
+                    badge: "4-4-4",
+                    systemImage: "wind",
+                    artworkAsset: "breath_box",
+                    artworkShape: .rounded(12),
+                    accentColor: palette.breathTeal,
+                    palette: palette
                 )
             }
-            NavigationLink { ChallengeArenaView() } label: {
-                BentoQuickActionCard(
+            NavigationLink(value: TodayRoute.quests) {
+                BentoQuickActionTile(
                     title: "Quests",
-                    description: L("Join active goals and collect achievements"),
-                    systemImage: "flame.fill", assetName: "quest_1", accentColor: palette.secondaryAccent, palette: palette
+                    badge: "3",
+                    systemImage: "flame.fill",
+                    artworkAsset: "achievement_streak_7",
+                    artworkShape: .rounded(12),
+                    accentColor: palette.streakFlame,
+                    palette: palette
                 )
             }
-            NavigationLink { TrophyVaultView() } label: {
-                BentoQuickActionCard(
-                    title: "Trophy Vault",
-                    description: L("%lld of %lld unlocked", earnedAchievementsCount, totalAchievementsCount),
-                    systemImage: "trophy.fill", assetName: "achievement_first_step", accentColor: palette.secondaryAccent, palette: palette
+            NavigationLink(value: TodayRoute.trophyVault) {
+                BentoQuickActionTile(
+                    title: "Trophies",
+                    badge: "\(earnedAchievementsCount)/\(totalAchievementsCount)",
+                    systemImage: "trophy.fill",
+                    artworkAsset: "achievement_zen",
+                    artworkShape: .circle,
+                    accentColor: palette.accentGold,
+                    palette: palette
                 )
             }
         }
@@ -166,136 +176,73 @@ struct BentoQuickActionsRow: View {
     }
 }
 
-private struct BentoQuickActionCard: View {
+private struct BentoQuickActionTile: View {
     let title: LocalizedStringKey
-    let description: String
+    let badge: String
     let systemImage: String
-    let assetName: String
+    let artworkAsset: String?
+    let artworkShape: SanctuaryArtworkShape
     let accentColor: Color
     let palette: SanctuaryPalette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                iconBadge
-                Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(palette.textSecondary)
+        VStack(spacing: 6) {
+            if let artworkAsset, BundledAssetRegistry.hasImage(named: artworkAsset) {
+                SanctuaryArtworkPortal(
+                    assetName: artworkAsset,
+                    size: 44,
+                    shape: artworkShape,
+                    borderWidth: 0.75
+                )
+            } else {
+                Image(systemName: systemImage)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(accentColor)
+                    .symbolRenderingMode(.hierarchical)
+                    .frame(width: 44, height: 44)
+                    .background(accentColor.opacity(palette.isDark ? 0.16 : 0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
-                    .lineLimit(1).minimumScaleFactor(0.85)
-                Text(description).font(SanctuaryFont.roundedBody(12)).foregroundStyle(palette.textSecondary)
-                    .lineLimit(2).minimumScaleFactor(0.85).multilineTextAlignment(.leading)
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .topLeading)
-        .padding(14)
-        .sanctuaryCard(cornerRadius: SanctuaryRadius.card, tint: accentColor)
-    }
 
-    @ViewBuilder
-    private var iconBadge: some View {
-        if BundledAssetRegistry.hasImage(named: assetName) {
-            SanctuaryArtworkPortal(assetName: assetName, size: 40, shape: .rounded(14), borderWidth: 1.0, shadowRadius: 4)
-        } else {
-            ZStack {
-                Circle().fill(
-                    LinearGradient(
-                        colors: [accentColor.opacity(0.28), palette.primaryAccent.opacity(0.14)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    )
-                ).frame(width: 40, height: 40)
-                Image(systemName: systemImage).font(.system(size: 17, weight: .bold)).foregroundStyle(accentColor)
-            }
-            .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(palette.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+
+            Text(badge)
+                .font(.system(.caption2, design: .rounded).weight(.medium).monospacedDigit())
+                .foregroundStyle(palette.textSecondary)
+                .lineLimit(1)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .padding(.horizontal, 4)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 }
 
-// MARK: - 3D Intensity Selector
+// MARK: - Native Segmented Intensity Selector
 
-/// Compact segmented glass pill selector to tune today's adaptive practice intensity (Auto, Restore, Balanced, Energize).
 struct IntensitySelector3D: View {
-    @Environment(ThemeManager.self) private var themeManager
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var pillNS
-
     @Binding var selection: PracticeIntensity?
 
     private let options: [PracticeIntensity?] = [nil, .restore, .balanced, .energize]
 
     var body: some View {
-        let palette = themeManager.palette(for: colorScheme)
-
-        SanctuaryGlassGroup(spacing: 4) {
-            HStack(spacing: 4) {
-                ForEach(options, id: \.self) { opt in
-                    intensityChip(for: opt, palette: palette)
-                }
-            }
-            .padding(4)
-            .sanctuaryGlass(cornerRadius: SanctuaryRadius.card, interactive: true)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(L("Tune today's energy"))
-    }
-
-    private func intensityChip(for opt: PracticeIntensity?, palette: SanctuaryPalette) -> some View {
-        let isActive = (selection == opt)
-        let accent = accentColor(for: opt, palette: palette)
-        let activeForeground: Color = {
-            if palette.isDark { return .black }
-            return .white
-        }()
-        let activeGradient = LinearGradient(
-            colors: [accent, accent.opacity(0.86)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-
-        return Button {
-            let anim: Animation? = reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.78)
-            withAnimation(anim) { selection = opt }
-            HapticsManager.shared.playSelection()
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: opt?.icon ?? "wand.and.stars")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(isActive ? activeForeground : accent)
+        Picker(L("Tune today's energy"), selection: $selection) {
+            ForEach(options, id: \.self) { opt in
                 Text(opt?.title ?? L("intensity.auto"))
-                    .font(SanctuaryFont.roundedCaption(11))
-                    .foregroundStyle(isActive ? activeForeground : palette.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
-            .padding(.horizontal, 6)
-            .background {
-                if isActive {
-                    Capsule()
-                        .fill(activeGradient)
-                        .shadow(color: accent.opacity(0.28), radius: 8, y: 3)
-                        .matchedGeometryEffect(id: "intensityActivePill", in: pillNS)
-                }
+                    .tag(opt)
             }
         }
-        .buttonStyle(.tactile)
-    }
-
-    private func accentColor(for intensity: PracticeIntensity?, palette: SanctuaryPalette) -> Color {
-        switch intensity {
-        case .none, .restore: return palette.primaryAccent
-        case .balanced: return palette.accessibleTerracotta
-        case .energize: return palette.calmIndigo
-        }
+        .pickerStyle(.segmented)
+        .sensoryFeedback(.selection, trigger: selection)
+        .accessibilityLabel(L("Tune today's energy"))
     }
 }
 
-// MARK: - 3D Concentric Progress Hub
+// MARK: - Activity Progress Card
 
-/// Dual concentric rings displaying Weekly Goal completion and Yoga Level XP progress.
 struct ProgressHub3D: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
@@ -308,73 +255,87 @@ struct ProgressHub3D: View {
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
 
-        HStack(spacing: 20) {
+        HStack(spacing: 18) {
             concentricRings(palette: palette)
             metricsColumn(palette: palette)
             Spacer(minLength: 0)
         }
-        .padding(18).sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+        .padding(16)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     private func concentricRings(palette: SanctuaryPalette) -> some View {
         let outerTrim = CGFloat(max(0.0, min(weeklyProgress, 1.0)))
         let innerTrim = CGFloat(max(0.0, min(xpProgress, 1.0)))
-        let ringAnim: Animation? = reduceMotion ? nil : .easeOut(duration: 0.55)
+        let ringAnim = SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)
 
         return ZStack {
-            Circle().stroke(palette.border, lineWidth: 10).frame(width: 90, height: 90)
-            Circle().stroke(palette.border, lineWidth: 10).frame(width: 66, height: 66)
-            Circle().trim(from: 0, to: outerTrim)
-                .stroke(
-                    LinearGradient(colors: [palette.primaryAccent, palette.primaryAccent.opacity(0.65)], startPoint: .top, endPoint: .bottom),
-                    style: StrokeStyle(lineWidth: 10, lineCap: .round)
-                )
-                .frame(width: 90, height: 90).rotationEffect(.degrees(-90))
-                .shadow(color: outerTrim > 0 ? palette.primaryAccent.opacity(0.28) : .clear, radius: 5)
+            Circle().stroke(palette.accentSurface, lineWidth: 9).frame(width: 82, height: 82)
+            Circle().stroke(palette.subtleFill, lineWidth: 9).frame(width: 60, height: 60)
+
+            Circle()
+                .trim(from: 0, to: outerTrim)
+                .stroke(palette.primaryAccent, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                .frame(width: 82, height: 82)
+                .rotationEffect(.degrees(-90))
                 .animation(ringAnim, value: outerTrim)
-            Circle().trim(from: 0, to: innerTrim)
-                .stroke(
-                    LinearGradient(colors: [palette.secondaryAccent, palette.primaryAccent], startPoint: .top, endPoint: .bottom),
-                    style: StrokeStyle(lineWidth: 10, lineCap: .round)
-                )
-                .frame(width: 66, height: 66).rotationEffect(.degrees(-90))
-                .shadow(color: innerTrim > 0 ? palette.secondaryAccent.opacity(0.28) : .clear, radius: 5)
+
+            Circle()
+                .trim(from: 0, to: innerTrim)
+                .stroke(palette.streakFlame, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                .frame(width: 60, height: 60)
+                .rotationEffect(.degrees(-90))
                 .animation(ringAnim, value: innerTrim)
-            Image(systemName: "sparkles").font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.primaryAccent)
+
+            Text("\(level)")
+                .font(.system(.subheadline, design: .rounded).bold().monospacedDigit())
+                .foregroundStyle(palette.textPrimary)
         }
-        .frame(width: 100, height: 100)
+        .frame(width: 88, height: 88)
         .accessibilityHidden(true)
     }
 
     private func metricsColumn(palette: SanctuaryPalette) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let numAnim = SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)
+
+        return VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Weekly Goal").font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textSecondary)
+                Text("Weekly Goal")
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
                 HStack(alignment: .lastTextBaseline, spacing: 4) {
-                    Text("\(weeklyDone)").font(SanctuaryFont.roundedMetric(20)).foregroundStyle(palette.primaryAccent)
+                    Text("\(weeklyDone)")
+                        .font(SanctuaryFont.roundedMetric(20))
+                        .foregroundStyle(palette.textPrimary)
                         .contentTransition(reduceMotion ? .identity : .numericText())
-                        .animation(reduceMotion ? nil : .snappy, value: weeklyDone)
-                    Text(L("/ %lld days", weeklyTarget)).font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textSecondary)
+                        .animation(numAnim, value: weeklyDone)
+                    Text(L("/ %lld days", weeklyTarget))
+                        .font(.footnote)
+                        .foregroundStyle(palette.textSecondary)
                 }
             }
+
             VStack(alignment: .leading, spacing: 2) {
-                Text(L("Yoga Level %lld", level)).font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textSecondary)
-                    .contentTransition(reduceMotion ? .identity : .numericText())
-                    .animation(reduceMotion ? nil : .snappy, value: level)
+                Text(L("Yoga Level %lld", level))
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
                 HStack(alignment: .lastTextBaseline, spacing: 4) {
-                    Text("\(xpInto)").font(SanctuaryFont.roundedMetric(16)).foregroundStyle(palette.secondaryAccent)
+                    Text("\(xpInto)")
+                        .font(SanctuaryFont.roundedMetric(16))
+                        .foregroundStyle(palette.primaryAccent)
                         .contentTransition(reduceMotion ? .identity : .numericText())
-                        .animation(reduceMotion ? nil : .snappy, value: xpInto)
-                    Text("/ \(L("%lld XP", xpNext))").font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textSecondary)
+                        .animation(numAnim, value: xpInto)
+                    Text("/ \(L("%lld XP", xpNext))")
+                        .font(.footnote)
+                        .foregroundStyle(palette.textSecondary)
                 }
             }
         }
     }
 }
 
-// MARK: - Bento Stats Card
+// MARK: - Unified Activity Metrics Strip
 
-/// Row of three quick-tap stats pills for Minutes, Streak, and Mood.
 struct BentoStatsCard: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
@@ -386,25 +347,57 @@ struct BentoStatsCard: View {
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
 
-        HStack(spacing: 12) {
+        HStack(spacing: 0) {
             Button(action: onTapMinutes) {
-                BentoStatPill(title: "Minutes", value: "\(minutes)", icon: "clock.fill", color: palette.primaryAccent, palette: palette, isNumeric: true)
-            }
-            Button(action: onTapStreak) {
-                BentoStatPill(
-                    title: "Streak", value: "\(streak)", icon: "flame.fill",
-                    color: palette.secondaryAccent, palette: palette, isNumeric: true, bounceTrigger: streak
+                StatStripColumn(
+                    title: "Minutes",
+                    value: "\(minutes)",
+                    icon: "clock.fill",
+                    color: palette.primaryAccent,
+                    palette: palette,
+                    isNumeric: true
                 )
             }
+
+            Divider()
+                .overlay(palette.border)
+                .frame(height: 36)
+
+            Button(action: onTapStreak) {
+                StatStripColumn(
+                    title: "Streak",
+                    value: "\(streak)",
+                    icon: "flame.fill",
+                    color: palette.streakFlame,
+                    palette: palette,
+                    isNumeric: true,
+                    bounceTrigger: streak
+                )
+            }
+
+            Divider()
+                .overlay(palette.border)
+                .frame(height: 36)
+
             Button(action: onTapMood) {
-                BentoStatPill(title: "Mood", value: mood, icon: "heart.fill", color: palette.calmIndigo, palette: palette, isNumeric: false)
+                StatStripColumn(
+                    title: "Mood",
+                    value: mood,
+                    icon: "heart.fill",
+                    color: palette.calmIndigo,
+                    palette: palette,
+                    isNumeric: false
+                )
             }
         }
-        .buttonStyle(.tactile).frame(maxWidth: .infinity)
+        .buttonStyle(.plain)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 }
 
-private struct BentoStatPill: View {
+private struct StatStripColumn: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let title: LocalizedStringKey
@@ -416,17 +409,26 @@ private struct BentoStatPill: View {
     var bounceTrigger: Int?
 
     var body: some View {
-        VStack(spacing: 8) {
-            ZStack {
-                Circle().fill(color.opacity(0.16)).frame(width: 36, height: 36)
-                Image(systemName: icon).font(.system(size: 16, weight: .bold)).foregroundStyle(color).sanctuarySymbolBounce(value: bounceTrigger)
+        VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(color)
+                    .sanctuarySymbolBounce(value: bounceTrigger)
+                Text(value)
+                    .font(isNumeric ? SanctuaryFont.roundedMetric(18) : .subheadline.weight(.semibold))
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .contentTransition(reduceMotion ? .identity : (isNumeric ? .numericText() : .opacity))
+                    .animation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion), value: value)
             }
-            Text(value).font(SanctuaryFont.roundedMetric(18)).foregroundStyle(palette.textPrimary).lineLimit(1).minimumScaleFactor(0.75)
-                .contentTransition(reduceMotion ? .identity : (isNumeric ? .numericText() : .opacity))
-                .animation(reduceMotion ? nil : .snappy, value: value)
-            Text(title).font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.textSecondary)
-                .lineLimit(1).minimumScaleFactor(0.8)
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(palette.textSecondary)
+                .lineLimit(1)
         }
-        .frame(maxWidth: .infinity).padding(.vertical, 14).padding(.horizontal, 6).sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .contentShape(Rectangle())
     }
 }

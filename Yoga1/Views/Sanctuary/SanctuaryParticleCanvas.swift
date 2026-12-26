@@ -89,8 +89,8 @@ struct SanctuaryParticleCanvas: View {
             context.fill(Path(ellipseIn: coreRect), with: .color(sparkColor.opacity(0.88 * pulse)))
         } else {
             let petalColor = seed.warmTone
-                ? Color(hex: 0xE8A598).opacity(0.72)
-                : Color(hex: 0xC96F4B).opacity(0.45)
+                ? SanctuaryPalette.day.breathTeal.opacity(0.45)
+                : SanctuaryPalette.day.primaryAccent.opacity(0.38)
             let angle = Angle.radians(elapsed * 0.8 + seed.phase)
             var localContext = context
             localContext.translateBy(x: x, y: y)

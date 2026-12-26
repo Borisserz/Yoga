@@ -13,6 +13,26 @@ nonisolated struct HealthKitBatchSyncReport: Equatable, Sendable {
     let failed: Int
 }
 
+nonisolated struct HealthReadinessSnapshot: Equatable, Sendable {
+    let sleepHours: Double?
+    let hrvMilliseconds: Double?
+    let recommendedIntensity: PracticeIntensity
+    let headline: String
+    let fetchedAt: Date
+
+    var formattedMetrics: String {
+        var parts: [String] = []
+        if let sleepHours {
+            let totalMins = Int((sleepHours * 60).rounded())
+            parts.append("Sleep \(totalMins / 60)h \(totalMins % 60)m")
+        }
+        if let hrvMilliseconds {
+            parts.append("HRV \(Int(hrvMilliseconds.rounded()))ms")
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
 /// HealthKit auth + writes. Patterns aligned with FoodTracker:
 /// - prompt only when status is `.notDetermined`
 /// - always re-read `authorizationStatus(for:)` after request (never invent granted)
@@ -31,6 +51,8 @@ final class HealthKitManager {
     var isAuthorized: Bool = false
     /// True when all HealthKit write types have been explicitly denied by the user.
     var isAllDenied: Bool = false
+    /// Latest Apple Health Sleep & HRV recovery readiness snapshot for adapting Today's practice.
+    var readinessSnapshot: HealthReadinessSnapshot?
 
     private var isResettingState = false
 
@@ -60,6 +82,18 @@ final class HealthKitManager {
 
     private var typesToWrite: Set<HKSampleType> {
         [mindfulType, workoutType, activeEnergyType]
+    }
+
+    private var sleepType: HKCategoryType {
+        HKCategoryType(.sleepAnalysis)
+    }
+
+    private var hrvType: HKQuantityType {
+        HKQuantityType(.heartRateVariabilitySDNN)
+    }
+
+    private var typesToRead: Set<HKObjectType> {
+        [sleepType, hrvType]
     }
 
     init() {
@@ -141,7 +175,7 @@ final class HealthKitManager {
         // FoodTracker pattern: don't over-request; respect prior denial.
         if writeStatuses().contains(.notDetermined) {
             do {
-                try await healthStore.requestAuthorization(toShare: typesToWrite, read: [])
+                try await healthStore.requestAuthorization(toShare: typesToWrite, read: typesToRead)
             } catch {
                 #if DEBUG
                 print("HealthKit authorization failed: \(error.localizedDescription)")
@@ -151,6 +185,97 @@ final class HealthKitManager {
 
         // requestAuthorization "success" ≠ user granted — always re-check.
         refreshAuthorizationStatus()
+        if isAuthorized {
+            await refreshReadiness()
+        }
+    }
+
+    /// Evaluates sleep duration and HRV into an adaptive Yoga practice readiness recommendation.
+    nonisolated static func evaluateReadiness(
+        sleepHours: Double?,
+        hrvMilliseconds: Double?,
+        now: Date = Date()
+    ) -> HealthReadinessSnapshot? {
+        guard sleepHours != nil || hrvMilliseconds != nil else { return nil }
+
+        let lowSleep = (sleepHours ?? 7.5) < 6.5
+        let lowHRV = (hrvMilliseconds ?? 50.0) < 35.0
+        let highSleep = (sleepHours ?? 0.0) >= 7.5
+        let strongHRV = hrvMilliseconds.map { $0 >= 55.0 } ?? true
+
+        if lowSleep || lowHRV {
+            return HealthReadinessSnapshot(
+                sleepHours: sleepHours,
+                hrvMilliseconds: hrvMilliseconds,
+                recommendedIntensity: .restore,
+                headline: "Light recovery today — a gentle restorative flow is recommended.",
+                fetchedAt: now
+            )
+        } else if highSleep && strongHRV {
+            return HealthReadinessSnapshot(
+                sleepHours: sleepHours,
+                hrvMilliseconds: hrvMilliseconds,
+                recommendedIntensity: .energize,
+                headline: "Well rested — your body is ready for an energizing practice.",
+                fetchedAt: now
+            )
+        } else {
+            return HealthReadinessSnapshot(
+                sleepHours: sleepHours,
+                hrvMilliseconds: hrvMilliseconds,
+                recommendedIntensity: .balanced,
+                headline: "Steady recovery — a balanced flow matches your rhythm today.",
+                fetchedAt: now
+            )
+        }
+    }
+
+    /// Fetches last 24h Sleep & HRV from Apple Health when available and updates `readinessSnapshot`.
+    func refreshReadiness() async {
+        guard isAvailable, isAuthorized else { return }
+        let now = Date()
+        let lookback = now.addingTimeInterval(-24 * 3600)
+
+        async let sleep = fetchSleepHours(start: lookback, end: now)
+        async let hrv = fetchLatestHRV(start: lookback, end: now)
+        let (sleepHours, hrvMs) = await (sleep, hrv)
+        readinessSnapshot = Self.evaluateReadiness(sleepHours: sleepHours, hrvMilliseconds: hrvMs, now: now)
+    }
+
+    private func fetchSleepHours(start: Date, end: Date) async -> Double? {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.categorySample(type: sleepType, predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
+            limit: 64
+        )
+        guard let samples = try? await descriptor.result(for: healthStore), !samples.isEmpty else {
+            return nil
+        }
+        let asleepValues: Set<Int> = [
+            HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
+            HKCategoryValueSleepAnalysis.asleepCore.rawValue,
+            HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
+            HKCategoryValueSleepAnalysis.asleepREM.rawValue
+        ]
+        let totalSeconds = samples
+            .filter { asleepValues.contains($0.value) }
+            .reduce(0.0) { $0 + max(0, $1.endDate.timeIntervalSince($1.startDate)) }
+        guard totalSeconds > 600 else { return nil }
+        return totalSeconds / 3600.0
+    }
+
+    private func fetchLatestHRV(start: Date, end: Date) async -> Double? {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: hrvType, predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
+            limit: 1
+        )
+        guard let sample = try? await descriptor.result(for: healthStore).first else {
+            return nil
+        }
+        return sample.quantity.doubleValue(for: HKUnit.secondUnit(with: .milli))
     }
 
     /// Routes a completed practice to either a `.yoga` workout with active calories or a `.mindfulSession`.

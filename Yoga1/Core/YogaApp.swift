@@ -66,6 +66,7 @@ struct YogaApp: App {
     @State private var aiProxy = AIProxyService.shared
     @State private var languageManager = AppLanguageManager.shared
     @State private var networkMonitor = NetworkMonitor.shared
+    @State private var circadianReferenceDate = Date()
     @Environment(\.scenePhase) private var scenePhase
 
     private let modelContainer: ModelContainer
@@ -121,15 +122,23 @@ struct YogaApp: App {
             .environment(languageManager)
             .environment(networkMonitor)
             .environment(\.locale, languageManager.currentLocale)
-            .preferredColorScheme(themeManager.preferredColorScheme)
+            .preferredColorScheme(themeManager.circadianColorScheme(at: circadianReferenceDate))
             .onChange(of: scenePhase) { _, newPhase in
                 audioEngine.handleScenePhase(newPhase)
-                if newPhase == .active {
+                if newPhase == .background {
+                    PoseAudioGuidePlayer.shared.stop()
+                } else if newPhase == .active {
+                    circadianReferenceDate = Date()
                     Task { await versionManager.checkForUpdates() }
                 }
             }
             .task {
                 await versionManager.checkForUpdates()
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(60))
+                    guard !Task.isCancelled else { break }
+                    circadianReferenceDate = Date()
+                }
             }
         }
         .modelContainer(modelContainer)
@@ -178,6 +187,7 @@ private struct RootContainerView: View {
                 if UserDefaults.standard.bool(forKey: AppState.pendingLocalWipeKey) {
                     isCompletingLocalWipe = true
                     Task { @MainActor in
+                        FlexibilitySnapshotStore.shared.deleteAll()
                         NotificationManager.shared.clearYogaNotifications()
                         LiveActivityManager.shared.endAllIfNeeded()
                         AnalyticsManager.shared.resetAnalyticsData()

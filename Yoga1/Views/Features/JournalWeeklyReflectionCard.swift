@@ -8,7 +8,7 @@ private struct PersistedWeeklyReflection: Codable, Equatable {
     let updatedAt: Date
 }
 
-/// Weekly AI & Smart Offline reflection card displayed at the top of `JournalView`.
+/// Clean native weekly reflection card for `JournalView` (zero nested borders).
 struct JournalWeeklyReflectionCard: View {
     @Environment(AIProxyService.self) private var aiProxy
     @Environment(\.modelContext) private var modelContext
@@ -30,40 +30,23 @@ struct JournalWeeklyReflectionCard: View {
         VStack(alignment: .leading, spacing: 14) {
             headerRow
             reflectionBody
+
             if let noticeKey = aiProxy.lastFallbackReason, !noticeKey.isEmpty {
-                HStack(spacing: 8) {
-                    Image(systemName: "info.circle.fill")
-                        .foregroundStyle(palette.secondaryAccent)
-                    Text(LocalizedStringKey(noticeKey))
-                        .font(SanctuaryFont.roundedCaption(12))
-                        .foregroundStyle(palette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 4)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .background(palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+                Label(LocalizedStringKey(noticeKey), systemImage: "info.circle")
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
             }
+
             if !networkMonitor.isConnected {
-                HStack(spacing: 8) {
-                    Image(systemName: "wifi.slash")
-                        .foregroundStyle(palette.secondaryAccent)
-                    Text("Offline — Smart Offline reflections active")
-                        .font(SanctuaryFont.roundedCaption(12))
-                        .foregroundStyle(palette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 4)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.9), in: Capsule())
-                .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+                Label("Offline — Smart Offline reflections active", systemImage: "wifi.slash")
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
             }
+
             actionsRow
         }
-        .padding(18)
-        .sanctuaryCard(cornerRadius: SanctuaryRadius.card, tint: palette.primaryAccent.opacity(palette.isDark ? 0.14 : 0.09))
+        .padding(16)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
         .sheet(
             isPresented: $showAIConsent,
             onDismiss: {
@@ -90,21 +73,12 @@ struct JournalWeeklyReflectionCard: View {
 
     private var headerRow: some View {
         HStack(spacing: 10) {
-            ZStack {
-                Circle()
-                    .fill(palette.primaryAccent.opacity(0.15))
-                    .frame(width: 34, height: 34)
-                Image(systemName: "sparkles")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(palette.primaryAccent)
-            }
-
             VStack(alignment: .leading, spacing: 2) {
                 Text("AI Weekly Reflection")
-                    .font(SanctuaryFont.serifTitle(18))
+                    .font(.headline)
                     .foregroundStyle(palette.textPrimary)
                 Text(entries.isEmpty ? "Based on your current mood" : "Based on your recent check-ins")
-                    .font(SanctuaryFont.roundedCaption(11))
+                    .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
 
@@ -116,13 +90,8 @@ struct JournalWeeklyReflectionCard: View {
                 showAIConsent = true
             } label: {
                 Label("Privacy", systemImage: "lock.shield")
-                    .font(SanctuaryFont.roundedCaption(11))
+                    .font(.footnote.weight(.medium))
                     .foregroundStyle(palette.primaryAccent)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(palette.primaryAccent.opacity(0.12), in: Capsule())
             }
             .buttonStyle(.plain)
         }
@@ -131,9 +100,11 @@ struct JournalWeeklyReflectionCard: View {
     @ViewBuilder
     private var reflectionBody: some View {
         if let saved = savedReflection {
+            Divider().overlay(palette.border)
+
             VStack(alignment: .leading, spacing: 10) {
                 Text(saved.reflection)
-                    .font(SanctuaryFont.roundedBody(14))
+                    .font(.subheadline)
                     .foregroundStyle(palette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .lineSpacing(3)
@@ -141,11 +112,11 @@ struct JournalWeeklyReflectionCard: View {
                 HStack(spacing: 8) {
                     if let focus = saved.suggestedFocus, !focus.isEmpty {
                         Label(focus, systemImage: "leaf.fill")
-                            .font(SanctuaryFont.roundedCaption(11))
-                            .foregroundStyle(palette.secondaryAccent)
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(palette.primaryAccent)
                             .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(palette.secondaryAccent.opacity(0.13), in: Capsule())
+                            .padding(.vertical, 5)
+                            .background(palette.accentSurface, in: Capsule())
                     }
 
                     Spacer(minLength: 4)
@@ -154,45 +125,38 @@ struct JournalWeeklyReflectionCard: View {
                         saved.isAIGenerated ? "Cloud AI" : "Smart Offline",
                         systemImage: saved.isAIGenerated ? "sparkles" : "cpu"
                     )
-                    .font(SanctuaryFont.roundedCaption(10))
+                    .font(.caption)
                     .foregroundStyle(palette.textSecondary)
                 }
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(palette.elevatedSurface.opacity(palette.isDark ? 0.56 : 0.78), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
         } else {
             Text("Summarize themes from your recent check-ins and get a mindful focus for your next practice.")
-                .font(SanctuaryFont.roundedBody(13))
+                .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var actionsRow: some View {
-        let fg: Color = palette.isDark ? .black : .white
-
-        return HStack(spacing: 10) {
+        HStack(spacing: 10) {
             Button {
                 Task { await runReflection() }
             } label: {
                 HStack(spacing: 8) {
                     if isReflecting {
                         ProgressView()
-                            .tint(fg)
+                            .tint(palette.onPrimaryAccent)
                         Text("Reflecting...")
                     } else {
                         Image(systemName: "sparkles")
                         Text("Reflect on Week")
                     }
                 }
-                .font(SanctuaryFont.roundedTitle(14))
-                .foregroundStyle(fg)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(palette.onPrimaryAccent)
                 .lineLimit(1)
-                .minimumScaleFactor(0.78)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
+                .minimumScaleFactor(0.82)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .background(palette.primaryAccent, in: Capsule())
             }
             .disabled(isReflecting)
@@ -205,14 +169,12 @@ struct JournalWeeklyReflectionCard: View {
                     showAIConsent = true
                 } label: {
                     Label("Cloud AI", systemImage: "cloud")
-                        .font(SanctuaryFont.roundedTitle(13))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.primaryAccent)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.78)
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
-                        .background(palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.85), in: Capsule())
-                        .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+                        .frame(minHeight: 44)
+                        .background(palette.accentSurface, in: Capsule())
                 }
                 .buttonStyle(.tactile)
             }
@@ -235,7 +197,7 @@ struct JournalWeeklyReflectionCard: View {
             isAIGenerated: result.isAIGenerated,
             updatedAt: Date()
         )
-        let anim: Animation? = reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)
+        let anim = SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)
         withAnimation(anim) {
             savedReflection = summary
         }

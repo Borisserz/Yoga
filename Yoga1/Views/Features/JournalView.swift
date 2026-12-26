@@ -16,15 +16,21 @@ private enum JournalFullScreen: Identifiable {
     }
 }
 
+private enum ProgressSegment: Int, CaseIterable, Identifiable {
+    case overview
+    case body
+    case journal
+
+    var id: Int { rawValue }
+}
+
 struct JournalView: View {
     @Environment(AppState.self) private var app
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \JournalEntryModel.date, order: .reverse) private var storedJournalEntries: [JournalEntryModel]
 
-    @State private var animateBackground = false
-    @State private var timelineNodePulse = false
+    @State private var selectedSegment: ProgressSegment = .overview
     @State private var isRootVisible = true
     @State private var selectedPose: YogaPose?
     @State private var activeFullScreen: JournalFullScreen?
@@ -48,20 +54,20 @@ struct JournalView: View {
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
-        let shouldAnimateBackdrop = animateBackground && isRootVisible && activeFullScreen == nil && selectedPose == nil
 
         NavigationStack {
-            ZStack {
-                SanctuaryBackdropView(animate: shouldAnimateBackdrop)
+            ScrollView {
+                VStack(spacing: 18) {
+                    Picker("Progress", selection: $selectedSegment) {
+                        Text("Weekly Activity").tag(ProgressSegment.overview)
+                        Text("Balance Lotus").tag(ProgressSegment.body)
+                        Text("Journal History").tag(ProgressSegment.journal)
+                    }
+                    .pickerStyle(.segmented)
+                    .sensoryFeedback(.selection, trigger: selectedSegment)
 
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 22) {
-                        JournalWeeklyReflectionCard(
-                            entries: recentReflectionInputs,
-                            latestEntryModel: storedJournalEntries.first,
-                            palette: palette
-                        )
-
+                    switch selectedSegment {
+                    case .overview:
                         WeeklyActivityCard(
                             weeklyActivity: app.weeklyActivity,
                             completedMinutes: app.completedMinutes,
@@ -70,6 +76,13 @@ struct JournalView: View {
                             palette: palette
                         )
 
+                        JournalWeeklyReflectionCard(
+                            entries: recentReflectionInputs,
+                            latestEntryModel: storedJournalEntries.first,
+                            palette: palette
+                        )
+
+                    case .body:
                         WeeklyBodyHeatmapCard(
                             sessions: app.sessions,
                             levelKey: app.onboardingLevelKey,
@@ -79,12 +92,15 @@ struct JournalView: View {
                             activeFullScreen = .quickPlan(plan)
                         }
 
+                        FlexibilityProgressCard(sessions: app.sessions) { pose in
+                            activeFullScreen = .camera(pose)
+                        }
+
                         PoseMasteryCardView(sessions: app.sessions) { pose in
                             selectedPose = pose
                         }
 
-                        SanctuaryQuickLinkCard(totalXP: app.totalXP, palette: palette)
-
+                    case .journal:
                         ReflectionEditorCard(palette: palette) { savedText in
                             app.addEntry(savedText)
                             HapticsManager.shared.playSuccess()
@@ -92,14 +108,22 @@ struct JournalView: View {
 
                         journalHistorySection(palette: palette)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
+            .scrollIndicators(.hidden)
+            .background(palette.background.ignoresSafeArea())
             .onAppear { isRootVisible = true }
             .onDisappear { isRootVisible = false }
-            .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
             .navigationTitle("Progress")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    CircadianLiveClockPill()
+                }
+            }
             .sheet(item: $selectedPose, onDismiss: {
                 if let pending = pendingFullScreen {
                     pendingFullScreen = nil
@@ -126,17 +150,6 @@ struct JournalView: View {
                     GuidedSessionView(plan: plan)
                 }
             }
-            .onAppear {
-                animateBackground = !reduceMotion
-                if reduceMotion {
-                    timelineNodePulse = false
-                } else {
-                    withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
-                        timelineNodePulse = true
-                    }
-                }
-            }
-            .onDisappear { animateBackground = false }
         }
     }
 
@@ -150,53 +163,37 @@ struct JournalView: View {
     @ViewBuilder
     private func journalHistorySection(palette: SanctuaryPalette) -> some View {
         if app.journalEntries.isEmpty {
-            VStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(palette.primaryAccent.opacity(0.14))
-                        .frame(width: 60, height: 60)
-                    Image(systemName: "book.closed")
-                        .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(palette.primaryAccent)
-                }
-                Text("Your journal is empty")
-                    .font(SanctuaryFont.serifTitle(17))
-                    .foregroundStyle(palette.textPrimary)
-                Text("Save your first reflection above — it will show up here as the start of your practice story.")
-                    .font(SanctuaryFont.roundedBody(13))
-                    .foregroundStyle(palette.textSecondary)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(22)
+            ContentUnavailableView(
+                "Your journal is empty",
+                systemImage: "book.closed",
+                description: Text("Save your first reflection above — it will show up here as the start of your practice story.")
+            )
+            .padding(.vertical, 24)
             .frame(maxWidth: .infinity)
-            .sanctuaryGlass(cornerRadius: 22)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
         } else {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 12) {
                 Text("Journal History")
-                    .font(SanctuaryFont.serifTitle(20))
+                    .font(SanctuaryFont.sectionTitle)
                     .foregroundStyle(palette.textPrimary)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 2)
 
-                ForEach(Array(app.journalEntries.enumerated()), id: \.element.id) { index, entry in
-                    JournalEntryRow(
-                        entry: entry,
-                        index: index,
-                        isFirst: index == 0,
-                        isLast: index == app.journalEntries.count - 1,
-                        timelineNodePulse: timelineNodePulse,
-                        entryDateFormatter: entryDateFormatter,
-                        palette: palette
-                    )
+                LazyVStack(spacing: 12) {
+                    ForEach(app.journalEntries) { entry in
+                        JournalEntryRow(
+                            entry: entry,
+                            entryDateFormatter: entryDateFormatter,
+                            palette: palette
+                        )
+                    }
                 }
             }
-            .padding(.top, 4)
         }
     }
 }
 
 private struct WeeklyActivityCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isChartAnimated = false
     @State private var selectedDay: String?
 
     let weeklyActivity: [(label: String, minutes: Int)]
@@ -216,22 +213,24 @@ private struct WeeklyActivityCard: View {
 
     var body: some View {
         let maxMinutes = max(dailyGoalMinutes, weeklyActivity.map(\.minutes).max() ?? 0, 10)
-        let yUpperBound = Double(maxMinutes) + max(4.0, Double(maxMinutes) * 0.18)
+        let yUpperBound = Double(maxMinutes) + max(5.0, Double(maxMinutes) * 0.22)
 
-        return VStack(alignment: .leading, spacing: 18) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Weekly Activity")
-                        .font(SanctuaryFont.serifTitle(20))
+                        .font(SanctuaryFont.sectionTitle)
                         .foregroundStyle(palette.textPrimary)
                     Text("Your practice consistency this week")
-                        .font(SanctuaryFont.roundedBody(12))
+                        .font(.footnote)
                         .foregroundStyle(palette.textSecondary)
                 }
                 Spacer()
-                Image(systemName: "waveform.path.ecg")
-                    .font(.title3)
-                    .foregroundStyle(palette.primaryAccent)
+                if dailyGoalMinutes > 0 {
+                    Text(L("Goal: %lld min", dailyGoalMinutes))
+                        .font(.system(.footnote, design: .rounded).weight(.medium).monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                }
             }
 
             if !hasWeeklyPractice {
@@ -249,35 +248,22 @@ private struct WeeklyActivityCard: View {
                         let isHighlighted = selectedDay == nil || selectedDay == item.element.label
                         BarMark(
                             x: .value("Day", item.element.label),
-                            y: .value("Minutes", isChartAnimated ? Double(item.element.minutes) : 0.0)
+                            y: .value("Minutes", Double(item.element.minutes))
                         )
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [palette.primaryAccent, palette.secondaryAccent],
-                                startPoint: .bottom,
-                                endPoint: .top
-                            )
-                        )
+                        .foregroundStyle(palette.primaryAccent)
                         .opacity(isHighlighted ? 1.0 : 0.35)
                         .cornerRadius(6)
                     }
 
                     if dailyGoalMinutes > 0 {
                         RuleMark(y: .value("Daily Goal", dailyGoalMinutes))
-                            .lineStyle(StrokeStyle(lineWidth: 1.2, dash: [4, 4]))
-                            .foregroundStyle(palette.secondaryAccent.opacity(0.65))
-                            .annotation(position: .top, alignment: .trailing) {
-                                if selectedSlot == nil {
-                                    Text(L("Goal: %lld min", dailyGoalMinutes))
-                                        .font(SanctuaryFont.roundedCaption(9))
-                                        .foregroundStyle(palette.secondaryAccent)
-                                }
-                            }
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                            .foregroundStyle(palette.textTertiary)
                     }
 
                     if let slot = selectedSlot {
                         RuleMark(x: .value("Day", slot.label))
-                            .foregroundStyle(palette.primaryAccent.opacity(0.28))
+                            .foregroundStyle(palette.primaryAccent.opacity(0.25))
                             .lineStyle(StrokeStyle(lineWidth: 1.5))
                             .annotation(
                                 position: .top,
@@ -286,12 +272,11 @@ private struct WeeklyActivityCard: View {
                                 overflowResolution: .init(x: .fit(to: .chart), y: .disabled)
                             ) {
                                 Text("\(slot.label) · \(L("%lld min", slot.minutes))")
-                                    .font(SanctuaryFont.roundedCaption(11))
+                                    .font(.system(.caption, design: .rounded).weight(.semibold).monospacedDigit())
                                     .foregroundStyle(palette.textPrimary)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
-                                    .background(palette.elevatedSurface.opacity(0.95), in: Capsule())
-                                    .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+                                    .background(palette.elevatedSurface, in: Capsule())
                             }
                     }
                 }
@@ -299,48 +284,79 @@ private struct WeeklyActivityCard: View {
                 .chartXSelection(value: $selectedDay)
                 .chartYAxis {
                     AxisMarks(position: .leading) { _ in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [4, 4])).foregroundStyle(palette.border)
-                        AxisValueLabel().foregroundStyle(palette.textSecondary).font(SanctuaryFont.roundedCaption(10))
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(palette.border)
+                        AxisValueLabel()
+                            .foregroundStyle(palette.textSecondary)
+                            .font(.caption)
                     }
                 }
                 .chartXAxis {
                     AxisMarks { _ in
-                        AxisGridLine().foregroundStyle(palette.border.opacity(0.4))
-                        AxisValueLabel().foregroundStyle(palette.textPrimary).font(SanctuaryFont.roundedCaption(10))
+                        AxisValueLabel()
+                            .foregroundStyle(palette.textPrimary)
+                            .font(.caption)
                     }
                 }
-                .frame(height: 170)
-                .padding(.vertical, 4)
+                .frame(height: 176)
                 .accessibilityLabel("Weekly practice minutes chart")
-                .onChange(of: selectedDay) { oldValue, newValue in
-                    if newValue != nil, newValue != oldValue {
-                        HapticsManager.shared.playSelection()
-                    }
-                }
-                .onAppear {
-                    if reduceMotion {
-                        isChartAnimated = true
-                    } else {
-                        withAnimation(.spring(response: 0.8, dampingFraction: 0.72).delay(0.15)) {
-                            isChartAnimated = true
-                        }
-                    }
-                }
+                .sensoryFeedback(.selection, trigger: selectedDay)
             }
 
-            HStack(spacing: 12) {
-                StatBadge(title: "Total minutes", value: "\(completedMinutes)", icon: "clock.fill", accent: palette.primaryAccent, palette: palette)
-                StatBadge(title: "Streak", value: "\(streakDays)", icon: "flame.fill", accent: palette.secondaryAccent, palette: palette)
+            Divider().overlay(palette.border)
+
+            HStack(spacing: 0) {
+                InlineMetricBlock(
+                    title: "Total minutes",
+                    value: "\(completedMinutes)",
+                    icon: "clock.fill",
+                    accent: palette.primaryAccent,
+                    palette: palette
+                )
+
+                Divider()
+                    .overlay(palette.border)
+                    .frame(height: 36)
+
+                InlineMetricBlock(
+                    title: "Streak",
+                    value: "\(streakDays)",
+                    icon: "flame.fill",
+                    accent: palette.streakFlame,
+                    palette: palette
+                )
             }
         }
-            .padding(20)
+        .padding(18)
         .sanctuaryCard(cornerRadius: SanctuaryRadius.hero)
     }
 }
 
-private struct WeeklyBodyHeatmapCard: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+private struct InlineMetricBlock: View {
+    let title: LocalizedStringKey
+    let value: String
+    let icon: String
+    let accent: Color
+    let palette: SanctuaryPalette
 
+    var body: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(accent)
+                Text(value)
+                    .font(SanctuaryFont.roundedMetric(22))
+                    .foregroundStyle(palette.textPrimary)
+            }
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(palette.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+private struct WeeklyBodyHeatmapCard: View {
     let sessions: [SessionRecord]
     let levelKey: String
     let palette: SanctuaryPalette
@@ -348,6 +364,7 @@ private struct WeeklyBodyHeatmapCard: View {
     let onPracticeZone: (DailyPlan) -> Void
 
     @State private var selectedZone: BodyFocusZone?
+    @State private var showAnatomicalBody = true
     @State private var summary: WeeklyBodyHeatmapSummary
 
     init(
@@ -367,80 +384,91 @@ private struct WeeklyBodyHeatmapCard: View {
 
     var body: some View {
         let activeZone = selectedZone ?? summary.dominantZone ?? summary.neglectedZones.first
-        let selectAnim: Animation? = reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)
 
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Balance Lotus")
-                        .font(SanctuaryFont.serifTitle(20))
+                        .font(SanctuaryFont.sectionTitle)
                         .foregroundStyle(palette.textPrimary)
                     Text("7-day harmony across your practice zones")
-                        .font(SanctuaryFont.roundedBody(12))
+                        .font(.footnote)
                         .foregroundStyle(palette.textSecondary)
                 }
                 Spacer()
                 Text(L("%lld of %lld", summary.totalActiveZones, BodyFocusZone.allCases.count))
-                    .font(SanctuaryFont.roundedCaption(11).monospacedDigit())
+                    .font(.system(.footnote, design: .rounded).weight(.semibold).monospacedDigit())
                     .foregroundStyle(palette.primaryAccent)
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+                    .padding(.vertical, 4)
+                    .background(palette.accentSurface, in: Capsule())
             }
 
-            YogaBodyMapView(
-                mode: .heatmap(summary: summary, selectedZone: activeZone) { zone in
-                    selectedZone = zone
-                },
-                palette: palette,
-                height: 296,
-                isVisible: isVisible
-            )
+            Picker("Body View", selection: $showAnatomicalBody) {
+                Text("Muscles").tag(true)
+                Text("Lotus").tag(false)
+            }
+            .pickerStyle(.segmented)
+            .sensoryFeedback(.selection, trigger: showAnatomicalBody)
+
+            if showAnatomicalBody {
+                YogaAnatomicalBodyView(
+                    muscleIntensities: weeklyMuscleIntensities,
+                    highlightedZone: activeZone,
+                    palette: palette,
+                    height: 304,
+                    initialShowBack: false,
+                    showGenderToggle: true,
+                    isVisible: isVisible
+                ) { _, mappedZone in
+                    if let mappedZone {
+                        selectedZone = mappedZone
+                    }
+                }
+            } else {
+                YogaBodyMapView(
+                    mode: .heatmap(summary: summary, selectedZone: activeZone) { zone in
+                        selectedZone = zone
+                    },
+                    palette: palette,
+                    height: 292,
+                    isVisible: isVisible
+                )
+            }
 
             if let zone = activeZone {
                 let load = summary.load(for: zone)
                 let zoneColor = heatChipColor(for: load.normalizedIntensity)
 
-                VStack(alignment: .leading, spacing: 10) {
+                Divider().overlay(palette.border)
+
+                VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(FlowBuilderEngine.focusZoneLabel(zone))
-                            .font(SanctuaryFont.serifTitle(18))
+                            .font(.headline)
                             .foregroundStyle(palette.textPrimary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.78)
                         Spacer()
                         Text("\(L("%lld sessions", load.sessionHits)) · \(L("%lld min", load.minutes))")
-                            .font(SanctuaryFont.roundedCaption(12).monospacedDigit())
+                            .font(.system(.footnote, design: .rounded).weight(.medium).monospacedDigit())
                             .foregroundStyle(load.sessionHits > 0 ? zoneColor : palette.textSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
                     }
 
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(palette.border.opacity(0.6))
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [palette.heatLow, zoneColor],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                                .frame(width: max(load.normalizedIntensity > 0 ? 12 : 0, geo.size.width * load.normalizedIntensity))
-                        }
-                    }
-                    .frame(height: 6)
+                    SanctuaryProgressBar(
+                        progress: load.normalizedIntensity,
+                        tint: zoneColor,
+                        trackColor: palette.subtleFill,
+                        height: 5
+                    )
 
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         if let suggestion = summary.neglectedZones.first, load.sessionHits > 0, suggestion != zone {
                             Text(L("Needs love: %@", FlowBuilderEngine.focusZoneLabel(suggestion)))
-                                .font(SanctuaryFont.roundedBody(11))
-                                .foregroundStyle(palette.secondaryAccent)
+                                .font(.footnote)
+                                .foregroundStyle(palette.textSecondary)
                                 .lineLimit(2)
                         } else {
                             Text("Tap any area to inspect or launch a quick flow")
-                                .font(SanctuaryFont.roundedBody(11))
+                                .font(.footnote)
                                 .foregroundStyle(palette.textSecondary)
                                 .lineLimit(2)
                         }
@@ -462,10 +490,9 @@ private struct WeeklyBodyHeatmapCard: View {
                             onPracticeZone(plan)
                         } label: {
                             Label("Practice this zone", systemImage: "play.fill")
-                                .font(SanctuaryFont.roundedCaption(12))
-                                .foregroundStyle(palette.isDark ? Color.black : Color.white)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(palette.onPrimaryAccent)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.78)
                                 .padding(.horizontal, 14)
                                 .frame(minHeight: 40)
                                 .background(palette.primaryAccent, in: Capsule())
@@ -473,60 +500,18 @@ private struct WeeklyBodyHeatmapCard: View {
                         .buttonStyle(.tactile)
                     }
                 }
-                .padding(14)
-                .sanctuaryGlass(cornerRadius: SanctuaryRadius.card)
-            }
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(BodyFocusZone.allCases, id: \.self) { zone in
-                        let isSelected = activeZone == zone
-                        let load = summary.load(for: zone)
-                        Button {
-                            withAnimation(selectAnim) { selectedZone = zone }
-                            HapticsManager.shared.playSelection()
-                        } label: {
-                            HStack(spacing: 5) {
-                                Circle()
-                                    .fill(heatChipColor(for: load.normalizedIntensity))
-                                    .frame(width: 7, height: 7)
-                                Text(FlowBuilderEngine.focusZoneLabel(zone))
-                                    .font(SanctuaryFont.roundedCaption(11))
-                            }
-                            .foregroundStyle(isSelected ? (palette.isDark ? Color.black : Color.white) : palette.textPrimary)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(
-                                isSelected ? palette.primaryAccent : palette.elevatedSurface.opacity(0.85),
-                                in: Capsule()
-                            )
-                            .overlay(Capsule().strokeBorder(isSelected ? Color.clear : palette.border, lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.vertical, 2)
             }
 
             HStack(spacing: 10) {
                 Text("Intensity")
-                    .font(SanctuaryFont.roundedCaption(10))
+                    .font(.caption)
                     .foregroundStyle(palette.textSecondary)
                 legendDot(color: palette.heatLow, label: "Light")
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [palette.heatLow, palette.heatMid, palette.heatHigh],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(width: 56, height: 5)
                 legendDot(color: palette.heatHigh, label: "High")
                 Spacer()
             }
         }
-        .padding(20)
+        .padding(18)
         .sanctuaryCard(cornerRadius: SanctuaryRadius.hero)
         .onChange(of: sessions.count) { _, _ in
             summary = BodyHeatmapAnalytics.compute(sessions: sessions)
@@ -536,8 +521,20 @@ private struct WeeklyBodyHeatmapCard: View {
         }
     }
 
+    private var weeklyMuscleIntensities: [String: Double] {
+        var result: [String: Double] = [:]
+        for zone in BodyFocusZone.allCases {
+            let intensity = summary.load(for: zone).normalizedIntensity
+            guard intensity > 0.01 else { continue }
+            for slug in YogaAnatomyData.muscleSlugs(for: zone) {
+                result[slug] = max(result[slug] ?? 0, intensity)
+            }
+        }
+        return result
+    }
+
     private func heatChipColor(for intensity: Double) -> Color {
-        guard intensity > 0.01 else { return palette.border }
+        guard intensity > 0.01 else { return palette.textTertiary }
         if intensity >= 0.75 { return palette.heatHigh }
         if intensity >= 0.40 { return palette.heatMid }
         return palette.heatLow
@@ -547,82 +544,34 @@ private struct WeeklyBodyHeatmapCard: View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 8, height: 8)
             Text(label)
-                .font(SanctuaryFont.roundedCaption(10))
+                .font(.caption)
                 .foregroundStyle(palette.textSecondary)
         }
     }
 }
 
-private struct SanctuaryQuickLinkCard: View {
-    let totalXP: Int
-    let palette: SanctuaryPalette
-
-    var body: some View {
-        let stage = SanctuaryStage.stage(forXP: totalXP)
-
-        NavigationLink {
-            SanctuaryView()
-        } label: {
-            HStack(spacing: 14) {
-                if BundledAssetRegistry.hasImage(named: stage.assetName) {
-                    SanctuaryArtworkPortal(assetName: stage.assetName, size: 48, shape: .rounded(14), borderWidth: 1.0, shadowRadius: 4)
-                } else {
-                    ZStack {
-                        Circle().fill(palette.primaryAccent.opacity(0.16)).frame(width: 48, height: 48)
-                        Image(systemName: stage.symbolName).font(.system(size: 20, weight: .semibold)).foregroundStyle(palette.primaryAccent)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Living Sanctuary").font(SanctuaryFont.serifTitle(17)).foregroundStyle(palette.textPrimary)
-                    Text(stage.title).font(SanctuaryFont.roundedBody(13)).foregroundStyle(palette.textSecondary)
-                }
-                Spacer()
-                Text(L("%lld XP", totalXP))
-                    .font(SanctuaryFont.roundedCaption(12).monospacedDigit())
-                    .foregroundStyle(palette.primaryAccent)
-                    .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(palette.primaryAccent.opacity(0.14), in: Capsule())
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.textSecondary)
-            }
-            .padding(16)
-            .sanctuaryCard(cornerRadius: SanctuaryRadius.card, tint: palette.primaryAccent.opacity(palette.isDark ? 0.14 : 0.08))
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 private struct ReflectionEditorCard: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isEditorFocused: Bool
     @State private var draft = ""
-    @State private var editorPulse = false
 
     let palette: SanctuaryPalette
     let onSave: (String) -> Void
 
     var body: some View {
         let trimmedEmpty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let activeForeground: Color = palette.isDark ? .black : .white
 
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Reflect on your practice")
-                .font(SanctuaryFont.serifTitle(18))
+                .font(.headline)
                 .foregroundStyle(palette.textPrimary)
 
             TextEditor(text: $draft)
                 .scrollContentBackground(.hidden)
                 .focused($isEditorFocused)
-                .frame(height: 100)
+                .frame(minHeight: 96)
                 .padding(12)
-                .background(palette.elevatedSurface.opacity(palette.isDark ? 0.60 : 0.85), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(isEditorFocused ? palette.primaryAccent : palette.border, lineWidth: isEditorFocused ? 1.5 : 1.0)
-                        .shadow(color: palette.primaryAccent.opacity(isEditorFocused ? (editorPulse ? 0.35 : 0.12) : 0.0), radius: 6)
-                )
+                .background(palette.subtleFill, in: RoundedRectangle(cornerRadius: SanctuaryRadius.inset, style: .continuous))
                 .foregroundStyle(palette.textPrimary)
-                .onChange(of: isEditorFocused) { _, _ in resetEditorPulse() }
-                .onAppear { resetEditorPulse() }
 
             HStack {
                 Spacer()
@@ -634,98 +583,41 @@ private struct ReflectionEditorCard: View {
                     draft = ""
                 } label: {
                     Text("Save reflections")
-                        .font(SanctuaryFont.roundedTitle(14))
-                        .foregroundStyle(trimmedEmpty ? palette.textSecondary : activeForeground)
-                        .padding(.horizontal, 22).padding(.vertical, 12)
-                        .background(trimmedEmpty ? AnyShapeStyle(palette.elevatedSurface) : AnyShapeStyle(palette.primaryAccent), in: Capsule())
-                        .overlay(Capsule().strokeBorder(trimmedEmpty ? palette.border : .clear, lineWidth: 1))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(trimmedEmpty ? palette.textSecondary : palette.onPrimaryAccent)
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 44)
+                        .background(trimmedEmpty ? palette.subtleFill : palette.primaryAccent, in: Capsule())
                 }
                 .disabled(trimmedEmpty)
                 .buttonStyle(.tactile)
             }
         }
-        .padding(20)
+        .padding(16)
         .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
-    }
-
-    private func resetEditorPulse() {
-        guard !reduceMotion else { editorPulse = false; return }
-        withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) { editorPulse = true }
-    }
-}
-
-private struct StatBadge: View {
-    let title: LocalizedStringKey
-    let value: String
-    let icon: String
-    let accent: Color
-    let palette: SanctuaryPalette
-
-    var body: some View {
-        VStack(spacing: 8) {
-            ZStack {
-                Circle().fill(accent.opacity(0.16)).frame(width: 40, height: 40)
-                Image(systemName: icon).font(.system(size: 15, weight: .bold)).foregroundStyle(accent)
-            }
-            Text(value).font(SanctuaryFont.roundedMetric(20)).foregroundStyle(palette.textPrimary)
-            Text(title).font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .sanctuaryCard(cornerRadius: SanctuaryRadius.card, tint: accent.opacity(palette.isDark ? 0.12 : 0.07))
     }
 }
 
 private struct JournalEntryRow: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let entry: JournalEntry
-    let index: Int
-    let isFirst: Bool
-    let isLast: Bool
-    let timelineNodePulse: Bool
     let entryDateFormatter: DateFormatter
     let palette: SanctuaryPalette
-    @State private var animateIn = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(spacing: 0) {
-                ZStack {
-                    Circle().stroke(palette.primaryAccent, lineWidth: 2).frame(width: 18, height: 18)
-                    Circle().fill(palette.primaryAccent).frame(width: 8, height: 8)
-                    if isFirst && !reduceMotion {
-                        Circle().stroke(palette.primaryAccent.opacity(0.4), lineWidth: 1).frame(width: 26, height: 26)
-                            .scaleEffect(timelineNodePulse ? 1.35 : 0.95).opacity(timelineNodePulse ? 0.0 : 1.0)
-                    }
-                }
-                .frame(height: 26)
-
-                if !isLast {
-                    RoundedRectangle(cornerRadius: 1)
-                        .fill(LinearGradient(colors: [palette.primaryAccent.opacity(0.45), palette.border], startPoint: .top, endPoint: .bottom))
-                        .frame(width: 2).frame(minHeight: 56)
-                }
-            }
-            .padding(.top, 4)
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(entryDateFormatter.string(from: entry.date)).font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.primaryAccent)
-                    Spacer()
-                    Image(systemName: "quote.opening").font(.caption2).foregroundStyle(palette.textSecondary.opacity(0.5))
-                }
-                Text(entry.text).font(SanctuaryFont.roundedBody(14)).foregroundStyle(palette.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading).lineSpacing(3)
-            }
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(entryDateFormatter.string(from: entry.date))
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(palette.primaryAccent)
+            Text(entry.text)
+                .font(.body)
+                .foregroundStyle(palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+                .lineSpacing(3)
         }
-        .offset(y: (animateIn || reduceMotion) ? 0 : 20).opacity((animateIn || reduceMotion) ? 1 : 0)
-        .onAppear {
-            if reduceMotion { animateIn = true } else {
-                withAnimation(.spring(response: 0.55, dampingFraction: 0.78).delay(Double(index) * 0.05)) { animateIn = true }
-            }
-        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 }
 

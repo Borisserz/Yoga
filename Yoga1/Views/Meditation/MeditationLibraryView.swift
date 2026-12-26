@@ -1,12 +1,10 @@
 internal import SwiftUI
 
-/// Browse the meditation library: a daily featured pick, category filters and
-/// a card for every meditation.
+/// Native Apple-style Meditation Library elevated with bundled 3D travertine & moonstone sculptures.
 struct MeditationLibraryView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
     @State private var category: MeditationCategory?
-    @State private var animateBackground = false
 
     init() {}
 
@@ -15,46 +13,43 @@ struct MeditationLibraryView: View {
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
 
-        ZStack {
-            SanctuaryBackdropView(animate: false)
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text("Find your calm")
-                        .font(SanctuaryFont.serifDisplay(26))
-                        .foregroundStyle(palette.textPrimary)
-                        .padding(.horizontal, 4)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                NavigationLink {
+                    MeditationDetailView(meditation: MeditationLibrary.featured)
+                } label: {
+                    FeaturedMeditationCard(meditation: MeditationLibrary.featured, palette: palette)
+                }
+                .buttonStyle(.tactile)
 
-                    NavigationLink {
-                        MeditationDetailView(meditation: MeditationLibrary.featured)
-                    } label: {
-                        FeaturedMeditationCard(meditation: MeditationLibrary.featured, palette: palette)
-                    }
-                    .buttonStyle(.tactile)
-                    .sanctuaryScrollCard()
+                MeditationCategoryRow(selection: $category, palette: palette)
 
-                    MeditationCategoryRow(selection: $category, palette: palette)
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, meditation in
+                        NavigationLink {
+                            MeditationDetailView(meditation: meditation)
+                        } label: {
+                            MeditationRowCard(meditation: meditation, palette: palette)
+                        }
+                        .buttonStyle(.plain)
 
-                    LazyVStack(spacing: 12) {
-                        ForEach(items) { meditation in
-                            NavigationLink {
-                                MeditationDetailView(meditation: meditation)
-                            } label: {
-                                MeditationRowCard(meditation: meditation, palette: palette)
-                            }
-                            .buttonStyle(.tactile)
-                            .sanctuaryScrollCard()
+                        if index < items.count - 1 {
+                            Divider()
+                                .overlay(palette.border)
+                                .padding(.leading, 82)
                         }
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
         }
-        .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
+        .scrollIndicators(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("Meditation")
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear { animateBackground = true }
-        .onDisappear { animateBackground = false }
+        .navigationBarTitleDisplayMode(.large)
     }
 }
 
@@ -63,13 +58,11 @@ private struct MeditationCategoryRow: View {
     let palette: SanctuaryPalette
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 MeditationCategoryChip(
                     title: L("med.cat.all"),
                     icon: "square.grid.2x2",
-                    assetName: nil,
-                    tint: palette.primaryAccent,
                     active: selection == nil,
                     palette: palette
                 ) { selection = nil }
@@ -78,47 +71,36 @@ private struct MeditationCategoryRow: View {
                     MeditationCategoryChip(
                         title: cat.title,
                         icon: cat.icon,
-                        assetName: "med_cat_\(cat.rawValue)",
-                        tint: cat.tint,
                         active: selection == cat,
                         palette: palette
                     ) { selection = (selection == cat) ? nil : cat }
                 }
             }
-            .padding(.vertical, 2)
         }
+        .scrollIndicators(.hidden)
+        .sensoryFeedback(.selection, trigger: selection)
     }
 }
 
 private struct MeditationCategoryChip: View {
     let title: String
     let icon: String
-    let assetName: String?
-    let tint: Color
     let active: Bool
     let palette: SanctuaryPalette
     let action: () -> Void
 
     var body: some View {
-        let forcesLightText = (tint == .indigo || tint == .purple || tint == .blue)
-        let activeText: Color = forcesLightText ? .white : (palette.isDark ? .black : .white)
         Button(action: action) {
             HStack(spacing: 6) {
-                if let assetName, BundledAssetRegistry.hasImage(named: assetName) {
-                    Image(decorative: assetName).resizable().scaledToFill().frame(width: 18, height: 18).clipShape(Circle())
-                } else {
-                    Image(systemName: icon).font(.system(size: 13, weight: .bold))
-                }
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
                 Text(title)
+                    .font(.footnote.weight(.medium))
             }
-            .font(SanctuaryFont.roundedCaption(13))
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(
-                active ? AnyShapeStyle(tint.opacity(palette.isDark ? 0.90 : 0.95)) : AnyShapeStyle(palette.elevatedSurface.opacity(0.8)),
-                in: Capsule()
-            )
-            .overlay(Capsule().strokeBorder(active ? Color.clear : palette.border, lineWidth: 1))
-            .foregroundStyle(active ? activeText : palette.textPrimary)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(active ? palette.primaryAccent : palette.surface, in: Capsule())
+            .foregroundStyle(active ? palette.onPrimaryAccent : palette.textPrimary)
         }
         .buttonStyle(.tactile)
     }
@@ -130,48 +112,56 @@ private struct FeaturedMeditationCard: View {
 
     var body: some View {
         let assetName = "med_cat_\(meditation.category.rawValue)"
-        let tint = (meditation.gradient.first ?? palette.primaryAccent).opacity(palette.isDark ? 0.16 : 0.10)
 
         HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 10) {
-                Label(L("Today's pick"), systemImage: "sparkles")
-                    .font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.primaryAccent)
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(palette.primaryAccent.opacity(0.14), in: Capsule())
-                Text(meditation.title).font(SanctuaryFont.serifTitle(22)).foregroundStyle(palette.textPrimary).multilineTextAlignment(.leading)
+            if BundledAssetRegistry.hasImage(named: assetName) {
+                SanctuaryArtworkPortal(
+                    assetName: assetName,
+                    size: 96,
+                    shape: .rounded(14),
+                    borderWidth: 0.75
+                )
+            } else {
+                Image(systemName: meditation.category.icon)
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(palette.calmIndigo)
+                    .frame(width: 96, height: 96)
+                    .background(
+                        palette.calmIndigo.opacity(palette.isDark ? 0.18 : 0.10),
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    )
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L("Today's pick"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.calmIndigo)
+
+                Text(meditation.title)
+                    .font(.title3.bold())
+                    .foregroundStyle(palette.textPrimary)
+                    .multilineTextAlignment(.leading)
+
                 Text(meditation.subtitle)
-                    .font(SanctuaryFont.roundedBody(13))
+                    .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
+
                 HStack(spacing: 12) {
                     Label(L("%lld min", meditation.displayMinutes), systemImage: "clock")
                     Label(meditation.guided ? L("Guided") : L("Timer"), systemImage: meditation.guided ? "waveform" : "timer")
                 }
-                .font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.textPrimary.opacity(0.85)).padding(.top, 2)
+                .font(.system(.caption, design: .rounded).weight(.medium).monospacedDigit())
+                .foregroundStyle(palette.textSecondary)
+                .padding(.top, 2)
             }
-            Spacer(minLength: 4)
-            categoryArtwork(assetName: assetName)
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, minHeight: 162, alignment: .leading)
-        .sanctuaryGlass(cornerRadius: 26, tint: tint)
-    }
 
-    @ViewBuilder
-    private func categoryArtwork(assetName: String) -> some View {
-        if BundledAssetRegistry.hasImage(named: assetName) {
-            SanctuaryArtworkPortal(assetName: assetName, size: 94, shape: .rounded(20), borderWidth: 1.2, shadowRadius: 8)
-        } else {
-            ZStack {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(LinearGradient(colors: meditation.gradient.map { $0.opacity(0.28) }, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 84, height: 84)
-                Image(systemName: meditation.category.icon).font(.system(size: 32, weight: .semibold))
-                    .foregroundStyle(LinearGradient(colors: meditation.gradient, startPoint: .top, endPoint: .bottom))
-            }
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+            Spacer(minLength: 0)
         }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.hero)
     }
 }
 
@@ -184,28 +174,50 @@ private struct MeditationRowCard: View {
 
         HStack(spacing: 14) {
             if BundledAssetRegistry.hasImage(named: assetName) {
-                SanctuaryArtworkPortal(assetName: assetName, size: 52, shape: .rounded(14), borderWidth: 1.0, shadowRadius: 4)
+                SanctuaryArtworkPortal(
+                    assetName: assetName,
+                    size: 54,
+                    shape: .rounded(12),
+                    borderWidth: 0.75
+                )
             } else {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(LinearGradient(colors: meditation.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 52, height: 52)
-                    .overlay(Image(systemName: meditation.category.icon).font(.system(size: 20, weight: .semibold)).foregroundStyle(.white))
+                Image(systemName: meditation.category.icon)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(palette.calmIndigo)
+                    .frame(width: 54, height: 54)
+                    .background(
+                        palette.calmIndigo.opacity(palette.isDark ? 0.18 : 0.10),
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    )
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(meditation.title).font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(meditation.title)
+                    .font(.headline)
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
                 Text(meditation.subtitle)
-                    .font(SanctuaryFont.roundedBody(12))
+                    .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 6) {
-                Text(L("%lld min", meditation.displayMinutes)).font(SanctuaryFont.roundedCaption(13).monospacedDigit()).foregroundStyle(palette.primaryAccent)
-                Image(systemName: meditation.guided ? "waveform" : "timer").font(.caption2).foregroundStyle(palette.textSecondary)
+
+            Spacer(minLength: 8)
+
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(L("%lld min", meditation.displayMinutes))
+                    .font(.system(.footnote, design: .rounded).weight(.semibold).monospacedDigit())
+                    .foregroundStyle(palette.primaryAccent)
+                Image(systemName: meditation.guided ? "waveform" : "timer")
+                    .font(.caption)
+                    .foregroundStyle(palette.textTertiary)
             }
         }
-        .padding(14).sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .frame(minHeight: 74)
+        .contentShape(Rectangle())
     }
 }
 
@@ -217,7 +229,6 @@ struct MeditationDetailView: View {
     let meditation: Meditation
     @State private var selectedMinutes: Int
     @State private var showPlayer = false
-    @State private var pulseOrb = false
 
     init(meditation: Meditation) {
         self.meditation = meditation
@@ -226,137 +237,147 @@ struct MeditationDetailView: View {
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
-
-        ZStack {
-            SanctuaryBackdropView(animate: false)
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 24) {
-                    meditationOrb(palette: palette)
-                    VStack(spacing: 8) {
-                        Text(meditation.title)
-                            .font(SanctuaryFont.serifDisplay(28))
-                            .foregroundStyle(palette.textPrimary)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal)
-                        Text(meditation.subtitle)
-                            .font(SanctuaryFont.roundedBody(14))
-                            .foregroundStyle(palette.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal)
-                            .lineSpacing(4)
-                    }
-                    detailsCard(palette: palette)
-                    if !meditation.guided { durationPicker(palette: palette) }
-                    beginButton(palette: palette)
-                }
-                .padding(.horizontal, 20).padding(.vertical, 16)
-            }
-        }
-        .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
-        .navigationTitle("Session Info").navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(isPresented: $showPlayer) { MeditationPlayerView(meditation: meditation, minutes: selectedMinutes) }
-    }
-
-    private func meditationOrb(palette: SanctuaryPalette) -> some View {
         let assetName = "med_cat_\(meditation.category.rawValue)"
 
-        return ZStack {
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: meditation.gradient.map { $0.opacity(palette.isDark ? 0.22 : 0.16) },
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+        ScrollView {
+            VStack(spacing: 24) {
+                if BundledAssetRegistry.hasImage(named: assetName) {
+                    SanctuaryArtworkPortal(
+                        assetName: assetName,
+                        size: 148,
+                        shape: .circle,
+                        borderWidth: 0.75
                     )
-                )
-                .frame(width: 200, height: 200).scaleEffect(pulseOrb && !reduceMotion ? 1.12 : 0.96).blur(radius: 6)
-            Circle()
-                .stroke(
-                    LinearGradient(colors: meditation.gradient.map { $0.opacity(0.35) }, startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 1.5
-                )
-                .frame(width: 170, height: 170).scaleEffect(pulseOrb && !reduceMotion ? 1.07 : 0.98)
-            if BundledAssetRegistry.hasImage(named: assetName) {
-                SanctuaryArtworkPortal(assetName: assetName, size: 142, shape: .circle, borderWidth: 1.5, shadowRadius: 12)
-                    .scaleEffect(pulseOrb && !reduceMotion ? 1.03 : 0.98)
-            } else {
-                Image(systemName: meditation.category.icon).font(.system(size: 66))
-                    .foregroundStyle(LinearGradient(colors: meditation.gradient, startPoint: .top, endPoint: .bottom))
-                    .shadow(color: meditation.gradient.first?.opacity(0.35) ?? .clear, radius: 10).scaleEffect(pulseOrb && !reduceMotion ? 1.03 : 0.98)
+                    .card3DTilt(maxTilt: 5, cornerRadius: 74, specularGlare: false, enableGyro: true)
+                    .padding(.top, 12)
+                } else {
+                    Image(systemName: meditation.category.icon)
+                        .font(.system(size: 44, weight: .semibold))
+                        .foregroundStyle(palette.calmIndigo)
+                        .frame(width: 108, height: 108)
+                        .background(
+                            palette.calmIndigo.opacity(palette.isDark ? 0.18 : 0.10),
+                            in: Circle()
+                        )
+                        .padding(.top, 12)
+                }
+
+                VStack(spacing: 8) {
+                    Text(meditation.title)
+                        .font(.title.bold())
+                        .foregroundStyle(palette.textPrimary)
+                        .multilineTextAlignment(.center)
+                    Text(meditation.subtitle)
+                        .font(.body)
+                        .foregroundStyle(palette.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(3)
+                }
+
+                detailsCard(palette: palette)
+
+                if !meditation.guided {
+                    durationPicker(palette: palette)
+                }
+
+                beginButton(palette: palette)
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
         }
-        .padding(.top, 8)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 3.0).repeatForever(autoreverses: true)) { pulseOrb = true }
+        .scrollIndicators(.hidden)
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle("Session Info")
+        .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(isPresented: $showPlayer) {
+            MeditationPlayerView(meditation: meditation, minutes: selectedMinutes)
         }
     }
 
     private func detailsCard(palette: SanctuaryPalette) -> some View {
-        VStack(spacing: 16) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("MEDITATION STYLE").font(SanctuaryFont.roundedCaption(10)).foregroundStyle(palette.textSecondary)
-                    Label(meditation.guided ? "Guided Flow" : "Silent Timer", systemImage: meditation.guided ? "waveform" : "timer")
-                        .font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text("CATEGORY").font(SanctuaryFont.roundedCaption(10)).foregroundStyle(palette.textSecondary)
-                    Label(meditation.category.title, systemImage: meditation.category.icon)
-                        .font(SanctuaryFont.roundedTitle(15)).foregroundStyle(meditation.gradient.first ?? palette.primaryAccent)
-                }
+        VStack(spacing: 0) {
+            LabeledContent("Meditation Style") {
+                Label(meditation.guided ? "Guided Flow" : "Silent Timer", systemImage: meditation.guided ? "waveform" : "timer")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(palette.textPrimary)
             }
+            .padding(16)
+
+            Divider().overlay(palette.border).padding(.leading, 16)
+
+            LabeledContent("Category") {
+                Text(meditation.category.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(palette.calmIndigo)
+            }
+            .padding(16)
+
             if meditation.guided {
-                Divider().overlay(palette.border)
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("STAGES").font(SanctuaryFont.roundedCaption(10)).foregroundStyle(palette.textSecondary)
-                        Text("\(meditation.segments.count) Steps").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.textPrimary)
-                    }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Text("XP REWARD").font(SanctuaryFont.roundedCaption(10)).foregroundStyle(palette.textSecondary)
-                        Text("+\(meditation.displayMinutes * AppState.xpPerMinute) XP").font(SanctuaryFont.roundedTitle(15)).foregroundStyle(palette.secondaryAccent)
-                    }
+                Divider().overlay(palette.border).padding(.leading, 16)
+
+                LabeledContent("Stages") {
+                    Text("\(meditation.segments.count) Steps")
+                        .font(.system(.subheadline, design: .rounded).weight(.medium).monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
                 }
+                .padding(16)
+
+                Divider().overlay(palette.border).padding(.leading, 16)
+
+                LabeledContent("XP Reward") {
+                    Text("+\(meditation.displayMinutes * AppState.xpPerMinute) XP")
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
+                        .foregroundStyle(palette.primaryAccent)
+                }
+                .padding(16)
             }
         }
-        .padding(20).sanctuaryGlass(cornerRadius: 24)
+        .font(.subheadline)
+        .foregroundStyle(palette.textSecondary)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 
     private func durationPicker(palette: SanctuaryPalette) -> some View {
-        let activeForeground: Color = palette.isDark ? .black : .white
-        let chipAnim: Animation? = reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75)
+        let chipAnim = SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)
 
-        return VStack(spacing: 12) {
-            Text("Choose session duration").font(SanctuaryFont.roundedCaption(13)).foregroundStyle(palette.textSecondary)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Choose session duration")
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(palette.textSecondary)
+                .padding(.horizontal, 2)
+
             HStack(spacing: 10) {
                 ForEach(meditation.durationOptions, id: \.self) { mins in
                     let isActive = (selectedMinutes == mins)
                     Button {
                         withAnimation(chipAnim) { selectedMinutes = mins }
-                        HapticsManager.shared.playLightImpact()
+                        HapticsManager.shared.playSelection()
                     } label: {
-                        Text(L("%lld min", mins)).font(SanctuaryFont.roundedTitle(14)).frame(maxWidth: .infinity).padding(.vertical, 14)
-                            .background(isActive ? AnyShapeStyle(palette.primaryAccent) : AnyShapeStyle(palette.elevatedSurface.opacity(0.75)))
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(isActive ? Color.clear : palette.border, lineWidth: 1))
-                            .foregroundStyle(isActive ? activeForeground : palette.textPrimary)
-                    }.buttonStyle(.tactile)
+                        Text(L("%lld min", mins))
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(isActive ? palette.primaryAccent : palette.surface, in: Capsule())
+                            .foregroundStyle(isActive ? palette.onPrimaryAccent : palette.textPrimary)
+                    }
+                    .buttonStyle(.tactile)
                 }
             }
         }
     }
 
     private func beginButton(palette: SanctuaryPalette) -> some View {
-        Button { showPlayer = true } label: {
+        Button {
+            HapticsManager.shared.playLightImpact()
+            showPlayer = true
+        } label: {
             Label("Begin Meditation", systemImage: "play.fill")
-                .font(SanctuaryFont.roundedTitle(16)).foregroundStyle(palette.isDark ? .black : .white)
-                .frame(maxWidth: .infinity).padding(.vertical, 16)
+                .font(.headline)
+                .foregroundStyle(palette.onPrimaryAccent)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 50)
                 .background(palette.primaryAccent, in: Capsule())
-                .shadow(color: palette.primaryAccent.opacity(0.32), radius: 10, y: 4)
         }
-        .buttonStyle(.tactile).padding(.top, 6).padding(.bottom, 16)
+        .buttonStyle(.tactile)
+        .padding(.top, 4)
     }
 }

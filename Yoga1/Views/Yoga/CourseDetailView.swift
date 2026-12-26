@@ -16,136 +16,119 @@ struct CourseDetailView: View {
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
-        let accentColors = ProgramCourseCatalog.paletteFor(course, palette: palette)
-        let tint = (accentColors.first ?? palette.primaryAccent).opacity(palette.isDark ? 0.14 : 0.08)
 
-        ZStack {
-            SanctuaryBackdropView(animate: false)
-
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 24) {
-                    heroHeaderPanel(palette: palette, accentColors: accentColors, tint: tint)
-                    dayListSection(palette: palette, accentColors: accentColors)
-                }
-                .padding(.vertical, 16)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                heroHeaderPanel(palette: palette)
+                dayListSection(palette: palette)
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
         }
-        .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
+        .scrollIndicators(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("Program Detail")
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func heroHeaderPanel(palette: SanctuaryPalette, accentColors: [Color], tint: Color) -> some View {
-        let completed = course.days.filter { $0.isCompleted }.count
+    private func heroHeaderPanel(palette: SanctuaryPalette) -> some View {
+        let completed = course.days.count(where: \.isCompleted)
         let total = course.days.count
         let progress = total > 0 ? Double(completed) / Double(total) : 0.0
-        let diffColor = ProgramCourseCatalog.difficultyColor(course.level, palette: palette)
+        let coverShape = RoundedRectangle(cornerRadius: SanctuaryRadius.inset, style: .continuous)
 
-        return VStack(alignment: .leading, spacing: 16) {
+        return VStack(alignment: .leading, spacing: 14) {
             if let coverImage = ProgramCourseCatalog.coverImage(for: course) {
                 Image(uiImage: coverImage)
                     .resizable()
                     .scaledToFill()
-                    .frame(height: 140)
+                    .frame(height: 148)
                     .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+                    .clipShape(coverShape)
+                    .overlay {
+                        coverShape.strokeBorder(
+                            palette.isDark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
+                            lineWidth: 0.75
+                        )
+                    }
             }
 
-            HStack {
-                ZStack {
-                    Circle()
-                        .fill(LinearGradient(colors: accentColors, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.2))
-                        .frame(width: 48, height: 48)
-                    Image(systemName: ProgramCourseCatalog.iconFor(course))
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(LinearGradient(colors: accentColors, startPoint: .top, endPoint: .bottom))
-                }
-                Spacer()
-
+            VStack(alignment: .leading, spacing: 6) {
                 Text(LocalizedStringKey(ProgramCourseCatalog.difficultyLabel(course.level)))
-                    .font(SanctuaryFont.roundedCaption(10))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(diffColor.opacity(0.15), in: Capsule())
-                    .foregroundStyle(diffColor)
-                    .overlay(Capsule().strokeBorder(diffColor.opacity(0.35), lineWidth: 1))
-            }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.primaryAccent)
 
-            VStack(alignment: .leading, spacing: 8) {
                 Text(ProgramCourseCatalog.localizedTitle(for: course))
-                    .font(SanctuaryFont.serifTitle(26))
+                    .font(.title2.bold())
                     .foregroundStyle(palette.textPrimary)
 
                 Text(ProgramCourseCatalog.localizedDesc(for: course))
-                    .font(SanctuaryFont.roundedBody(14))
+                    .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
-                    .lineSpacing(4)
+                    .lineSpacing(3)
             }
 
             Divider().overlay(palette.border)
 
-            HStack(spacing: 18) {
-                ZStack {
-                    Circle()
-                        .stroke(palette.border, lineWidth: 5)
-                        .frame(width: 46, height: 46)
-                    Circle()
-                        .trim(from: 0, to: CGFloat(min(max(progress, 0), 1)))
-                        .stroke(
-                            LinearGradient(colors: accentColors, startPoint: .top, endPoint: .bottom),
-                            style: StrokeStyle(lineWidth: 5, lineCap: .round)
-                        )
-                        .frame(width: 46, height: 46)
-                        .rotationEffect(.degrees(-90))
-                    Text(String(format: "%.0f%%", progress * 100))
-                        .font(SanctuaryFont.roundedCaption(10).monospacedDigit())
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(L("%lld of %lld Days", completed, total))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.textPrimary)
+                    Spacer()
+                    Text(progress, format: .percent.precision(.fractionLength(0)))
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
+                        .foregroundStyle(palette.primaryAccent)
                 }
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L("course.status.completed"))
-                        .font(SanctuaryFont.roundedCaption(10))
-                        .foregroundStyle(palette.textSecondary)
-                    Text(L("%lld of %lld Days", completed, total))
-                        .font(SanctuaryFont.roundedTitle(15))
-                        .foregroundStyle(palette.textPrimary)
-                }
-                Spacer()
+                SanctuaryProgressBar(
+                    progress: progress,
+                    tint: palette.primaryAccent,
+                    trackColor: palette.subtleFill,
+                    height: 6
+                )
             }
         }
-        .padding(20)
-        .sanctuaryGlass(cornerRadius: 28, tint: tint)
-        .padding(.horizontal, 16)
+        .padding(16)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.hero)
     }
 
-    private func dayListSection(palette: SanctuaryPalette, accentColors: [Color]) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Program Days")
-                .font(SanctuaryFont.serifTitle(19))
-                .foregroundStyle(palette.textPrimary)
-                .padding(.horizontal, 16)
+    private func dayListSection(palette: SanctuaryPalette) -> some View {
+        let days = sortedDays
 
-            VStack(spacing: 12) {
-                ForEach(sortedDays) { day in
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Program Days")
+                .font(SanctuaryFont.sectionTitle)
+                .foregroundStyle(palette.textPrimary)
+                .padding(.horizontal, 2)
+
+            LazyVStack(spacing: 0) {
+                ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
                     let isUnlocked = checkUnlocked(day: day)
                     if isUnlocked {
-                        NavigationLink(
-                            destination: CourseDayDetailView(
+                        NavigationLink {
+                            CourseDayDetailView(
                                 day: day,
                                 courseTitleKey: course.title,
                                 courseLevel: course.level
                             )
-                        ) {
-                            DayCard(day: day, isUnlocked: true, accentColors: accentColors, palette: palette)
+                        } label: {
+                            DayRow(day: day, isUnlocked: true, palette: palette)
                         }
-                        .buttonStyle(.tactile)
+                        .buttonStyle(.plain)
                     } else {
-                        DayCard(day: day, isUnlocked: false, accentColors: accentColors, palette: palette)
+                        DayRow(day: day, isUnlocked: false, palette: palette)
+                    }
+
+                    if index < days.count - 1 {
+                        Divider()
+                            .overlay(palette.border)
+                            .padding(.leading, 72)
                     }
                 }
             }
-            .padding(.horizontal, 16)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
         }
     }
 
@@ -159,86 +142,56 @@ struct CourseDetailView: View {
     }
 }
 
-// MARK: - Day Card Component
-
-private struct DayCard: View {
+private struct DayRow: View {
     let day: CourseDay
     let isUnlocked: Bool
-    let accentColors: [Color]
     let palette: SanctuaryPalette
 
     var body: some View {
-        let badgeForeground: Color = palette.isDark ? .black : .white
-        let primary = accentColors.first ?? palette.primaryAccent
-
-        HStack(spacing: 16) {
-            ZStack(alignment: .bottomTrailing) {
-                if let pose = YogaLibrary.poses.first(where: { $0.key == day.poseName }) {
-                    AnimatedPoseView(pose: pose, size: 42, animateFrames: false)
-                        .opacity(isUnlocked ? 1 : 0.35)
-                        .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
-                } else {
-                    Circle()
-                        .fill(isUnlocked ? primary.opacity(0.16) : palette.elevatedSurface)
-                        .frame(width: 42, height: 42)
-                    Image(systemName: "figure.yoga")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(isUnlocked ? palette.textPrimary : palette.textSecondary.opacity(0.5))
-                }
-
-                Text("\(day.dayNumber)")
-                    .font(SanctuaryFont.roundedCaption(9))
-                    .foregroundStyle(badgeForeground)
-                    .frame(width: 17, height: 17)
-                    .background(primary, in: Circle())
-                    .overlay(Circle().strokeBorder(palette.surface, lineWidth: 1))
-                    .offset(x: 2, y: 2)
+        HStack(spacing: 14) {
+            if let pose = YogaLibrary.poses.first(where: { $0.key == day.poseName }) {
+                AnimatedPoseView(pose: pose, size: 44, animateFrames: false)
+                    .opacity(isUnlocked ? 1.0 : 0.35)
+            } else {
+                Image(systemName: "figure.yoga")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(isUnlocked ? palette.primaryAccent : palette.textTertiary)
+                    .frame(width: 44, height: 44)
+                    .background(palette.subtleFill, in: RoundedRectangle(cornerRadius: SanctuaryRadius.inset, style: .continuous))
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(YogaLibrary.displayName(forKey: day.poseName))
-                    .font(SanctuaryFont.roundedTitle(15))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(L("Day %lld", day.dayNumber)) · \(YogaLibrary.displayName(forKey: day.poseName))")
+                    .font(.headline)
                     .foregroundStyle(isUnlocked ? palette.textPrimary : palette.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
 
-                HStack(spacing: 6) {
-                    Image(systemName: "clock")
-                        .font(.system(size: 10))
-                    Text(L("%lld min", day.durationMinutes))
-                        .font(SanctuaryFont.roundedCaption(11))
-                }
-                .foregroundStyle(palette.textSecondary)
+                Text(L("%lld min", day.durationMinutes))
+                    .font(.system(.footnote, design: .rounded).weight(.medium).monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
             }
 
-            Spacer()
+            Spacer(minLength: 8)
 
             if day.isCompleted {
-                ZStack {
-                    Circle()
-                        .fill(palette.primaryAccent.opacity(0.16))
-                        .frame(width: 28, height: 28)
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(palette.primaryAccent)
-                }
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(palette.primaryAccent)
             } else if !isUnlocked {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(palette.textSecondary.opacity(0.6))
+                    .font(.system(size: 14))
+                    .foregroundStyle(palette.textTertiary)
             } else {
-                ZStack {
-                    Circle()
-                        .fill(primary.opacity(0.18))
-                        .frame(width: 28, height: 28)
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 10))
-                        .foregroundStyle(primary)
-                        .offset(x: 1)
-                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(palette.textTertiary)
             }
         }
-        .padding(.vertical, 14)
-        .padding(.horizontal, 16)
-        .sanctuaryCard(cornerRadius: SanctuaryRadius.inset)
-        .opacity(isUnlocked ? 1.0 : 0.72)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(minHeight: 64)
+        .contentShape(Rectangle())
+        .opacity(isUnlocked ? 1.0 : 0.65)
     }
 }

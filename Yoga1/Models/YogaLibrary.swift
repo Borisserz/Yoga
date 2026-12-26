@@ -11,7 +11,9 @@ enum YogaLibrary {
     static let wave4MobilityPoseKeys: Set<String> = [
         "thread_the_needle", "puppy_pose", "lizard_lunge", "malasana",
         "happy_baby", "supine_twist", "legs_up_wall", "neck_release",
-        "seated_side_stretch", "low_lunge", "sphinx", "standing_forward_fold"
+        "seated_side_stretch", "low_lunge", "sphinx", "standing_forward_fold",
+        "butterfly", "side_plank", "warrior_iii", "bow_pose",
+        "wide_legged_fold", "eagle_pose"
     ]
 
     static let poses: [YogaPose] = [
@@ -177,6 +179,38 @@ enum YogaLibrary {
             key: "standing_forward_fold", sanskrit: "Uttanasana", level: 1, holdSeconds: 40,
             gradient: [.blue, .cyan], category: .flexibility,
             focusZones: [.hamstrings, .back, .calm], arcPhase: .cooldown
+        ),
+
+        // MARK: Wave 5 Signature Studio Poses
+        YogaPose(
+            key: "butterfly", sanskrit: "Baddha Konasana", level: 1, holdSeconds: 45,
+            gradient: [.mint, .teal], category: .restorative,
+            focusZones: [.hips, .back, .calm], arcPhase: .cooldown
+        ),
+        YogaPose(
+            key: "side_plank", sanskrit: "Vasisthasana", level: 2, holdSeconds: 25,
+            gradient: [.orange, .teal], category: .strength,
+            focusZones: [.core, .shoulders], arcPhase: .peak
+        ),
+        YogaPose(
+            key: "warrior_iii", sanskrit: "Virabhadrasana III", level: 2, holdSeconds: 25,
+            gradient: [.teal, .indigo], category: .balance,
+            focusZones: [.core, .hips, .hamstrings], arcPhase: .peak
+        ),
+        YogaPose(
+            key: "bow_pose", sanskrit: "Dhanurasana", level: 2, holdSeconds: 25,
+            gradient: [.orange, .pink], category: .flexibility,
+            focusZones: [.back, .shoulders, .hips], arcPhase: .peak
+        ),
+        YogaPose(
+            key: "wide_legged_fold", sanskrit: "Prasarita Padottanasana", level: 1, holdSeconds: 40,
+            gradient: [.cyan, .mint], category: .flexibility,
+            focusZones: [.hamstrings, .hips, .back], arcPhase: .main
+        ),
+        YogaPose(
+            key: "eagle_pose", sanskrit: "Garudasana", level: 2, holdSeconds: 30,
+            gradient: [.purple, .teal], category: .balance,
+            focusZones: [.shoulders, .hips, .core], arcPhase: .main
         )
     ]
 

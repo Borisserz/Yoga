@@ -22,7 +22,7 @@ struct LevelRing: View {
 
             ZStack {
                 Circle()
-                    .stroke(palette.primaryAccent.opacity(0.18), lineWidth: stroke)
+                    .stroke(palette.accentSurface, lineWidth: stroke)
                 Circle()
                     .trim(from: 0, to: CGFloat(clampedProgress))
                     .stroke(palette.primaryAccent, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
@@ -36,6 +36,6 @@ struct LevelRing: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: clampedProgress)
+        .animation(SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion), value: clampedProgress)
     }
 }

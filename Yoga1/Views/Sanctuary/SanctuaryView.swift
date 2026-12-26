@@ -1,22 +1,23 @@
 import Foundation
 internal import SwiftUI
 
-/// Floating 3D Living Sanctuary view with stage evolution, ambiance preview, and Trophy Vault entry.
+/// Gallery-grade Living 3D Sanctuary: interactive animated 272pt floating island with GPU wind/water/light shaders,
+/// tap-to-nurture growth ripples, live 1→6 Evolution Timelapse animation, 6-stage strip, and 3D Trophy Vault.
 struct SanctuaryView: View {
     @Environment(AppState.self) private var app
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
 
     @State private var selectedStage: SanctuaryStage?
     @State private var previewIsDark: Bool?
-    @State private var floatStart = Date()
-    @State private var rippleOrigin: CGPoint = .zero
-    @State private var rippleTriggerDate: Date?
     @State private var lockedStageToast: String?
     @State private var toastTask: Task<Void, Never>?
+    @State private var evolutionTask: Task<Void, Never>?
+    @State private var isPlayingEvolution = false
+    @State private var nurtureCount = 0
     @State private var isVisible = false
+    @State private var showAudioMixer = false
 
     private var currentStage: SanctuaryStage { SanctuaryStage.stage(forXP: app.totalXP) }
     private var displayedStage: SanctuaryStage { selectedStage ?? currentStage }
@@ -26,16 +27,21 @@ struct SanctuaryView: View {
     var body: some View {
         let palette = effectivePalette
         ZStack {
-            SanctuaryBackdropView(animate: false, paletteOverride: paletteOverride)
-            ScrollView(showsIndicators: false) {
+            palette.background.ignoresSafeArea()
+
+            ScrollView {
                 VStack(spacing: 18) {
                     dioramaHero(palette: palette)
                     evolutionCard(palette: palette)
                     stageStrip(palette: palette)
                     trophyVaultEntryCard(palette: palette)
                 }
-                .padding(.horizontal, 16).padding(.vertical, 12)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
+            .scrollIndicators(.hidden)
+
             if let lockedStageToast {
                 VStack {
                     Spacer()
@@ -48,12 +54,38 @@ struct SanctuaryView: View {
         }
         .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
         .navigationTitle(L("Sanctuary"))
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            isVisible = true
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    HapticsManager.shared.playLightImpact()
+                    showAudioMixer = true
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                }
+                .tint(palette.primaryAccent)
+                .accessibilityLabel("Sound & Audio Mixer")
+
+                Button {
+                    let baseIsDark = themeManager.palette(for: colorScheme).isDark
+                    let nextIsDark = !palette.isDark
+                    withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)) {
+                        previewIsDark = (nextIsDark == baseIsDark) ? nil : nextIsDark
+                    }
+                    HapticsManager.shared.playLightImpact()
+                } label: {
+                    Image(systemName: palette.isDark ? "moon.stars.fill" : "sun.max.fill")
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .tint(palette.primaryAccent)
+                .accessibilityLabel(L(palette.isDark ? "theme.mode.night" : "theme.mode.day"))
+            }
         }
+        .sheet(isPresented: $showAudioMixer) { AudioMixerSheet() }
+        .onAppear { isVisible = true }
         .onDisappear {
             isVisible = false
+            stopEvolutionTimelapse()
             toastTask?.cancel()
             toastTask = nil
         }
@@ -65,305 +97,320 @@ private extension SanctuaryView {
         let needed = max(1, stage.minimumXP - app.totalXP)
         let message = L("%lld XP needed", needed)
         toastTask?.cancel()
-        withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.8)) {
+        withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)) {
             lockedStageToast = message
         }
         toastTask = Task {
             try? await Task.sleep(for: .seconds(2.2))
             guard !Task.isCancelled else { return }
             await MainActor.run {
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
+                withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)) {
                     lockedStageToast = nil
                 }
             }
         }
     }
 
+    func toggleEvolutionTimelapse() {
+        if isPlayingEvolution {
+            stopEvolutionTimelapse()
+            HapticsManager.shared.playLightImpact()
+            return
+        }
+
+        isPlayingEvolution = true
+        HapticsManager.shared.playLightImpact()
+        evolutionTask?.cancel()
+        evolutionTask = Task { @MainActor in
+            let all = SanctuaryStage.allCases
+            for stage in all {
+                guard !Task.isCancelled else { break }
+                withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)) {
+                    selectedStage = stage
+                }
+                nurtureCount += 1
+                HapticsManager.shared.playSelection()
+                try? await Task.sleep(for: .seconds(1.55))
+            }
+            guard !Task.isCancelled else { return }
+            HapticsManager.shared.playSuccess()
+            try? await Task.sleep(for: .seconds(0.8))
+            guard !Task.isCancelled else { return }
+            withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)) {
+                selectedStage = nil
+                isPlayingEvolution = false
+            }
+        }
+    }
+
+    func stopEvolutionTimelapse() {
+        evolutionTask?.cancel()
+        evolutionTask = nil
+        if isPlayingEvolution {
+            isPlayingEvolution = false
+            selectedStage = nil
+        }
+    }
+
     func dioramaHero(palette: SanctuaryPalette) -> some View {
         let stage = displayedStage
-        let tint = (stage.fallbackColors.first ?? palette.primaryAccent).opacity(0.14)
-        return VStack(spacing: 12) {
-            dioramaHeader(stage: stage, palette: palette)
-            dioramaArtworkCanvas(stage: stage, palette: palette)
-            VStack(spacing: 4) {
-                Text(stage.title).font(SanctuaryFont.serifDisplay(28)).foregroundStyle(palette.textPrimary).multilineTextAlignment(.center)
-                Text(stage.subtitle).font(SanctuaryFont.serifSubtitle(15)).foregroundStyle(palette.textSecondary).multilineTextAlignment(.center)
+        let atmosphere = SanctuaryTimeAtmosphere.current(isDark: palette.isDark)
+
+        return VStack(spacing: 14) {
+            HStack(spacing: 8) {
+                Text(L("Stage %lld of %lld", stage.rawValue, SanctuaryStage.allCases.count))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.primaryAccent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(palette.accentSurface, in: Capsule())
+
+                Spacer(minLength: 4)
+
+                if stage != currentStage && !isPlayingEvolution {
+                    Button {
+                        withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)) {
+                            selectedStage = nil
+                        }
+                        HapticsManager.shared.playLightImpact()
+                    } label: {
+                        Label(L("Return to current stage"), systemImage: "arrow.uturn.backward")
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(palette.primaryAccent)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Label(atmosphere.label, systemImage: atmosphere.icon)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(palette.textSecondary)
+                }
             }
-            .padding(.horizontal, 8)
-        }
-        .padding(18)
-        .sanctuaryGlass(cornerRadius: SanctuaryRadius.hero, tint: tint, paletteOverride: paletteOverride)
-        .overlay {
-            SanctuaryParticleCanvas(isDarkOverride: previewIsDark)
-                .clipShape(RoundedRectangle(cornerRadius: SanctuaryRadius.hero, style: .continuous))
-        }
-        .card3DTilt(maxTilt: 8, cornerRadius: SanctuaryRadius.hero, specularGlare: true)
-    }
 
-    func dioramaHeader(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
-        HStack(spacing: 8) {
-            Text(L("Stage %lld of %lld", stage.rawValue, SanctuaryStage.allCases.count))
-                .font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.primaryAccent)
-                .lineLimit(1).minimumScaleFactor(0.75)
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+            LivingSanctuaryIslandView(
+                stage: stage,
+                size: 272,
+                cornerRadius: 18,
+                palette: palette,
+                paletteOverride: paletteOverride,
+                interactive: true,
+                enableGyro: true,
+                showHintPill: true,
+                isVisible: isVisible,
+                stageProgress: stage == currentStage ? stage.progress(forXP: app.totalXP) : (stage.rawValue < currentStage.rawValue ? 1.0 : 0.72),
+                growthTrigger: nurtureCount
+            )
 
-            if stage != currentStage {
+            VStack(spacing: 4) {
+                Text(stage.title)
+                    .font(.title2.bold())
+                    .foregroundStyle(palette.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .contentTransition(reduceMotion ? .identity : .opacity)
+                Text(stage.subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(palette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .contentTransition(reduceMotion ? .identity : .opacity)
+            }
+            .padding(.horizontal, 6)
+
+            // Interactive Nurture & Growth Timelapse pills
+            HStack(spacing: 10) {
                 Button {
-                    withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.8)) { selectedStage = nil }
+                    nurtureCount += 1
                     HapticsManager.shared.playLightImpact()
                 } label: {
-                    Label(L("Return to current stage"), systemImage: "arrow.uturn.backward")
-                        .font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.textSecondary)
-                        .lineLimit(1).minimumScaleFactor(0.75)
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .background(palette.elevatedSurface.opacity(0.8), in: Capsule())
+                    Label("Water & Grow", systemImage: "drop.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.breathTeal)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(palette.breathTeal.opacity(palette.isDark ? 0.16 : 0.10), in: Capsule())
                 }
-                .buttonStyle(.plain)
-            }
-            Spacer(minLength: 4)
-            Button {
-                let baseIsDark = themeManager.palette(for: colorScheme).isDark
-                let nextIsDark = !palette.isDark
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
-                    previewIsDark = (nextIsDark == baseIsDark) ? nil : nextIsDark
-                }
-                HapticsManager.shared.playLightImpact()
-            } label: {
-                Label(L(palette.isDark ? "theme.mode.night" : "theme.mode.day"), systemImage: palette.isDark ? "moon.stars.fill" : "sun.max.fill")
-                    .font(SanctuaryFont.roundedCaption(12)).foregroundStyle(palette.textPrimary)
-                    .lineLimit(1).minimumScaleFactor(0.75)
-                    .contentTransition(.symbolEffect(.replace))
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(palette.elevatedSurface.opacity(0.85), in: Capsule())
-                    .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-        }
-    }
+                .buttonStyle(.tactile)
 
-    func dioramaArtworkCanvas(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
-        let hasAsset = BundledAssetRegistry.hasImage(named: stage.assetName)
-        let isAnimating = isVisible && !reduceMotion && scenePhase == .active
-        let portalShape = RoundedRectangle(cornerRadius: 34, style: .continuous)
-
-        return TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isAnimating)) { timeline in
-            let elapsed = isAnimating ? timeline.date.timeIntervalSince(floatStart) : 0.0
-            let touchOrigin = rippleOrigin
-            let touchElapsed = rippleTriggerDate.map { max(0.0, timeline.date.timeIntervalSince($0)) } ?? 10.0
-            let rippleAmplitude: Float = isAnimating ? 2.0 : 0.0
-            let touchStrength: Float = (isAnimating && touchElapsed < 1.8) ? 5.5 : 0.0
-            let floatY = isAnimating ? CGFloat(sin(elapsed * 1.35) * 6.0) : 0.0
-            let shadowScale = isAnimating ? (1.0 - (Double(floatY) / 90.0)) : 1.0
-            let glow = RadialGradient(
-                colors: [
-                    (stage.fallbackColors.first ?? palette.primaryAccent).opacity(0.32),
-                    (stage.fallbackColors.last ?? palette.secondaryAccent).opacity(0.14),
-                    .clear
-                ],
-                center: .center, startRadius: 12, endRadius: 125
-            )
-            ZStack {
-                Circle().fill(glow).frame(width: 240, height: 240)
-                Ellipse()
-                    .fill(Color.black.opacity(palette.isDark ? 0.42 : 0.16))
-                    .frame(width: 148, height: 26).blur(radius: 10).scaleEffect(x: shadowScale, y: 1.0).offset(y: 94)
-                dioramaImage(stage: stage, hasAsset: hasAsset, palette: palette)
-                    .frame(width: 210, height: 210)
-                    .visualEffect { content, proxy in
-                        content.distortionEffect(
-                            ShaderLibrary.waterRipple(
-                                .float2(proxy.size),
-                                .float(Float(elapsed)),
-                                .float(rippleAmplitude),
-                                .float2(touchOrigin),
-                                .float(Float(touchElapsed)),
-                                .float(touchStrength)
-                            ),
-                            maxSampleOffset: CGSize(width: 8, height: 8)
-                        )
-                    }
-                    .clipShape(portalShape)
-                    .overlay {
-                        if hasAsset {
-                            portalShape
-                                .fill(
-                                    RadialGradient(
-                                        colors: [.clear, .clear, Color.black.opacity(palette.isDark ? 0.24 : 0.10)],
-                                        center: .center,
-                                        startRadius: 56,
-                                        endRadius: 108
-                                    )
-                                )
-                                .allowsHitTesting(false)
-                            portalShape
-                                .strokeBorder(
-                                    LinearGradient(
-                                        colors: [Color.white.opacity(palette.isDark ? 0.45 : 0.72), palette.border],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    ),
-                                    lineWidth: 1.5
-                                )
-                                .allowsHitTesting(false)
-                        }
-                    }
-                    .gesture(
-                        SpatialTapGesture(coordinateSpace: .local)
-                            .onEnded { value in
-                                guard !reduceMotion else { return }
-                                rippleOrigin = value.location
-                                rippleTriggerDate = .now
-                                HapticsManager.shared.playSelection()
-                            }
+                Button {
+                    toggleEvolutionTimelapse()
+                } label: {
+                    Label(
+                        isPlayingEvolution ? "Stop Growth" : "Watch Growth",
+                        systemImage: isPlayingEvolution ? "stop.fill" : "sparkles"
                     )
-                    .offset(y: floatY - 6)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(isPlayingEvolution ? palette.onPrimaryAccent : palette.primaryAccent)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background(isPlayingEvolution ? palette.primaryAccent : palette.accentSurface, in: Capsule())
+                }
+                .buttonStyle(.tactile)
             }
-            .frame(height: 236)
+            .padding(.top, 2)
         }
-    }
-
-    @ViewBuilder
-    func dioramaImage(stage: SanctuaryStage, hasAsset: Bool, palette: SanctuaryPalette) -> some View {
-        if hasAsset {
-            SanctuaryArtworkPortal(
-                assetName: stage.assetName,
-                size: 210,
-                shape: .rounded(34),
-                borderWidth: 0,
-                shadowRadius: 16,
-                paletteOverride: paletteOverride
-            )
-        } else {
-            let grad = LinearGradient(colors: stage.fallbackColors, startPoint: .topLeading, endPoint: .bottomTrailing)
-            ZStack {
-                RoundedRectangle(cornerRadius: 36, style: .continuous).fill(grad).frame(width: 156, height: 156)
-                    .rotationEffect(.degrees(45)).scaleEffect(y: 0.62).offset(y: 26)
-                    .shadow(color: (stage.fallbackColors.first ?? palette.primaryAccent).opacity(0.35), radius: 14, y: 8)
-                Circle().fill(palette.elevatedSurface.opacity(0.92)).frame(width: 96, height: 96)
-                    .overlay(Circle().strokeBorder(grad, lineWidth: 3)).offset(y: -14)
-                Image(systemName: stage.symbolName).font(.system(size: 40, weight: .semibold)).foregroundStyle(grad).offset(y: -14)
-            }
-        }
+        .padding(14)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.hero, paletteOverride: paletteOverride)
     }
 
     func evolutionCard(palette: SanctuaryPalette) -> some View {
-        let ratio = currentStage.progress(forXP: app.totalXP)
-        let barGrad = LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .leading, endPoint: .trailing)
-        return VStack(alignment: .leading, spacing: 12) {
+        let ratio = isPlayingEvolution
+            ? Double(displayedStage.rawValue) / Double(SanctuaryStage.allCases.count)
+            : currentStage.progress(forXP: app.totalXP)
+
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(L("Sanctuary Evolution")).font(SanctuaryFont.roundedTitle(16)).foregroundStyle(palette.textPrimary)
+                Text(L("Sanctuary Evolution"))
+                    .font(.headline)
+                    .foregroundStyle(palette.textPrimary)
                 Spacer()
-                Text(L("%lld XP", app.totalXP))
-                    .font(SanctuaryFont.roundedMetric(17))
+                Text(isPlayingEvolution ? L("%lld XP", displayedStage.minimumXP) : L("%lld XP", app.totalXP))
+                    .font(SanctuaryFont.roundedMetric(18))
                     .foregroundStyle(palette.primaryAccent)
                     .contentTransition(reduceMotion ? .identity : .numericText())
-                    .animation(reduceMotion ? nil : .snappy, value: app.totalXP)
+                    .animation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion), value: displayedStage)
             }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(palette.border)
-                    Capsule()
-                        .fill(barGrad)
-                        .frame(width: ratio > 0 ? max(8, geo.size.width * ratio) : 0)
-                        .animation(reduceMotion ? nil : .spring(response: 0.65, dampingFraction: 0.8), value: ratio)
-                }
-            }.frame(height: 10)
-            if let next = currentStage.nextStage {
+
+            SanctuaryProgressBar(
+                progress: ratio,
+                tint: palette.primaryAccent,
+                trackColor: palette.subtleFill,
+                height: 7
+            )
+
+            if isPlayingEvolution {
+                Text("Previewing all 6 Sanctuary growth stages")
+                    .font(.footnote)
+                    .foregroundStyle(palette.primaryAccent)
+            } else if let next = currentStage.nextStage {
                 Text(L("%lld XP to %@", max(0, next.minimumXP - app.totalXP), next.title))
-                    .font(SanctuaryFont.roundedBody(13)).foregroundStyle(palette.textSecondary)
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
             } else {
-                Text(L("Max stage reached")).font(SanctuaryFont.roundedBody(13)).foregroundStyle(palette.secondaryAccent)
+                Text(L("Max stage reached"))
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
             }
         }
-        .padding(18).sanctuaryCard(cornerRadius: SanctuaryRadius.card, paletteOverride: paletteOverride)
+        .padding(16)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.card, paletteOverride: paletteOverride)
     }
 
     func stageStrip(palette: SanctuaryPalette) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L("Stages")).font(SanctuaryFont.roundedTitle(16)).foregroundStyle(palette.textPrimary).padding(.horizontal, 4)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(SanctuaryStage.allCases) { stage in stageCard(stage: stage, palette: palette) }
-                }.padding(.vertical, 2)
+            Text(L("Stages"))
+                .font(SanctuaryFont.sectionTitle)
+                .foregroundStyle(palette.textPrimary)
+                .padding(.horizontal, 2)
+
+            ScrollView(.horizontal) {
+                HStack(spacing: 10) {
+                    ForEach(SanctuaryStage.allCases) { stage in
+                        stageCard(stage: stage, palette: palette)
+                    }
+                }
             }
+            .scrollIndicators(.hidden)
         }
     }
 
     func stageCard(stage: SanctuaryStage, palette: SanctuaryPalette) -> some View {
         let isUnlocked = app.totalXP >= stage.minimumXP
         let isSelected = displayedStage == stage
-        let circleColors = isUnlocked ? stage.fallbackColors.map { $0.opacity(0.24) } : [palette.surface, palette.secondaryBackground]
+
         return Button {
+            stopEvolutionTimelapse()
             if isUnlocked {
-                withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.8)) {
+                withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)) {
                     selectedStage = (stage == currentStage) ? nil : stage
                 }
             } else {
                 showLockedToast(for: stage)
             }
-            HapticsManager.shared.playLightImpact()
+            HapticsManager.shared.playSelection()
         } label: {
             VStack(spacing: 8) {
-                if isUnlocked, BundledAssetRegistry.hasImage(named: stage.assetName) {
+                if BundledAssetRegistry.hasImage(named: stage.assetName) {
                     SanctuaryArtworkPortal(
                         assetName: stage.assetName,
-                        size: 48,
-                        shape: .circle,
-                        borderWidth: isSelected ? 2.0 : 1.0,
-                        shadowRadius: 4,
+                        size: 60,
+                        shape: .rounded(12),
+                        saturation: (isUnlocked || isSelected) ? 1.0 : 0.0,
+                        opacity: (isUnlocked || isSelected) ? 1.0 : 0.45,
+                        borderWidth: 0.75,
                         paletteOverride: paletteOverride
                     )
+                    .overlay {
+                        if isSelected {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(palette.primaryAccent, lineWidth: 2)
+                        }
+                    }
                 } else {
                     ZStack {
-                        Circle().fill(LinearGradient(colors: circleColors, startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 48, height: 48)
-                        Image(systemName: isUnlocked ? stage.symbolName : "lock.fill").font(.system(size: 18, weight: .semibold))
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(isUnlocked ? palette.accentSurface : palette.subtleFill)
+                            .frame(width: 60, height: 60)
+                        Image(systemName: isUnlocked ? stage.symbolName : "lock.fill")
+                            .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(isUnlocked ? palette.primaryAccent : palette.textSecondary)
                     }
                 }
-                Text(stage.title).font(SanctuaryFont.roundedCaption(12))
-                    .foregroundStyle(isUnlocked ? palette.textPrimary : palette.textSecondary)
-                    .lineLimit(2).minimumScaleFactor(0.78).multilineTextAlignment(.center)
+
+                Text(stage.title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle((isUnlocked || isSelected) ? palette.textPrimary : palette.textSecondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center)
+
                 Text(stage == currentStage ? L("Current") : L("%lld XP", stage.minimumXP))
-                    .font(SanctuaryFont.roundedCaption(10))
+                    .font(.system(.caption2, design: .rounded).weight(.medium).monospacedDigit())
                     .foregroundStyle(stage == currentStage ? palette.primaryAccent : palette.textSecondary)
             }
-            .frame(width: 120).padding(.vertical, 12).padding(.horizontal, 8)
-            .sanctuaryCard(cornerRadius: SanctuaryRadius.card, tint: isSelected ? palette.primaryAccent.opacity(0.22) : nil, paletteOverride: paletteOverride)
-            .overlay(RoundedRectangle(cornerRadius: SanctuaryRadius.card, style: .continuous).strokeBorder(isSelected ? palette.primaryAccent : .clear, lineWidth: 1.6))
-            .opacity(isUnlocked ? 1.0 : 0.68)
+            .frame(width: 108)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 8)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card, paletteOverride: paletteOverride)
+            .opacity((isUnlocked || isSelected) ? 1.0 : 0.72)
         }
         .buttonStyle(.plain)
     }
 
     func trophyVaultEntryCard(palette: SanctuaryPalette) -> some View {
-        let iconColors = [palette.secondaryAccent.opacity(0.32), palette.primaryAccent.opacity(0.24)]
-        return NavigationLink {
+        NavigationLink {
             TrophyVaultView()
         } label: {
             HStack(spacing: 14) {
-                ZStack {
-                    Circle().fill(LinearGradient(colors: iconColors, startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 54, height: 54)
+                if BundledAssetRegistry.hasImage(named: "achievement_streak_7") {
+                    SanctuaryArtworkPortal(
+                        assetName: "achievement_streak_7",
+                        size: 46,
+                        shape: .circle,
+                        borderWidth: 0.75,
+                        paletteOverride: paletteOverride
+                    )
+                } else {
                     Image(systemName: "trophy.fill")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(palette.secondaryAccent)
-                        .sanctuarySymbolBounce(value: app.earnedAchievements.count)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(palette.accentGold)
+                        .frame(width: 46, height: 46)
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L("Trophy Vault")).font(SanctuaryFont.roundedTitle(17)).foregroundStyle(palette.textPrimary)
-                    Text(L("Spin 3D medals and inspect your milestones"))
-                        .font(SanctuaryFont.roundedBody(13)).foregroundStyle(palette.textSecondary)
-                        .lineLimit(2).minimumScaleFactor(0.88)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("Trophy Vault"))
+                        .font(.headline)
+                        .foregroundStyle(palette.textPrimary)
                     Text(L("%lld of %lld unlocked", app.earnedAchievements.count, AchievementDefinition.allAchievements.count))
-                        .font(SanctuaryFont.roundedCaption(12))
-                        .foregroundStyle(palette.primaryAccent)
-                        .contentTransition(reduceMotion ? .identity : .numericText())
-                        .animation(reduceMotion ? nil : .snappy, value: app.earnedAchievements.count)
+                        .font(.footnote)
+                        .foregroundStyle(palette.textSecondary)
                 }
+
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(palette.textSecondary)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(palette.textTertiary)
             }
-            .padding(18).sanctuaryCard(cornerRadius: SanctuaryRadius.card, paletteOverride: paletteOverride)
+            .padding(14)
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card, paletteOverride: paletteOverride)
         }
         .buttonStyle(.plain)
     }
@@ -377,15 +424,14 @@ private struct LockedStageBanner: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "lock.fill")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(palette.secondaryAccent)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(palette.streakFlame)
             Text(text)
-                .font(SanctuaryFont.roundedCaption(13))
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(palette.textPrimary)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .sanctuaryGlass(cornerRadius: 20, tint: palette.secondaryAccent.opacity(0.16), interactive: true, paletteOverride: paletteOverride)
-        .shadow(color: Color.black.opacity(palette.isDark ? 0.3 : 0.12), radius: 10, y: 4)
+        .sanctuaryGlass(cornerRadius: 20, interactive: false, paletteOverride: paletteOverride)
     }
 }

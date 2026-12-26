@@ -6,7 +6,31 @@ enum SanctuaryArtworkShape: Equatable, Sendable {
     case circle
 }
 
-/// Unified glass-bordered portal for opaque 3D studio renders, preventing hard square edges across Day & Night modes.
+private nonisolated struct SanctuaryPortalShape: InsettableShape {
+    let shape: SanctuaryArtworkShape
+    var insetAmount: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let insetRect = rect.insetBy(dx: insetAmount, dy: insetAmount)
+        switch shape {
+        case .circle:
+            return Circle().path(in: insetRect)
+        case .rounded(let radius):
+            return RoundedRectangle(
+                cornerRadius: max(0, radius - insetAmount),
+                style: .continuous
+            ).path(in: insetRect)
+        }
+    }
+
+    func inset(by amount: CGFloat) -> SanctuaryPortalShape {
+        var copy = self
+        copy.insetAmount += amount
+        return copy
+    }
+}
+
+/// Clean inset-outlined artwork container with zero heavy shadows or specular gradient strokes.
 struct SanctuaryArtworkPortal: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
@@ -23,11 +47,11 @@ struct SanctuaryArtworkPortal: View {
     init(
         assetName: String,
         size: CGFloat,
-        shape: SanctuaryArtworkShape = .rounded(20),
+        shape: SanctuaryArtworkShape = .rounded(SanctuaryRadius.inset),
         saturation: Double = 1.0,
         opacity: Double = 1.0,
-        borderWidth: CGFloat = 1.2,
-        shadowRadius: CGFloat = 10,
+        borderWidth: CGFloat = 0.75,
+        shadowRadius: CGFloat = 0,
         paletteOverride: SanctuaryPalette? = nil
     ) {
         self.assetName = assetName
@@ -42,6 +66,7 @@ struct SanctuaryArtworkPortal: View {
 
     var body: some View {
         let palette = paletteOverride ?? themeManager.palette(for: colorScheme)
+        let portal = SanctuaryPortalShape(shape: shape)
 
         Image(decorative: assetName)
             .resizable()
@@ -54,45 +79,14 @@ struct SanctuaryArtworkPortal: View {
                     palette.elevatedSurface
                 }
             }
-            .clipShape(portalShape)
+            .clipShape(portal)
             .overlay {
                 if borderWidth > 0 {
-                    borderStroke(palette: palette)
+                    portal.strokeBorder(
+                        palette.isDark ? Color.white.opacity(0.10) : Color.black.opacity(0.08),
+                        lineWidth: min(borderWidth, 1.0)
+                    )
                 }
             }
-            .shadow(
-                color: Color.black.opacity(palette.isDark ? 0.36 : 0.16),
-                radius: shadowRadius,
-                y: shadowRadius * 0.4
-            )
-    }
-
-    private var portalShape: AnyShape {
-        switch shape {
-        case .circle:
-            return AnyShape(Circle())
-        case .rounded(let radius):
-            return AnyShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        }
-    }
-
-    @ViewBuilder
-    private func borderStroke(palette: SanctuaryPalette) -> some View {
-        let strokeGradient = LinearGradient(
-            colors: [
-                Color.white.opacity(palette.isDark ? 0.45 : 0.72),
-                palette.border
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        switch shape {
-        case .circle:
-            Circle()
-                .strokeBorder(strokeGradient, lineWidth: borderWidth)
-        case .rounded(let radius):
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(strokeGradient, lineWidth: borderWidth)
-        }
     }
 }

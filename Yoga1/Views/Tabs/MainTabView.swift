@@ -14,25 +14,25 @@ struct MainTabView: View {
 
         ZStack {
             TabView(selection: $app.selectedTab) {
-                TodayView()
-                    .tabItem { Label("Today", systemImage: "sun.max.fill") }
-                    .tag(0)
+                Tab("Today", systemImage: "sun.max.fill", value: 0) {
+                    TodayView()
+                }
 
-                ProgramsTabView()
-                    .tabItem { Label("Programs", systemImage: "list.bullet.clipboard.fill") }
-                    .tag(1)
+                Tab("Programs", systemImage: "rectangle.stack.fill", value: 1) {
+                    ProgramsTabView()
+                }
 
-                SessionStudioView()
-                    .tabItem { Label("Practice", systemImage: "figure.yoga") }
-                    .tag(2)
+                Tab("Practice", systemImage: "figure.yoga", value: 2) {
+                    SessionStudioView()
+                }
 
-                JournalView()
-                    .tabItem { Label("Progress", systemImage: "chart.bar.fill") }
-                    .tag(3)
+                Tab("Progress", systemImage: "chart.bar.xaxis", value: 3) {
+                    JournalView()
+                }
 
-                MoreTabView()
-                    .tabItem { Label("Profile", systemImage: "person.crop.circle") }
-                    .tag(4)
+                Tab("Profile", systemImage: "person.crop.circle", value: 4) {
+                    MoreTabView()
+                }
             }
             .tint(palette.primaryAccent)
 
@@ -46,12 +46,6 @@ struct MainTabView: View {
                     tourManager.targetFrames[step] = rect
                 }
             }
-        }
-        .task {
-            try? await Task.sleep(for: .milliseconds(550))
-            guard !Task.isCancelled else { return }
-            guard app.selectedTab == 0, app.pendingDeepLink == nil else { return }
-            YogaSpotlightTourManager.shared.startIfNeeded()
         }
         .onChange(of: tourManager.currentStep) { _, newStep in
             guard tourManager.isTourActive else { return }

@@ -6,14 +6,16 @@ import WidgetKit
 
 private enum LiveActivityDeepLink {
     static let activePractice = URL(string: "yoga1://active-practice")
+    static let breathing = URL(string: "yoga1://breathing")
 }
 
 private enum LiveActivityColors {
-    static let background = Color(red: 0.07, green: 0.09, blue: 0.08)
-    static let sage = Color(red: 0.659, green: 0.722, blue: 0.600)
-    static let terracotta = Color(red: 0.769, green: 0.482, blue: 0.357)
-    static let primaryText = Color(red: 0.957, green: 0.969, blue: 0.961)
-    static let secondaryText = Color(red: 0.667, green: 0.722, blue: 0.694)
+    static let background = Color(red: 0.110, green: 0.110, blue: 0.118)
+    static let sage = Color(red: 0.204, green: 0.776, blue: 0.596)         // #34C698
+    static let breathTeal = Color(red: 0.251, green: 0.796, blue: 0.878)   // #40CBE0
+    static let pausedAmber = Color(red: 1.0, green: 0.624, blue: 0.039)    // #FF9F0A
+    static let primaryText = Color.white
+    static let secondaryText = Color.white.opacity(0.65)
 }
 
 struct PracticeLiveActivityWidget: Widget {
@@ -25,22 +27,34 @@ struct PracticeLiveActivityWidget: Widget {
         }
     }
 
+    private func activeTint(for kind: PracticeActivityKind) -> Color {
+        kind == .breathing ? LiveActivityColors.breathTeal : LiveActivityColors.sage
+    }
+
+    private func deepLink(for kind: PracticeActivityKind) -> URL? {
+        kind == .breathing ? LiveActivityDeepLink.breathing : LiveActivityDeepLink.activePractice
+    }
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PracticeActivityAttributes.self) { context in
-            lockScreenBanner(context: context)
+            let tint = activeTint(for: context.attributes.kind)
+            lockScreenBanner(context: context, tint: tint)
                 .environment(\.locale, widgetLocale)
                 .activityBackgroundTint(LiveActivityColors.background.opacity(0.92))
-                .activitySystemActionForegroundColor(LiveActivityColors.sage)
-                .widgetURL(LiveActivityDeepLink.activePractice)
+                .activitySystemActionForegroundColor(tint)
+                .widgetURL(deepLink(for: context.attributes.kind))
         } dynamicIsland: { context in
-            DynamicIsland {
+            let tint = activeTint(for: context.attributes.kind)
+            let isBreathing = context.attributes.kind == .breathing
+
+            return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 6) {
                         Image(systemName: context.attributes.kind.symbolName)
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(LiveActivityColors.sage)
+                            .foregroundStyle(tint)
                         Text(context.attributes.title)
-                            .font(.system(size: 13, weight: .semibold, design: .serif))
+                            .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(LiveActivityColors.primaryText)
                             .lineLimit(1)
                             .minimumScaleFactor(0.78)
@@ -58,16 +72,23 @@ struct PracticeLiveActivityWidget: Widget {
                         HStack(spacing: 8) {
                             if context.isStale {
                                 Text("Session paused")
-                                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                                    .foregroundStyle(LiveActivityColors.terracotta)
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundStyle(LiveActivityColors.pausedAmber)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.78)
                             } else {
-                                Text(context.state.currentStepTitle)
-                                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                                    .foregroundStyle(LiveActivityColors.primaryText)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.78)
+                                HStack(spacing: 6) {
+                                    if isBreathing {
+                                        Circle()
+                                            .fill(tint)
+                                            .frame(width: 8, height: 8)
+                                    }
+                                    Text(context.state.currentStepTitle)
+                                        .font(.system(size: 13, weight: isBreathing ? .semibold : .medium))
+                                        .foregroundStyle(isBreathing ? tint : LiveActivityColors.primaryText)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.78)
+                                }
                             }
 
                             Spacer(minLength: 4)
@@ -82,45 +103,61 @@ struct PracticeLiveActivityWidget: Widget {
                         ProgressView(value: clampedProgress(context.state.progress))
                             .tint(
                                 (context.state.isPaused || context.isStale)
-                                    ? LiveActivityColors.terracotta
-                                    : LiveActivityColors.sage
+                                    ? LiveActivityColors.pausedAmber
+                                    : tint
                             )
                     }
                     .padding(.top, 2)
                     .environment(\.locale, widgetLocale)
                 }
             } compactLeading: {
-                Image(systemName: context.attributes.kind.symbolName)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(LiveActivityColors.sage)
+                if isBreathing {
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(tint)
+                            .frame(width: 8, height: 8)
+                        Text(context.state.currentStepTitle)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(tint)
+                            .lineLimit(1)
+                            .frame(maxWidth: 46)
+                    }
+                    .environment(\.locale, widgetLocale)
+                } else {
+                    Image(systemName: context.attributes.kind.symbolName)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(tint)
+                }
             } compactTrailing: {
                 compactTrailingTimer(state: context.state, isStale: context.isStale)
                     .environment(\.locale, widgetLocale)
             } minimal: {
                 Image(systemName: context.attributes.kind.symbolName)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(LiveActivityColors.sage)
+                    .foregroundStyle(tint)
             }
-            .widgetURL(LiveActivityDeepLink.activePractice)
+            .widgetURL(deepLink(for: context.attributes.kind))
         }
     }
 
-    private func lockScreenBanner(context: ActivityViewContext<PracticeActivityAttributes>) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private func lockScreenBanner(context: ActivityViewContext<PracticeActivityAttributes>, tint: Color) -> some View {
+        let isBreathing = context.attributes.kind == .breathing
+
+        return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 10) {
                 ZStack {
                     Circle()
-                        .fill(LiveActivityColors.sage.opacity(0.18))
+                        .fill(tint.opacity(0.18))
                         .frame(width: 34, height: 34)
                     Image(systemName: context.attributes.kind.symbolName)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(LiveActivityColors.sage)
+                        .foregroundStyle(tint)
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(context.attributes.title)
-                            .font(.system(size: 14, weight: .semibold, design: .serif))
+                            .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(LiveActivityColors.primaryText)
                             .lineLimit(1)
                             .minimumScaleFactor(0.78)
@@ -128,23 +165,23 @@ struct PracticeLiveActivityWidget: Widget {
                         if context.state.totalSteps > 1 {
                             Text(verbatim: "\(context.state.stepIndex)/\(context.state.totalSteps)")
                                 .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(LiveActivityColors.sage)
+                                .foregroundStyle(tint)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(LiveActivityColors.sage.opacity(0.16), in: Capsule())
+                                .background(tint.opacity(0.16), in: Capsule())
                         }
                     }
 
                     if context.isStale {
                         Text("Session paused")
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .foregroundStyle(LiveActivityColors.terracotta)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(LiveActivityColors.pausedAmber)
                             .lineLimit(1)
                             .minimumScaleFactor(0.78)
                     } else {
                         Text(context.state.currentStepTitle)
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .foregroundStyle(LiveActivityColors.secondaryText)
+                            .font(.system(size: 12, weight: isBreathing ? .semibold : .medium))
+                            .foregroundStyle(isBreathing ? tint : LiveActivityColors.secondaryText)
                             .lineLimit(1)
                             .minimumScaleFactor(0.78)
                     }
@@ -158,8 +195,8 @@ struct PracticeLiveActivityWidget: Widget {
             ProgressView(value: clampedProgress(context.state.progress))
                 .tint(
                     (context.state.isPaused || context.isStale)
-                        ? LiveActivityColors.terracotta
-                        : LiveActivityColors.sage
+                        ? LiveActivityColors.pausedAmber
+                        : tint
                 )
         }
         .padding(.horizontal, 16)
@@ -179,7 +216,7 @@ struct PracticeLiveActivityWidget: Widget {
                 if state.isPaused || isStale {
                     Image(systemName: "pause.fill")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(LiveActivityColors.terracotta)
+                        .foregroundStyle(LiveActivityColors.pausedAmber)
                 }
                 Text(verbatim: formattedTime(state.remainingSeconds))
                     .font(.system(size: 15, weight: .bold, design: .rounded).monospacedDigit())
@@ -203,7 +240,7 @@ struct PracticeLiveActivityWidget: Widget {
                 if state.isPaused || isStale {
                     Image(systemName: "pause.fill")
                         .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(LiveActivityColors.terracotta)
+                        .foregroundStyle(LiveActivityColors.pausedAmber)
                 }
                 Text(verbatim: formattedTime(state.remainingSeconds))
                     .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())

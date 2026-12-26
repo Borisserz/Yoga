@@ -13,10 +13,10 @@ internal struct Card3DTiltModifier: ViewModifier {
     internal let enableGyro: Bool
 
     internal init(
-        maxTilt: Double = 12.0,
-        cornerRadius: CGFloat = 24.0,
-        specularGlare: Bool = true,
-        enableGyro: Bool = true
+        maxTilt: Double = 8.0,
+        cornerRadius: CGFloat = SanctuaryRadius.card,
+        specularGlare: Bool = false,
+        enableGyro: Bool = false
     ) {
         self.maxTilt = maxTilt
         self.cornerRadius = cornerRadius
@@ -54,7 +54,7 @@ internal struct Card3DTiltModifier: ViewModifier {
         let normY = Double(dragOffset.height / 24.0) + gyroNormY
         let glareMax = colorScheme == .dark ? 0.22 : 0.14
         let glareOpacity = specularGlare ? min(glareMax, (abs(normX) + abs(normY)) * 0.16 + 0.03) : 0.0
-        let glareTint = colorScheme == .dark ? Color.white : Color(hex: 0xFFF2D6)
+        let glareTint = Color.white
 
         return content
             .overlay {
@@ -99,7 +99,7 @@ internal struct Card3DTiltModifier: ViewModifier {
                         )
                     }
             )
-            .animation(.spring(response: 0.45, dampingFraction: 0.65), value: dragOffset)
+            .animation(SanctuaryMotion.smooth, value: dragOffset)
     }
 
     private func syncGyroObservation() {
@@ -121,10 +121,10 @@ internal struct Card3DTiltModifier: ViewModifier {
 
 internal extension View {
     func card3DTilt(
-        maxTilt: Double = 12.0,
-        cornerRadius: CGFloat = 24.0,
-        specularGlare: Bool = true,
-        enableGyro: Bool = true
+        maxTilt: Double = 8.0,
+        cornerRadius: CGFloat = SanctuaryRadius.card,
+        specularGlare: Bool = false,
+        enableGyro: Bool = false
     ) -> some View {
         modifier(
             Card3DTiltModifier(

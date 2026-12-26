@@ -7,7 +7,9 @@ struct StandardPosePracticeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(AppState.self) private var app
+    @Environment(ThemeManager.self) private var themeManager
     @Environment(YogaAudioEngine.self) private var audioEngine
 
     let pose: YogaPose
@@ -27,7 +29,9 @@ struct StandardPosePracticeView: View {
     @State private var keepAwakeToken: UUID?
     @State private var backgroundTimestamp: Date?
 
-    private let palette = SanctuaryPalette.night
+    private var palette: SanctuaryPalette {
+        themeManager.palette(for: colorScheme)
+    }
 
     private var holdSeconds: Int { max(1, pose.holdSeconds) }
 
@@ -40,7 +44,7 @@ struct StandardPosePracticeView: View {
 
     var body: some View {
         ZStack {
-            SanctuaryBackdropView(animate: isPlaying && !reduceMotion, paletteOverride: .night)
+            SanctuaryBackdropView(animate: isPlaying && !reduceMotion)
 
             if finished {
                 StandardPoseCompletionView(pose: pose, elapsedSeconds: elapsedSeconds) {
@@ -123,7 +127,6 @@ struct StandardPosePracticeView: View {
                 isPlaying = true
             }
         }
-        .preferredColorScheme(.dark)
     }
 
     private var practiceContent: some View {
@@ -172,7 +175,7 @@ struct StandardPosePracticeView: View {
     }
 
     private var actionControls: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             Button {
                 isPlaying.toggle()
                 HapticsManager.shared.playLightImpact()
@@ -182,25 +185,18 @@ struct StandardPosePracticeView: View {
                     .foregroundStyle(palette.textPrimary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
-                    .sanctuaryGlass(cornerRadius: 26, paletteOverride: .night)
+                    .background(palette.surface, in: Capsule())
+                    .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
             }
             .buttonStyle(.tactile)
 
             Button { finishEarly() } label: {
                 Text("Finish")
                     .font(SanctuaryFont.roundedTitle(15))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(palette.onPrimaryAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
-                    .background(
-                        LinearGradient(
-                            colors: [palette.primaryAccent, palette.secondaryAccent],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        in: Capsule()
-                    )
-                    .shadow(color: palette.primaryAccent.opacity(0.35), radius: 8, y: 3)
+                    .background(palette.primaryAccent, in: Capsule())
             }
             .buttonStyle(.tactile)
         }

@@ -35,7 +35,6 @@ struct OnboardingStepViews: View {
         case 5: timeStep
         case 6: OnboardingLengthStepView(sessionLength: $sessionLength)
         case 7: OnboardingProfileStepView(nameInput: $nameInput, selectedAvatarIndex: $selectedAvatarIndex)
-        case 8: OnboardingGeneratingStepView(progress: generatingProgress, statusIndex: generatingStatusIndex)
         default:
             OnboardingSummaryStepView(
                 mainGoal: mainGoal, experienceLevel: experienceLevel,
@@ -43,32 +42,84 @@ struct OnboardingStepViews: View {
             )
         }
     }
+
     private func welcome(palette: SanctuaryPalette) -> some View {
         VStack(spacing: 24) {
-            OnboardingHeroArtwork(assetName: "onb_welcome", fallbackSymbol: "figure.yoga", palette: palette, size: 156).padding(.bottom, 4)
-            Text("Welcome to Yoga Coach & relax").font(SanctuaryFont.serifDisplay(30)).foregroundStyle(palette.textPrimary)
-                .multilineTextAlignment(.center).minimumScaleFactor(0.85)
-            Text("Let's tailor a practice that fits you.")
-                .font(SanctuaryFont.roundedBody(16))
-                .foregroundStyle(palette.textSecondary)
-                .multilineTextAlignment(.center)
+            Image(systemName: "figure.yoga")
+                .font(.system(size: 40, weight: .semibold))
+                .foregroundStyle(palette.primaryAccent)
+                .frame(width: 84, height: 84)
+                .background(palette.accentSurface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .padding(.top, 20)
+
+            VStack(spacing: 8) {
+                Text("Welcome to Yoga Coach & relax")
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(palette.textPrimary)
+                    .multilineTextAlignment(.center)
+                Text("Let's tailor a practice that fits you.")
+                    .font(.body)
+                    .foregroundStyle(palette.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+
+            VStack(alignment: .leading, spacing: 18) {
+                welcomeFeatureRow(
+                    icon: "sun.max.fill",
+                    title: "Today's Adaptive Plan",
+                    subtitle: "Tailor a custom sequence for your mood and time",
+                    palette: palette
+                )
+                welcomeFeatureRow(
+                    icon: "camera.viewfinder",
+                    title: "Practice with Camera",
+                    subtitle: "Real-time alignment guidance on your device",
+                    palette: palette
+                )
+                welcomeFeatureRow(
+                    icon: "wind",
+                    title: "Breathing",
+                    subtitle: "Calm guided rhythms and mindfulness sessions",
+                    palette: palette
+                )
+            }
+            .padding(.top, 12)
         }
     }
+
+    private func welcomeFeatureRow(icon: String, title: LocalizedStringKey, subtitle: LocalizedStringKey, palette: SanctuaryPalette) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(palette.primaryAccent)
+                .frame(width: 32)
+                .padding(.top, 2)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(palette.textPrimary)
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
     private var levelStep: some View {
         StepScaffold(title: "Your level?", headerIcon: AnyView(LevelIndicatorView())) {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 ForEach(levels, id: \.self) { level in
                     SelectRow(title: L(level), icon: iconForLevel(level), selected: experienceLevel == level) { experienceLevel = level }
                 }
             }
         }
     }
+
     private func goalStep(palette: SanctuaryPalette) -> some View {
-        let header: AnyView = BundledAssetRegistry.hasImage(named: "onb_goal")
-            ? AnyView(OnboardingHeroArtwork(assetName: "onb_goal", fallbackSymbol: "target", palette: palette, size: 112))
-            : AnyView(GoalIndicatorView())
-        return StepScaffold(title: "Main goal?", headerIcon: header) {
-            VStack(spacing: 12) {
+        StepScaffold(title: "Main goal?", headerIcon: AnyView(GoalIndicatorView())) {
+            VStack(spacing: 10) {
                 ForEach(goals, id: \.self) { goal in
                     SelectRow(title: L(goal), icon: iconForGoal(goal), selected: mainGoal == goal) { mainGoal = goal }
                 }
@@ -78,7 +129,7 @@ struct OnboardingStepViews: View {
 
     private var focusStep: some View {
         StepScaffold(title: "What needs love?", subtitle: "Pick any — or none.", headerIcon: AnyView(FocusIndicatorView())) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(focusOptions, id: \.self) { focus in
                     SelectChip(title: L(focus), icon: iconForFocus(focus), selected: focusAreas.contains(focus)) {
                         if focusAreas.contains(focus) { focusAreas.remove(focus) } else { focusAreas.insert(focus) }
@@ -90,7 +141,7 @@ struct OnboardingStepViews: View {
 
     private var timeStep: some View {
         StepScaffold(title: "When do you practice?", headerIcon: AnyView(TimeIndicatorView())) {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 ForEach(times, id: \.self) { time in
                     SelectRow(title: L(time), selected: preferredTime == time) { preferredTime = time }
                 }
@@ -105,6 +156,7 @@ struct OnboardingStepViews: View {
         default: return "flame.fill"
         }
     }
+
     private func iconForGoal(_ goal: String) -> String {
         switch goal {
         case "onb.goal.flexibility": return "water.waves"
@@ -112,6 +164,7 @@ struct OnboardingStepViews: View {
         default: return "brain.headset"
         }
     }
+
     private func iconForFocus(_ focus: String) -> String {
         switch focus {
         case "onb.focus.back": return "figure.walk"
@@ -120,40 +173,6 @@ struct OnboardingStepViews: View {
         case "onb.focus.stress": return "brain"
         case "onb.focus.sleep": return "moon.stars.fill"
         default: return "scalemass.fill"
-        }
-    }
-}
-
-// MARK: - 3D Hero Artwork & Shared Grid
-
-private struct OnboardingHeroArtwork: View {
-    let assetName: String
-    let fallbackSymbol: String
-    let palette: SanctuaryPalette
-    var size: CGFloat = 136
-
-    var body: some View {
-        if BundledAssetRegistry.hasImage(named: assetName) {
-            SanctuaryArtworkPortal(assetName: assetName, size: size, shape: .rounded(size * 0.24), shadowRadius: 14)
-        } else {
-            ZStack {
-                Circle()
-                    .fill(RadialGradient(
-                        colors: [palette.primaryAccent.opacity(0.26), palette.secondaryAccent.opacity(0.08), .clear],
-                        center: .center, startRadius: 8, endRadius: size * 0.56
-                    ))
-                    .frame(width: size * 1.1, height: size * 1.1)
-                Circle().fill(palette.elevatedSurface.opacity(0.85)).frame(width: size * 0.78, height: size * 0.78)
-                    .sanctuaryGlass(cornerRadius: size * 0.39)
-                Image(systemName: fallbackSymbol).font(.system(size: size * 0.38, weight: .semibold))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [palette.primaryAccent, palette.secondaryAccent],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-            }
         }
     }
 }
@@ -176,42 +195,45 @@ private struct OnboardingOptionGridView: View {
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
-        let activeText: Color = palette.isDark ? .black : .white
-        let anim: Animation? = reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.65)
+        let anim = SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)
 
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
             ForEach(options) { item in
                 let isActive = (selection == item.value)
                 Button {
                     withAnimation(anim) { selection = item.value }
-                    HapticsManager.shared.playLightImpact()
+                    HapticsManager.shared.playSelection()
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Image(systemName: item.icon).font(.subheadline.bold())
-                                .foregroundStyle(isActive ? activeText : palette.primaryAccent)
+                            Image(systemName: item.icon)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(isActive ? palette.onPrimaryAccent : palette.primaryAccent)
                             Spacer()
-                            Text("\(item.value)").font(SanctuaryFont.roundedMetric(20))
+                            Text("\(item.value)")
+                                .font(SanctuaryFont.roundedMetric(20))
                         }
-                        Text(item.title).font(SanctuaryFont.roundedTitle(13))
-                            .lineLimit(1).minimumScaleFactor(0.75)
-                        Text(item.subtitle).font(SanctuaryFont.roundedCaption(10))
-                            .foregroundStyle(isActive ? activeText.opacity(0.8) : palette.textSecondary)
-                            .lineLimit(2).minimumScaleFactor(0.82).multilineTextAlignment(.leading)
+                        Text(item.title)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Text(item.subtitle)
+                            .font(.caption)
+                            .foregroundStyle(isActive ? palette.onPrimaryAccent.opacity(0.82) : palette.textSecondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                     }
-                    .padding(14).frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
+                    .padding(14)
+                    .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
                     .background(
-                        isActive ? AnyShapeStyle(palette.primaryAccent) : AnyShapeStyle(palette.elevatedSurface.opacity(0.75)),
-                        in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        isActive ? palette.primaryAccent : palette.surface,
+                        in: RoundedRectangle(cornerRadius: SanctuaryRadius.card, style: .continuous)
                     )
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(isActive ? Color.clear : palette.border, lineWidth: 1))
-                    .shadow(color: isActive ? palette.primaryAccent.opacity(0.28) : .clear, radius: 8, y: 4)
-                    .foregroundStyle(isActive ? activeText : palette.textPrimary)
+                    .foregroundStyle(isActive ? palette.onPrimaryAccent : palette.textPrimary)
                 }
                 .buttonStyle(.tactile)
             }
         }
-        .padding(.horizontal, 4)
     }
 }
 
@@ -250,7 +272,7 @@ private struct OnboardingLengthStepView: View {
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
         StepScaffold(title: "Session length?", headerIcon: AnyView(LengthIndicatorView())) {
-            VStack(spacing: 14) {
+            VStack(spacing: 16) {
                 SanctuaryTapeRuler(
                     title: "Session Duration",
                     unit: "min",
@@ -259,6 +281,9 @@ private struct OnboardingLengthStepView: View {
                     value: $sessionLength,
                     palette: palette
                 )
+                .padding(14)
+                .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+
                 OnboardingOptionGridView(options: options, selection: $sessionLength)
             }
         }
@@ -278,97 +303,50 @@ private struct OnboardingProfileStepView: View {
             subtitle: "This name will represent you in the League",
             headerIcon: AnyView(ProfileIndicatorView(avatarIndex: selectedAvatarIndex))
         ) {
-            VStack(spacing: 20) {
+            VStack(spacing: 18) {
                 TextField("Your name", text: $nameInput)
-                    .font(SanctuaryFont.roundedTitle(16)).foregroundStyle(palette.textPrimary)
+                    .font(.body)
+                    .foregroundStyle(palette.textPrimary)
                     .submitLabel(.done)
                     .onChange(of: nameInput) { _, newValue in
                         if newValue.count > 32 {
                             nameInput = String(newValue.prefix(32))
                         }
                     }
-                    .padding(.horizontal, 16).padding(.vertical, 14)
-                    .background(palette.elevatedSurface.opacity(0.8), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.border, lineWidth: 1.2))
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 50)
+                    .background(palette.surface, in: RoundedRectangle(cornerRadius: SanctuaryRadius.card, style: .continuous))
                     .tint(palette.primaryAccent)
 
-                Text("Pick an avatar").font(SanctuaryFont.roundedCaption(11)).foregroundStyle(palette.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
+                Text("Pick an avatar")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(palette.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     HStack(spacing: 12) {
                         ForEach(avatarPresets) { preset in
                             let isSelected = (selectedAvatarIndex == preset.id)
                             Button {
-                                HapticsManager.shared.playLightImpact()
+                                HapticsManager.shared.playSelection()
                                 selectedAvatarIndex = preset.id
                             } label: {
                                 ZStack {
                                     Circle()
-                                        .fill(LinearGradient(colors: preset.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
-                                        .frame(width: 42, height: 42)
-                                        .shadow(color: isSelected ? (preset.gradient.first?.opacity(0.4) ?? .clear) : .clear, radius: 6)
-                                    Image(systemName: preset.iconName).font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                                        .fill(isSelected ? palette.primaryAccent : palette.surface)
+                                        .frame(width: 48, height: 48)
+                                    Image(systemName: preset.iconName)
+                                        .font(.system(size: 18, weight: .semibold))
+                                        .foregroundStyle(isSelected ? palette.onPrimaryAccent : palette.primaryAccent)
                                 }
-                                .overlay(Circle().strokeBorder(palette.primaryAccent, lineWidth: isSelected ? 2.5 : 0))
-                                .scaleEffect(isSelected ? 1.12 : 1.0)
                             }
-                            .buttonStyle(.plain)
-                        }
-                    }.padding(.horizontal, 2).padding(.vertical, 4)
-                }
-            }
-        }
-    }
-}
-
-private struct OnboardingGeneratingStepView: View {
-    @Environment(ThemeManager.self) private var themeManager
-    @Environment(\.colorScheme) private var colorScheme
-    let progress: Double
-    let statusIndex: Int
-
-    private var generatingStatuses: [String] {
-        [
-            L("Reviewing your experience level..."), L("Matching your focus areas..."),
-            L("Picking pose recommendations..."), L("Fitting your weekly schedule..."),
-            L("Setting practice goals..."), L("Finishing your plan!")
-        ]
-    }
-
-    var body: some View {
-        let palette = themeManager.palette(for: colorScheme)
-        let header: AnyView = BundledAssetRegistry.hasImage(named: "onb_sanctuary")
-            ? AnyView(OnboardingHeroArtwork(assetName: "onb_sanctuary", fallbackSymbol: "leaf.fill", palette: palette, size: 112))
-            : AnyView(GeneratingIndicatorView(progress: progress))
-
-        StepScaffold(title: "Building your plan...", subtitle: "Matching recommendations to your answers", headerIcon: header) {
-            VStack(spacing: 16) {
-                ZStack(alignment: .leading) {
-                    Capsule().fill(palette.border).frame(height: 8)
-                    Capsule()
-                        .fill(LinearGradient(colors: [palette.primaryAccent, palette.secondaryAccent], startPoint: .leading, endPoint: .trailing))
-                        .frame(width: 250 * CGFloat(progress), height: 8)
-                }.frame(width: 250)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(0..<generatingStatuses.count, id: \.self) { idx in
-                        let isDone = (statusIndex > idx)
-                        let isCurrent = (statusIndex == idx)
-                        HStack(spacing: 10) {
-                            if isDone {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(palette.primaryAccent).font(.system(size: 13, weight: .bold))
-                            } else if isCurrent {
-                                ProgressView().tint(palette.primaryAccent).scaleEffect(0.7).frame(width: 13, height: 13)
-                            } else {
-                                Circle().stroke(palette.border, lineWidth: 1.5).frame(width: 13, height: 13)
-                            }
-                            Text(generatingStatuses[idx]).font(SanctuaryFont.roundedCaption(12))
-                                .foregroundStyle(isCurrent ? palette.textPrimary : palette.textSecondary.opacity(isDone ? 0.9 : 0.45))
+                            .buttonStyle(.tactile)
                         }
                     }
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10)
-            }.frame(height: 200)
+                    .padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden)
+            }
         }
     }
 }
@@ -385,26 +363,45 @@ private struct OnboardingSummaryStepView: View {
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
         VStack(spacing: 22) {
-            OnboardingHeroArtwork(assetName: "onb_ready", fallbackSymbol: "sparkles", palette: palette, size: 120)
-            Text("Your plan is ready!").font(SanctuaryFont.serifDisplay(28)).foregroundStyle(palette.textPrimary).multilineTextAlignment(.center)
-            VStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 52, weight: .semibold))
+                .foregroundStyle(palette.primaryAccent)
+                .padding(.top, 12)
+
+            Text("Your plan is ready!")
+                .font(.largeTitle.bold())
+                .foregroundStyle(palette.textPrimary)
+                .multilineTextAlignment(.center)
+
+            VStack(spacing: 0) {
                 summaryLine("target", L(mainGoal), palette: palette)
+                Divider().overlay(palette.border).padding(.leading, 48)
                 summaryLine("figure.strengthtraining.traditional", L(experienceLevel), palette: palette)
-                if !focusAreas.isEmpty { summaryLine("heart.fill", focusAreas.map { L($0) }.joined(separator: ", "), palette: palette) }
+                if !focusAreas.isEmpty {
+                    Divider().overlay(palette.border).padding(.leading, 48)
+                    summaryLine("heart.fill", focusAreas.map { L($0) }.joined(separator: ", "), palette: palette)
+                }
+                Divider().overlay(palette.border).padding(.leading, 48)
                 summaryLine("calendar", weeklyTarget == 7 ? L("Every day") : L("%lld days a week", weeklyTarget), palette: palette)
+                Divider().overlay(palette.border).padding(.leading, 48)
                 summaryLine("clock", L("%lld min", sessionLength), palette: palette)
             }
+            .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
         }
     }
 
     private func summaryLine(_ icon: String, _ text: String, palette: SanctuaryPalette) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).foregroundStyle(palette.primaryAccent).frame(width: 24)
-            Text(text).font(SanctuaryFont.roundedTitle(14)).foregroundStyle(palette.textPrimary)
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(palette.primaryAccent)
+                .frame(width: 24)
+            Text(text)
+                .font(.body)
+                .foregroundStyle(palette.textPrimary)
             Spacer()
         }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(palette.elevatedSurface.opacity(0.78), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
     }
 }

@@ -337,6 +337,54 @@ extension YogaPoseAIContent {
             cons: ["Acute lumbar disc issues", "Dizziness or low blood pressure (rise slowly)"],
             targetedMuscles: ["Hamstrings", "Calves", "Erector Spinae", "Glutes"],
             aiTip: "Bend your knees generously until your belly rests near your thighs, letting your spine hang long."
+        ),
+        "butterfly": AIPoseAnalysisData(
+            technique: "Sit upright on your sit bones and bring the soles of your feet together in front of your pelvis. " +
+                "Let your knees fall gently outward toward the mat while lightly holding your ankles with a tall spine.",
+            pros: ["Gently opens inner hips and groin", "Relieves lower back tension", "Calms breathing and prepares for rest"],
+            cons: ["Acute knee or groin strain (place pillows under knees)"],
+            targetedMuscles: ["Adductors", "Inner Hips", "Lower Back"],
+            aiTip: "Sit on a folded blanket if your lower back rounds so your spine stays light and upright."
+        ),
+        "side_plank": AIPoseAnalysisData(
+            technique: "From Plank, shift your weight onto one hand directly beneath your shoulder and stack your feet on their outer edges. " +
+                "Lift your hips high into one straight diagonal line and reach your top arm straight toward the ceiling.",
+            pros: ["Deeply strengthens obliques and lateral core", "Builds shoulder and wrist stability", "Improves full-body balance"],
+            cons: ["Wrist or shoulder injuries (lower bottom knee to the mat)"],
+            targetedMuscles: ["Obliques", "Core", "Shoulders", "Glutes"],
+            aiTip: "Press firmly through the base of your fingers and lift your bottom waist slightly higher."
+        ),
+        "warrior_iii": AIPoseAnalysisData(
+            technique: "Root firmly through one standing foot, hinge smoothly forward from your hips, and float your back leg parallel to the floor. " +
+                "Extend both arms forward in one long horizontal line with your torso and lifted leg.",
+            pros: ["Strengthens standing leg, glutes, and ankles", "Sharpens balance and core control", "Tones back and posterior chain"],
+            cons: ["Recent ankle sprain", "High blood pressure (keep hands at heart center)"],
+            targetedMuscles: ["Glutes", "Hamstrings", "Core", "Erector Spinae", "Ankles"],
+            aiTip: "Keep your lifted toes pointing straight down to the mat so both hips stay square and level."
+        ),
+        "bow_pose": AIPoseAnalysisData(
+            technique: "Lie on your belly, bend both knees, and reach back to clasp the outer edges of your ankles. " +
+                "On an inhale, gently press your feet into your hands to lift your chest and thighs into a smooth bow arc.",
+            pros: ["Opens chest, shoulders, and hip flexors", "Strengthens upper and lower back", "Counters desk posture"],
+            cons: ["Lower back or neck injuries", "Pregnancy", "Recent abdominal surgery"],
+            targetedMuscles: ["Erector Spinae", "Chest", "Quadriceps", "Glutes", "Shoulders"],
+            aiTip: "Keep your knees hip-width apart and gaze softly forward rather than cranking your neck upward."
+        ),
+        "wide_legged_fold": AIPoseAnalysisData(
+            technique: "Step your feet wide apart along the mat with toes slightly turned in. Hinge forward from the hip creases " +
+                "with a long flat back, placing your palms on the mat beneath your shoulders and letting your neck release.",
+            pros: ["Deeply stretches hamstrings and inner thighs", "Decompresses the spine", "Quiets nervous tension"],
+            cons: ["Acute hamstring tear", "Uncontrolled high blood pressure (rise slowly)"],
+            targetedMuscles: ["Hamstrings", "Adductors", "Calves", "Lower Back"],
+            aiTip: "Shift your weight slightly forward toward the balls of your feet to keep hips stacked over ankles."
+        ),
+        "eagle_pose": AIPoseAnalysisData(
+            technique: "Bend your standing knee slightly and wrap your opposite thigh smoothly over it, hooking the foot behind your calf if comfortable. " +
+                "Cross your arms at the elbows in front of your chest, bringing palms together while lifting elbows to shoulder height.",
+            pros: ["Opens tight upper back and shoulder blades", "Builds single-leg balance and focus", "Strengthens calves and ankles"],
+            cons: ["Knee or shoulder injuries (tap top toes to mat for support)"],
+            targetedMuscles: ["Shoulders", "Upper Back", "Quadriceps", "Calves", "Core"],
+            aiTip: "Lift your elbows gently away from your chest while softening the tops of your shoulders down."
         )
     ]
 

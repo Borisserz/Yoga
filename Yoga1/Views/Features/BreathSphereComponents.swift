@@ -1,6 +1,6 @@
 internal import SwiftUI
 
-/// Selectable breathing cadence chip in `BreathCoachView`.
+/// Sculptural 3D travertine/glass ritual card framed on a clean native Apple card.
 struct BreathPatternCard: View {
     let pattern: BreathPattern
     let isActive: Bool
@@ -13,51 +13,54 @@ struct BreathPatternCard: View {
             BreathPattern.formattedSeconds(pattern.inhale),
             BreathPattern.formattedSeconds(pattern.hold),
             BreathPattern.formattedSeconds(pattern.exhale)
-        ].joined(separator: "-")
+        ].joined(separator: "·")
 
         Button(action: action) {
-            VStack(spacing: 8) {
+            VStack(spacing: 7) {
                 if BundledAssetRegistry.hasImage(named: breathAsset) {
-                    SanctuaryArtworkPortal(assetName: breathAsset, size: 44, shape: .rounded(12))
+                    SanctuaryArtworkPortal(
+                        assetName: breathAsset,
+                        size: 82,
+                        shape: .rounded(10),
+                        borderWidth: 0.75
+                    )
                 } else {
                     ZStack {
-                        Circle()
-                            .fill(
-                                RadialGradient(
-                                    colors: [pattern.color.opacity(isActive ? 0.36 : 0.18), palette.elevatedSurface],
-                                    center: .center,
-                                    startRadius: 2,
-                                    endRadius: 24
-                                )
-                            )
-                            .frame(width: 42, height: 42)
-                            .overlay(Circle().strokeBorder(pattern.color.opacity(0.4), lineWidth: 1))
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(isActive ? palette.accentSurface : palette.subtleFill)
+                            .frame(width: 82, height: 82)
                         Image(systemName: "wind")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(pattern.color)
+                            .font(.system(size: 24, weight: .semibold))
+                            .foregroundStyle(palette.breathTeal)
                     }
                 }
+
                 Text(pattern.title)
-                    .font(SanctuaryFont.roundedTitle(13))
-                    .foregroundStyle(palette.textPrimary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(isActive ? palette.primaryAccent : palette.textPrimary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.65)
+                    .minimumScaleFactor(0.75)
+
                 Text(cadence)
-                    .font(SanctuaryFont.roundedCaption(10).monospacedDigit())
-                    .foregroundStyle(isActive ? pattern.color : palette.textSecondary)
+                    .font(.system(.caption2, design: .rounded).weight(.medium).monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .padding(.horizontal, 6)
-            .sanctuaryGlass(cornerRadius: 20, tint: isActive ? pattern.color.opacity(palette.isDark ? 0.24 : 0.16) : nil)
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(isActive ? pattern.color : Color.clear, lineWidth: 1.6))
-            .shadow(color: isActive ? pattern.color.opacity(0.24) : .clear, radius: 10, y: 4)
+            .frame(width: 104)
+            .padding(8)
+            .background(
+                RoundedRectangle(cornerRadius: SanctuaryRadius.card, style: .continuous)
+                    .fill(palette.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: SanctuaryRadius.card, style: .continuous)
+                    .strokeBorder(isActive ? palette.primaryAccent : Color.clear, lineWidth: 1.75)
+            )
         }
         .buttonStyle(.tactile)
     }
 }
 
-/// Apple Mindfulness-inspired 8-petal blooming lotus mandala expanding and rotating with breath scale.
+/// Apple Watch Mindfulness-inspired 8-petal blooming lotus with lush translucent teal/pine depth.
 struct BreathLotusMandala: View, Animatable {
     let color: Color
     let palette: SanctuaryPalette
@@ -72,52 +75,37 @@ struct BreathLotusMandala: View, Animatable {
     var body: some View {
         let bloomProgress = min(1.0, max(0.0, Double(scale - 0.65) / 0.43))
         let globalTwist = reduceMotion ? 0.0 : bloomProgress * 45.0
-        let radialOffset = -(14.0 + bloomProgress * 22.0)
+        let radialOffset = -(15.0 + bloomProgress * 24.0)
 
         ZStack {
+            Circle()
+                .stroke(color.opacity(palette.isDark ? 0.22 : 0.16), lineWidth: 1.0)
+                .frame(width: 214, height: 214)
+
             ForEach(0..<8, id: \.self) { index in
                 Ellipse()
                     .fill(
-                        LinearGradient(
-                            colors: [
-                                color.opacity(palette.isDark ? 0.30 : 0.24),
-                                palette.primaryAccent.opacity(0.08)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
+                        (index.isMultiple(of: 2) ? color : palette.primaryAccent)
+                            .opacity(palette.isDark ? 0.28 : 0.22)
                     )
-                    .overlay(
-                        Ellipse()
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: [color.opacity(0.42), palette.secondaryAccent.opacity(0.10)],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                ),
-                                lineWidth: 0.8
-                            )
-                    )
-                    .frame(width: 90, height: 132)
+                    .frame(width: 92, height: 134)
                     .offset(y: radialOffset)
                     .rotationEffect(.degrees(Double(index) * 45.0 + globalTwist))
-                    .blendMode(palette.isDark ? .plusLighter : .normal)
             }
 
             ForEach(0..<8, id: \.self) { index in
                 Ellipse()
-                    .fill(color.opacity(palette.isDark ? 0.16 : 0.12))
-                    .frame(width: 58, height: 84)
-                    .offset(y: radialOffset * 0.6)
+                    .fill(palette.primaryAccent.opacity(palette.isDark ? 0.20 : 0.14))
+                    .frame(width: 58, height: 86)
+                    .offset(y: radialOffset * 0.62)
                     .rotationEffect(.degrees(Double(index) * 45.0 + 22.5 - globalTwist * 0.7))
-                    .blendMode(palette.isDark ? .plusLighter : .normal)
             }
         }
         .scaleEffect(scale)
     }
 }
 
-/// Blooming 8-petal lotus breath sphere synced with Dual Sanctuary gradients and phase countdown.
+/// High-contrast blooming breath centerpiece on a clean native gallery card.
 struct BreathSphereView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -148,82 +136,73 @@ struct BreathSphereView: View {
     }
 
     var body: some View {
-        let selectedAsset = selected.titleKey.replacingOccurrences(of: ".", with: "_")
-        let hasSelectedAsset = BundledAssetRegistry.hasImage(named: selectedAsset)
+        let accent = palette.breathTeal
 
-        ZStack {
-            Group {
-                Circle()
-                    .fill(selected.color.opacity(palette.isDark ? 0.16 : 0.12))
-                    .frame(width: 248, height: 248)
-                    .blur(radius: 12)
-                    .scaleEffect(scale)
-
+        VStack(spacing: 14) {
+            ZStack {
                 BreathLotusMandala(
-                    color: selected.color,
+                    color: accent,
                     palette: palette,
                     scale: scale,
                     reduceMotion: reduceMotion
                 )
 
                 Circle()
-                    .stroke(
-                        LinearGradient(
-                            colors: [selected.color.opacity(0.85), palette.primaryAccent.opacity(0.25)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.8
-                    )
-                    .frame(width: 204, height: 204)
-                    .scaleEffect(scale)
-
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                selected.color.opacity(palette.isDark ? 0.26 : 0.18),
-                                palette.elevatedSurface.opacity(0.58)
-                            ],
-                            center: .center,
-                            startRadius: 4,
-                            endRadius: 96
-                        )
-                    )
-                    .frame(width: 176, height: 176)
+                    .fill(palette.surface.opacity(palette.isDark ? 0.90 : 0.94))
+                    .frame(width: 136, height: 136)
                     .overlay {
-                        if hasSelectedAsset {
-                            Image(decorative: selectedAsset)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 112, height: 112)
-                                .clipShape(Circle())
-                                .opacity(0.22)
-                        }
+                        Circle()
+                            .strokeBorder(accent.opacity(0.45), lineWidth: 1.5)
                     }
-                    .shadow(color: selected.color.opacity(0.26), radius: 18)
-                    .scaleEffect(scale)
-            }
+                    .scaleEffect(0.88 + (scale - 0.65) * 0.26)
 
-            VStack(spacing: 4) {
-                Text(phase)
-                    .font(SanctuaryFont.serifTitle(22))
-                    .foregroundStyle(palette.textPrimary)
-                    .contentTransition(reduceMotion ? .identity : .opacity)
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: phase)
+                VStack(spacing: 4) {
+                    Text(phase)
+                        .font(.headline)
+                        .foregroundStyle(accent)
+                        .contentTransition(reduceMotion ? .identity : .opacity)
+                        .animation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion), value: phase)
 
-                if let phaseEndDate {
-                    BreathPhaseCountdownText(
-                        endDate: phaseEndDate,
-                        pausedRemaining: pausedRemaining,
-                        isPaused: isPaused,
-                        accent: selected.color,
-                        reduceMotion: reduceMotion
-                    )
+                    if let phaseEndDate {
+                        BreathPhaseCountdownText(
+                            endDate: phaseEndDate,
+                            pausedRemaining: pausedRemaining,
+                            isPaused: isPaused,
+                            accent: palette.textPrimary,
+                            reduceMotion: reduceMotion
+                        )
+                    } else {
+                        Text(selected.title)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.horizontal, 12)
+                    }
                 }
             }
+            .frame(height: 248)
+
+            VStack(spacing: 3) {
+                Text(selected.title)
+                    .font(.title3.bold())
+                    .foregroundStyle(palette.textPrimary)
+                Text(
+                    L(
+                        "%@ s / %@ s / %@ s",
+                        BreathPattern.formattedSeconds(selected.inhale),
+                        BreathPattern.formattedSeconds(selected.hold),
+                        BreathPattern.formattedSeconds(selected.exhale)
+                    )
+                )
+                .font(.footnote)
+                .foregroundStyle(palette.textSecondary)
+            }
         }
-        .frame(height: 276)
+        .padding(.vertical, 18)
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.hero)
     }
 }
 
@@ -246,7 +225,7 @@ private struct BreathPhaseCountdownText: View {
             }()
             let formatted = String(format: "%.1f", locale: AppLanguageManager.formattingLocale, remaining)
             Text(L("%@ s", formatted))
-                .font(SanctuaryFont.roundedCaption(13).monospacedDigit())
+                .font(.system(.title2, design: .rounded).bold().monospacedDigit())
                 .foregroundStyle(accent)
                 .contentTransition(reduceMotion || isPaused ? .identity : .numericText(countsDown: true))
                 .animation(reduceMotion || isPaused ? nil : .linear(duration: 0.08), value: Int((remaining * 10).rounded()))
@@ -254,7 +233,7 @@ private struct BreathPhaseCountdownText: View {
     }
 }
 
-/// Summary card showing inhale/hold/exhale cadence and round count.
+/// Clean single-row cadence summary.
 struct BreathSummaryCard: View {
     let selected: BreathPattern
     let palette: SanctuaryPalette
@@ -267,25 +246,25 @@ struct BreathSummaryCard: View {
             BreathPattern.formattedSeconds(selected.exhale)
         )
         HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("INHALE / HOLD / EXHALE")
-                    .font(SanctuaryFont.roundedCaption(10))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Inhale · Hold · Exhale")
+                    .font(.caption)
                     .foregroundStyle(palette.textSecondary)
                 Text(summary)
-                    .font(SanctuaryFont.roundedTitle(15).monospacedDigit())
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
             }
             Spacer()
-            VStack(alignment: .trailing, spacing: 4) {
-                Text("TOTAL CYCLES")
-                    .font(SanctuaryFont.roundedCaption(10))
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("Total Cycles")
+                    .font(.caption)
                     .foregroundStyle(palette.textSecondary)
                 Text(L("%lld Rounds", selected.rounds))
-                    .font(SanctuaryFont.roundedTitle(15))
-                    .foregroundStyle(selected.color)
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
+                    .foregroundStyle(palette.primaryAccent)
             }
         }
-        .padding(18)
+        .padding(16)
         .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
     }
 }

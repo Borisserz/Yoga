@@ -1,14 +1,16 @@
 internal import SwiftUI
 
 struct BodyZoneRenderState: Sendable {
-    let zone: BodyFocusZone
+    let zone: BodyZoneRenderStateZone
     let color: Color
     let intensity: Double
     let isSelected: Bool
     let isActive: Bool
 }
 
-/// Luminous 7-petal translucent botanical mandala rendering 7-day zone balance or selected focus areas.
+typealias BodyZoneRenderStateZone = BodyFocusZone
+
+/// Crisp 7-petal geometric Balance Lotus rendering 7-day zone balance or selected focus areas.
 struct BalanceLotusCanvas: View {
     let zoneStates: [BodyZoneRenderState]
     let focusedZone: BodyFocusZone?
@@ -21,7 +23,6 @@ struct BalanceLotusCanvas: View {
     var body: some View {
         Canvas { context, size in
             let rect = CGRect(origin: .zero, size: size)
-            drawAmbientAura(context: &context, rect: rect)
             drawGuideRings(context: &context, rect: rect)
 
             let sortedStates = zoneStates.sorted { lhs, rhs in
@@ -39,31 +40,6 @@ struct BalanceLotusCanvas: View {
         if state.isSelected { return 2 }
         if state.isActive { return 1 }
         return 0
-    }
-
-    private func drawAmbientAura(context: inout GraphicsContext, rect: CGRect) {
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        let haloRadius = lotusRadius * (isAnimating ? (1.10 + CGFloat(breathScale) * 0.12) : 1.12)
-        let haloRect = CGRect(
-            x: center.x - haloRadius,
-            y: center.y - haloRadius,
-            width: haloRadius * 2,
-            height: haloRadius * 2
-        )
-
-        context.fill(
-            Path(ellipseIn: haloRect),
-            with: .radialGradient(
-                Gradient(colors: [
-                    accentColor.opacity(palette.isDark ? 0.20 : 0.13),
-                    palette.secondaryAccent.opacity(palette.isDark ? 0.08 : 0.05),
-                    .clear
-                ]),
-                center: center,
-                startRadius: 0,
-                endRadius: haloRadius
-            )
-        )
     }
 
     private func drawGuideRings(context: inout GraphicsContext, rect: CGRect) {
@@ -93,19 +69,15 @@ struct BalanceLotusCanvas: View {
             in: rect
         )
 
-        if isLit {
-            drawPetalGlow(context: &context, rect: rect, state: state, bloom: bloom)
-        }
-
         let fillColors: [Color] = isLit
             ? [
-                Color.white.opacity(palette.isDark ? 0.30 : 0.56),
-                state.color.opacity(isFocused ? 0.78 : 0.62),
-                state.color.opacity(isFocused ? 0.92 : 0.76)
+                state.color.opacity(isFocused ? 0.36 : 0.24),
+                state.color.opacity(isFocused ? 0.80 : 0.62),
+                state.color.opacity(isFocused ? 0.96 : 0.84)
             ]
             : [
-                Color.white.opacity(palette.isDark ? 0.10 : 0.58),
-                palette.elevatedSurface.opacity(palette.isDark ? 0.36 : 0.72)
+                palette.subtleFill.opacity(0.65),
+                palette.elevatedSurface
             ]
 
         context.fill(
@@ -116,48 +88,17 @@ struct BalanceLotusCanvas: View {
         let vein = BalanceLotusGeometry.petalVeinPath(for: state.zone, bloomFactor: bloom, in: rect, maxRadius: lotusRadius)
         context.stroke(
             vein,
-            with: .color(Color.white.opacity(isLit ? 0.42 : (palette.isDark ? 0.12 : 0.32))),
+            with: .color(Color.white.opacity(isLit ? 0.38 : (palette.isDark ? 0.10 : 0.28))),
             style: StrokeStyle(lineWidth: 0.75, lineCap: .round)
         )
 
         let rimColor: Color = isFocused
-            ? Color.white.opacity(palette.isDark ? 0.72 : 0.92)
-            : (isLit ? state.color.opacity(0.65) : palette.border.opacity(palette.isDark ? 0.45 : 0.62))
+            ? palette.textPrimary.opacity(palette.isDark ? 0.75 : 0.35)
+            : (isLit ? state.color.opacity(0.60) : palette.border.opacity(palette.isDark ? 0.45 : 0.62))
         context.stroke(
             petal,
             with: .color(rimColor),
-            style: StrokeStyle(lineWidth: isFocused ? 1.5 : 0.85, lineJoin: .round)
-        )
-    }
-
-    private func drawPetalGlow(
-        context: inout GraphicsContext,
-        rect: CGRect,
-        state: BodyZoneRenderState,
-        bloom: Double
-    ) {
-        let midRadius = lotusRadius * (0.28 + 0.30 * CGFloat(bloom))
-        let glowCenter = BalanceLotusGeometry.point(for: state.zone, radius: midRadius, in: rect)
-        let glowRadius = lotusRadius * (state.isSelected || state.zone == focusedZone ? 0.46 : 0.36)
-        let glowRect = CGRect(
-            x: glowCenter.x - glowRadius,
-            y: glowCenter.y - glowRadius,
-            width: glowRadius * 2,
-            height: glowRadius * 2
-        )
-
-        context.fill(
-            Path(ellipseIn: glowRect),
-            with: .radialGradient(
-                Gradient(colors: [
-                    state.color.opacity(state.isSelected ? 0.36 : 0.22),
-                    state.color.opacity(0.08),
-                    .clear
-                ]),
-                center: glowCenter,
-                startRadius: 0,
-                endRadius: glowRadius
-            )
+            style: StrokeStyle(lineWidth: isFocused ? 1.5 : 0.75, lineJoin: .round)
         )
     }
 }

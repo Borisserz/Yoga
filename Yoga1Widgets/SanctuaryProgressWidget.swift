@@ -5,34 +5,38 @@ import WidgetKit
 private enum WidgetDeepLinkURL {
     static let sanctuary = URL(string: "yoga1://sanctuary")
     static let startToday = URL(string: "yoga1://start-today")
+    static let breathing = URL(string: "yoga1://breathing")
 }
 
 private struct SanctuaryWidgetPalette {
     let isDark: Bool
 
-    static let warmSand = Color(red: 0.965, green: 0.945, blue: 0.914)      // #F6F1E9
-    static let obsidianJade = Color(red: 0.047, green: 0.067, blue: 0.063)  // #0C1110
-    static let nightJade = Color(red: 0.239, green: 0.839, blue: 0.710)     // #3DD6B5
-    static let deepSage = Color(red: 0.310, green: 0.478, blue: 0.396)      // #4F7A65
-    static let warmGold = Color(red: 0.898, green: 0.722, blue: 0.412)      // #E5B869
-    static let terracotta = Color(red: 0.788, green: 0.435, blue: 0.294)    // #C96F4B
+    static let lightCanvas = Color(red: 1.0, green: 1.0, blue: 1.0)
+    static let darkCanvas = Color(red: 0.110, green: 0.110, blue: 0.118)      // #1C1C1E
+    static let nightEucalyptus = Color(red: 0.204, green: 0.776, blue: 0.596) // #34C698
+    static let deepPine = Color(red: 0.106, green: 0.420, blue: 0.337)        // #1B6B56
+    static let breathTealDark = Color(red: 0.251, green: 0.796, blue: 0.878)  // #40CBE0
+    static let breathTealLight = Color(red: 0.114, green: 0.561, blue: 0.639) // #1D8FA3
+    static let streakOrangeDark = Color(red: 1.0, green: 0.624, blue: 0.039)  // #FF9F0A
+    static let streakOrangeLight = Color(red: 0.851, green: 0.467, blue: 0.024)
 
-    var background: Color { isDark ? Self.obsidianJade : Self.warmSand }
+    var background: Color { isDark ? Self.darkCanvas : Self.lightCanvas }
     var cardSurface: Color {
-        isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.04)
+        isDark ? Color.white.opacity(0.08) : Color(red: 0.949, green: 0.949, blue: 0.969)
     }
     var border: Color {
-        isDark ? Color.white.opacity(0.11) : Color.black.opacity(0.08)
+        isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.08)
     }
     var primaryText: Color {
-        isDark ? Color(red: 0.957, green: 0.969, blue: 0.961) : Color(red: 0.118, green: 0.141, blue: 0.129)
+        isDark ? .white : Color(red: 0.067, green: 0.075, blue: 0.082)
     }
     var secondaryText: Color {
-        isDark ? Color(red: 0.624, green: 0.690, blue: 0.667) : Color(red: 0.369, green: 0.400, blue: 0.373)
+        isDark ? Color.white.opacity(0.65) : Color.black.opacity(0.58)
     }
-    var accent: Color { isDark ? Self.nightJade : Self.deepSage }
-    var softSage: Color { Self.nightJade }
-    var warmAccent: Color { isDark ? Self.warmGold : Self.terracotta }
+    var accent: Color { isDark ? Self.nightEucalyptus : Self.deepPine }
+    var onAccent: Color { isDark ? .black : .white }
+    var breathTeal: Color { isDark ? Self.breathTealDark : Self.breathTealLight }
+    var warmAccent: Color { isDark ? Self.streakOrangeDark : Self.streakOrangeLight }
 }
 
 struct SanctuaryProgressEntry: TimelineEntry {
@@ -74,8 +78,8 @@ struct SanctuaryProgressWidget: Widget {
         StaticConfiguration(kind: kind, provider: SanctuaryProgressProvider()) { entry in
             SanctuaryProgressWidgetView(entry: entry)
         }
-        .configurationDisplayName("Sanctuary Progress")
-        .description("Track your daily streak, weekly yoga goal, and Sanctuary growth.")
+        .configurationDisplayName("Living Sanctuary")
+        .description("Watch your 3D Sanctuary tree grow on your Home Screen and jump into a 2-minute breath or today's flow.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
@@ -126,38 +130,22 @@ private struct SanctuaryProgressWidgetView: View {
         case .accessoryCircular, .accessoryRectangular:
             Color.clear
         default:
-            ZStack {
-                palette.background
-                RadialGradient(
-                    colors: [
-                        palette.softSage.opacity(palette.isDark ? 0.16 : 0.22),
-                        Color.clear
-                    ],
-                    center: .topTrailing,
-                    startRadius: 8,
-                    endRadius: 170
-                )
-                RadialGradient(
-                    colors: [
-                        palette.warmAccent.opacity(palette.isDark ? 0.10 : 0.12),
-                        Color.clear
-                    ],
-                    center: .bottomLeading,
-                    startRadius: 6,
-                    endRadius: 150
-                )
-            }
+            palette.background
         }
     }
 
+    /// Small Home Screen Widget: Living 3D Sanctuary Island centerpiece + streak & XP.
     private var smallView: some View {
         let snapshot = entry.snapshot
         let weeklyTarget = max(1, snapshot.weeklyTargetDays)
-        let weeklyProgress = min(1.0, max(0.0, Double(snapshot.sessionsThisWeek) / Double(weeklyTarget)))
 
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(spacing: 6) {
             HStack(alignment: .center, spacing: 6) {
-                stageCrest(rawValue: snapshot.sanctuaryStageRawValue, size: 28)
+                Text(localizedStageTitle(for: snapshot.sanctuaryStageRawValue))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(palette.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
 
                 Spacer(minLength: 4)
 
@@ -166,47 +154,39 @@ private struct SanctuaryProgressWidgetView: View {
 
             Spacer(minLength: 0)
 
-            HStack(alignment: .bottom, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(localizedStageTitle(for: snapshot.sanctuaryStageRawValue))
-                        .font(.system(size: 15, weight: .semibold, design: .serif))
-                        .foregroundStyle(palette.primaryText)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
+            stageDiorama(rawValue: snapshot.sanctuaryStageRawValue, size: 78, cornerRadius: 14)
 
-                    Text(snapshot.practicedToday ? "Practiced today" : "Weekly goal")
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(snapshot.practicedToday ? palette.accent : palette.secondaryText)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                }
+            Spacer(minLength: 0)
 
-                Spacer(minLength: 0)
-
-                weeklyGoalRing(
-                    progress: weeklyProgress,
-                    sessions: snapshot.sessionsThisWeek,
-                    target: weeklyTarget
-                )
+            HStack {
+                Text("\(snapshot.totalXP) XP")
+                    .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(palette.primaryText)
+                Spacer(minLength: 4)
+                Text("\(snapshot.sessionsThisWeek)/\(weeklyTarget) wk")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(palette.secondaryText)
             }
         }
     }
 
+    /// Medium Home Screen Widget: Large 112pt 3D Growing Island + evolution progress + 1-tap Today & Breath actions.
     private var mediumView: some View {
         let snapshot = entry.snapshot
-        let weeklyTarget = max(1, snapshot.weeklyTargetDays)
         let xpProgress = stageXPProgress(for: snapshot)
 
         return HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    stageCrest(rawValue: snapshot.sanctuaryStageRawValue, size: 30)
+            stageDiorama(rawValue: snapshot.sanctuaryStageRawValue, size: 116, cornerRadius: 16)
 
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 6) {
                     Text(localizedStageTitle(for: snapshot.sanctuaryStageRawValue))
-                        .font(.system(size: 16, weight: .semibold, design: .serif))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(palette.primaryText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                    Spacer(minLength: 4)
+                    streakPill(days: snapshot.streakDays)
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -218,92 +198,71 @@ private struct SanctuaryProgressWidgetView: View {
                         Text("\(snapshot.totalXP) XP")
                             .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
                             .foregroundStyle(palette.primaryText)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
                         Spacer(minLength: 4)
                         Text(snapshot.xpToNextStage > 0 ? "\(snapshot.xpToNextStage) left" : "Max")
                             .font(.system(size: 10, weight: .medium, design: .rounded).monospacedDigit())
                             .foregroundStyle(palette.secondaryText)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
                     }
                 }
 
                 Spacer(minLength: 0)
 
-                HStack(spacing: 6) {
-                    streakPill(days: snapshot.streakDays)
+                HStack(spacing: 8) {
+                    if let startURL = WidgetDeepLinkURL.startToday {
+                        Link(destination: startURL) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 9, weight: .bold))
+                                Text(snapshot.practicedToday ? "Flow" : "Start")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .lineLimit(1)
+                            }
+                            .foregroundStyle(palette.onAccent)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(palette.accent, in: Capsule())
+                        }
+                        .widgetAccentable()
+                    }
 
-                    Text("\(snapshot.sessionsThisWeek)/\(weeklyTarget) wk")
-                        .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(palette.secondaryText)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
+                    if let breathURL = WidgetDeepLinkURL.breathing {
+                        Link(destination: breathURL) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "wind")
+                                    .font(.system(size: 10, weight: .semibold))
+                                Text("Breath")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .lineLimit(1)
+                            }
+                            .foregroundStyle(palette.breathTeal)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(palette.cardSurface, in: Capsule())
+                        }
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            mediumSuggestedCard(snapshot: snapshot)
         }
     }
 }
 
 private extension SanctuaryProgressWidgetView {
-    func mediumSuggestedCard(snapshot: WidgetSanctuarySnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("TODAY")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .tracking(0.8)
-                    .foregroundStyle(palette.secondaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Spacer(minLength: 4)
-                Text("Sanctuary")
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .foregroundStyle(palette.accent)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
+    func stageAssetName(for rawValue: Int) -> String {
+        let clamped = min(max(rawValue, 1), 6)
+        return "sanctuary_stage_\(clamped)"
+    }
 
-            suggestedPracticeTitleText(snapshot.suggestedPracticeTitle)
-                .font(.system(size: 15, weight: .semibold, design: .serif))
-                .foregroundStyle(palette.primaryText)
-                .lineLimit(2)
-                .minimumScaleFactor(0.82)
-
-            Text("\(max(1, snapshot.suggestedMinutes)) min")
-                .font(.system(size: 12, weight: .medium, design: .rounded).monospacedDigit())
-                .foregroundStyle(palette.secondaryText)
-
-            Spacer(minLength: 0)
-
-            if let startURL = WidgetDeepLinkURL.startToday {
-                Link(destination: startURL) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: 10, weight: .bold))
-                        Text(snapshot.practicedToday ? "Practice Again" : "Start Today")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                    }
-                    .foregroundStyle(palette.isDark ? Color.black : Color.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
-                    .padding(.horizontal, 10)
-                    .background(palette.accent, in: Capsule())
-                }
-                .widgetAccentable()
-            }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.cardSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(palette.border, lineWidth: 1)
-        )
+    func stageDiorama(rawValue: Int, size: CGFloat, cornerRadius: CGFloat) -> some View {
+        Image(decorative: stageAssetName(for: rawValue))
+            .resizable()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(palette.border, lineWidth: 0.75)
+            )
     }
 
     var accessoryCircularView: some View {
@@ -336,7 +295,7 @@ private extension SanctuaryProgressWidgetView {
                 Text(verbatim: "•")
                     .foregroundStyle(.secondary)
                 Text(localizedStageTitle(for: snapshot.sanctuaryStageRawValue))
-                    .font(.system(size: 12, weight: .semibold, design: .serif))
+                    .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
             }
@@ -364,15 +323,8 @@ private extension SanctuaryProgressWidgetView {
         }
     }
 
-    func suggestedPracticeTitleText(_ title: String) -> Text {
-        if title == "Morning Flow" || title == "Daily Yoga" {
-            return Text(LocalizedStringKey(title))
-        }
-        return Text(title)
-    }
-
     func streakPill(days: Int) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 3) {
             Image(systemName: "flame.fill")
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(palette.warmAccent)
@@ -381,65 +333,9 @@ private extension SanctuaryProgressWidgetView {
                 .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(palette.primaryText)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
         .background(palette.warmAccent.opacity(palette.isDark ? 0.18 : 0.14), in: Capsule())
-    }
-
-    func stageCrest(rawValue: Int, size: CGFloat) -> some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [palette.accent.opacity(palette.isDark ? 0.28 : 0.20), palette.warmAccent.opacity(0.06)],
-                        center: .center,
-                        startRadius: 2,
-                        endRadius: size * 0.6
-                    )
-                )
-            Circle()
-                .strokeBorder(palette.accent.opacity(0.35), lineWidth: 1)
-            Image(systemName: stageSymbol(for: rawValue))
-                .font(.system(size: size * 0.45, weight: .semibold))
-                .foregroundStyle(palette.accent)
-                .widgetAccentable()
-        }
-        .frame(width: size, height: size)
-    }
-
-    func weeklyGoalRing(progress: Double, sessions: Int, target: Int) -> some View {
-        ZStack {
-            Circle()
-                .stroke(palette.border, lineWidth: 5)
-            Circle()
-                .trim(from: 0, to: progress)
-                .stroke(
-                    LinearGradient(
-                        colors: [palette.accent, palette.warmAccent],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    style: StrokeStyle(lineWidth: 5, lineCap: .round)
-                )
-                .rotationEffect(.degrees(-90))
-                .widgetAccentable()
-            Text(verbatim: "\(sessions)/\(target)")
-                .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
-                .foregroundStyle(palette.primaryText)
-        }
-        .frame(width: 44, height: 44)
-    }
-
-    func stageSymbol(for rawValue: Int) -> String {
-        switch rawValue {
-        case 1: return "leaf.fill"
-        case 2: return "square.grid.3x3.fill"
-        case 3: return "tree.fill"
-        case 4: return "drop.fill"
-        case 5: return "building.columns.fill"
-        case 6: return "sparkles"
-        default: return "leaf.fill"
-        }
     }
 
     func stageXPProgress(for snapshot: WidgetSanctuarySnapshot) -> Double {

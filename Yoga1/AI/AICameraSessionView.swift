@@ -17,6 +17,12 @@ struct AICameraSessionView: View {
     @State private var isDiscarding = false
     @State private var wasPausedBeforeLeavePrompt = false
     @State private var wasPausedBeforeInterruption = false
+    @State private var voiceOnlyMode = false
+    @State private var peakPoseScore: Int = 0
+    @State private var peakPoseName: String?
+    @State private var autoCapturedPoseKeys: Set<String> = []
+    @State private var stretchSavedToast = false
+    @State private var showPeakShareSheet = false
 
     init(
         poseKey: String,
@@ -117,6 +123,18 @@ struct AICameraSessionView: View {
         .onChange(of: engine.isPaused) { _, _ in
             syncKeepAwake()
         }
+        .onChange(of: engine.liveScore) { _, newScore in
+            guard engine.supportsLiveFormCheck, !engine.finished, engine.prepSecondsRemaining == 0 else { return }
+            if newScore > peakPoseScore {
+                peakPoseScore = newScore
+                peakPoseName = engine.currentPose.name
+            }
+            let currentKey = engine.currentPose.key
+            if newScore >= 78 && !autoCapturedPoseKeys.contains(currentKey) && engine.elapsedPracticeSeconds >= 3 {
+                autoCapturedPoseKeys.insert(currentKey)
+                captureFlexibilitySnapshot(accuracy: newScore, showToast: false)
+            }
+        }
         .onChange(of: engine.currentIndex) { _, _ in
             cameraManager.resetHandsFreeTracker()
         }
@@ -191,6 +209,20 @@ struct AICameraSessionView: View {
                 engine.isPaused = false
             }
         }
+        .sheet(isPresented: $showPeakShareSheet) {
+            SessionReceiptShareSheet(
+                planTitle: engine.flowTitle ?? peakPoseName ?? engine.currentPose.name,
+                completedPoseCount: max(1, engine.poses.count),
+                awardedMinutes: max(1, engine.totalFlowMinutes),
+                earnedXP: CameraFlowSummaryMath.xpEarned(
+                    minutes: max(1, engine.totalFlowMinutes),
+                    averageAccuracy: engine.averageFlowAccuracy ?? (peakPoseScore > 0 ? Double(peakPoseScore) / 100.0 : nil)
+                ),
+                streakDays: app.streakDays,
+                totalXP: app.totalXP,
+                peakAccuracy: peakPoseScore > 0 ? peakPoseScore : nil
+            )
+        }
     }
 
     private func cameraSetupErrorView(palette: SanctuaryPalette) -> some View {
@@ -228,13 +260,19 @@ struct AICameraSessionView: View {
             .ignoresSafeArea()
             .allowsHitTesting(false)
 
-            LivePoseOverlayLayer(
-                cameraManager: cameraManager,
-                engine: engine,
-                reduceMotion: reduceMotion
-            )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
+            if !voiceOnlyMode {
+                LivePoseOverlayLayer(
+                    cameraManager: cameraManager,
+                    engine: engine,
+                    reduceMotion: reduceMotion
+                )
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            } else {
+                Color.black.opacity(0.68)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
 
             VStack(spacing: 10) {
                 CameraCoachTopBar(
@@ -265,6 +303,60 @@ struct AICameraSessionView: View {
                         }
                     }
                 )
+
+                if !engine.finished {
+                    HStack(spacing: 8) {
+                        Button {
+                            HapticsManager.shared.playSelection()
+                            withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)) {
+                                voiceOnlyMode.toggle()
+                            }
+                        } label: {
+                            Label(
+                                voiceOnlyMode ? "Voice-Only Focus" : "Ghost Mirror",
+                                systemImage: voiceOnlyMode ? "waveform.circle.fill" : "figure.stand.line.dotted.figure.stand"
+                            )
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(voiceOnlyMode ? SanctuaryPalette.night.primaryAccent : .white.opacity(0.9))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .sanctuaryGlass(cornerRadius: 18, interactive: true, paletteOverride: .night)
+                        }
+                        .buttonStyle(.tactile)
+
+                        if peakPoseScore >= 85 {
+                            Label("Peak \(peakPoseScore)%", systemImage: "sparkles")
+                                .font(.system(.caption, design: .rounded).weight(.semibold).monospacedDigit())
+                                .foregroundStyle(SanctuaryPalette.night.primaryAccent)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .sanctuaryGlass(cornerRadius: 18, paletteOverride: .night)
+                                .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                        }
+
+                        Spacer()
+
+                        Button {
+                            HapticsManager.shared.playLightImpact()
+                            captureFlexibilitySnapshot(
+                                accuracy: max(engine.liveScore, peakPoseScore, 75),
+                                showToast: true
+                            )
+                        } label: {
+                            Label(
+                                stretchSavedToast ? "Saved!" : "Save Stretch",
+                                systemImage: stretchSavedToast ? "checkmark.circle.fill" : "camera.aperture"
+                            )
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(stretchSavedToast ? SanctuaryPalette.night.primaryAccent : .white.opacity(0.92))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .sanctuaryGlass(cornerRadius: 18, interactive: true, paletteOverride: .night)
+                        }
+                        .buttonStyle(.tactile)
+                    }
+                    .padding(.horizontal, 14)
+                }
 
                 if !engine.finished && cameraManager.isInterrupted {
                     HStack(spacing: 8) {
@@ -300,8 +392,23 @@ struct AICameraSessionView: View {
                 Spacer()
 
                 if engine.finished {
-                    summaryView(palette: palette)
-                        .transition(.scale.combined(with: .opacity))
+                    VStack(spacing: 12) {
+                        summaryView(palette: palette)
+
+                        Button {
+                            HapticsManager.shared.playLightImpact()
+                            showPeakShareSheet = true
+                        } label: {
+                            Label("Share 9:16 Zen Card", systemImage: "square.and.arrow.up")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(SanctuaryPalette.night.primaryAccent)
+                                .padding(.horizontal, 20)
+                                .padding(.vertical, 12)
+                                .sanctuaryGlass(cornerRadius: 22, interactive: true, paletteOverride: .night)
+                        }
+                        .buttonStyle(.tactile)
+                    }
+                    .transition(.scale.combined(with: .opacity))
                 } else {
                     CameraCoachHUDCard(
                         palette: palette,
@@ -363,6 +470,31 @@ struct AICameraSessionView: View {
         dismiss()
         if !engine.isEmbeddedInGuidedSession {
             AppReviewManager.shared.requestReviewIfPending()
+        }
+    }
+
+    private func captureFlexibilitySnapshot(accuracy: Int, showToast: Bool) {
+        let poseKey = engine.currentPose.key
+        let angleDegrees = engine.primaryAngle.map { Int($0.degrees.rounded()) }
+        cameraManager.captureCurrentFrameSnapshot { capturedImage in
+            FlexibilitySnapshotStore.shared.saveSnapshot(
+                poseKey: poseKey,
+                accuracy: accuracy,
+                primaryAngleDegrees: angleDegrees,
+                image: capturedImage
+            )
+            if showToast {
+                HapticsManager.shared.playSuccess()
+                withAnimation(SanctuaryMotion.snappy) {
+                    stretchSavedToast = true
+                }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(1.8))
+                    withAnimation(SanctuaryMotion.snappy) {
+                        stretchSavedToast = false
+                    }
+                }
+            }
         }
     }
 

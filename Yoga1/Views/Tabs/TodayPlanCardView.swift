@@ -1,7 +1,7 @@
 import Foundation
 internal import SwiftUI
 
-/// Adaptive daily practice hero card with Dual Sanctuary styling, Liquid Glass, style menu, and shuffle.
+/// Clean native daily practice hero card with zero nested borders or glass-on-card layers.
 struct TodayPlanCardView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
@@ -13,25 +13,24 @@ struct TodayPlanCardView: View {
     var selectedArchetype: DailyPracticeArchetype?
     var onShuffle: (() -> Void)?
     var onSelectArchetype: ((DailyPracticeArchetype?) -> Void)?
+    var onSelectPose: ((YogaPose) -> Void)?
 
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
-        let cardTint = (palette.isDark ? (plan.gradient.first ?? palette.primaryAccent) : palette.primaryAccent)
-            .opacity(palette.isDark ? 0.14 : 0.08)
         let poseAnimationID = plan.poses.map(\.key)
+        let motion = SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)
 
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             headerSection(palette: palette)
             whySection(palette: palette)
-            chipsRow(palette: palette)
             posesList(palette: palette)
             startButton(palette: palette)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .sanctuaryGlass(cornerRadius: SanctuaryRadius.hero, tint: cardTint)
-        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: plan.title)
-        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: poseAnimationID)
+        .sanctuaryCard(cornerRadius: SanctuaryRadius.hero)
+        .animation(motion, value: plan.title)
+        .animation(motion, value: poseAnimationID)
     }
 }
 
@@ -42,40 +41,48 @@ private extension TodayPlanCardView {
                 styleSelectorPill(palette: palette)
                 Spacer(minLength: 4)
                 Label(L("%lld min", plan.totalMinutes), systemImage: "clock")
-                    .font(SanctuaryFont.roundedCaption(12))
-                    .foregroundStyle(palette.primaryAccent)
+                    .font(.system(.footnote, design: .rounded).weight(.semibold).monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.85)
                     .contentTransition(reduceMotion ? .identity : .numericText())
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 6)
-                    .background(palette.primaryAccent.opacity(0.14), in: Capsule())
-                    .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
 
                 if let onShuffle {
                     Button(action: onShuffle) {
                         Image(systemName: "shuffle")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(palette.primaryAccent)
                             .frame(width: 32, height: 32)
-                            .sanctuaryGlass(cornerRadius: 16, interactive: true)
+                            .background(palette.subtleFill, in: Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.tactile)
+                    .padding(.vertical, -6)
+                    .padding(.trailing, -6)
                     .accessibilityLabel(L("Try another routine"))
                 }
             }
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(plan.title)
-                    .font(SanctuaryFont.serifTitle(24))
+                    .font(SanctuaryFont.heroTitle)
                     .foregroundStyle(palette.textPrimary)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.84)
+                    .minimumScaleFactor(0.85)
+
                 Text(plan.subtitle ?? L("Today's Practice"))
-                    .font(SanctuaryFont.roundedBody(13))
+                    .font(SanctuaryFont.rowSubtitle)
                     .foregroundStyle(palette.textSecondary)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.88)
+
+                if !plan.rationaleChips.isEmpty {
+                    Text(plan.rationaleChips.joined(separator: " · "))
+                        .font(.footnote)
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(2)
+                        .padding(.top, 2)
+                }
             }
         }
     }
@@ -83,22 +90,21 @@ private extension TodayPlanCardView {
     @ViewBuilder
     func styleSelectorPill(palette: SanctuaryPalette) -> some View {
         let label = HStack(spacing: 5) {
-            Image(systemName: plan.symbolName ?? "sparkles")
-                .font(.system(size: 11, weight: .bold))
+            Image(systemName: plan.symbolName ?? "figure.yoga")
+                .font(.system(size: 12, weight: .semibold))
             Text(plan.styleBadge ?? L("Today's Practice"))
-                .font(SanctuaryFont.roundedCaption(11))
+                .font(.footnote.weight(.semibold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.78)
+                .minimumScaleFactor(0.82)
             if onSelectArchetype != nil {
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 10, weight: .semibold))
             }
         }
         .foregroundStyle(palette.primaryAccent)
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 11)
         .padding(.vertical, 6)
-        .background(palette.primaryAccent.opacity(0.14), in: Capsule())
-        .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+        .background(palette.accentSurface, in: Capsule())
 
         if let onSelectArchetype {
             Menu {
@@ -133,32 +139,35 @@ private extension TodayPlanCardView {
                 }
             } label: {
                 label
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
+            .padding(.vertical, -8)
         } else {
             label
         }
     }
 
     func whySection(palette: SanctuaryPalette) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Button {
-                let anim: Animation? = reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75)
+                let anim = SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)
                 withAnimation(anim) {
                     expandedWhy.toggle()
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "sparkles")
-                        .foregroundStyle(palette.primaryAccent)
                     Text("Why this practice?")
-                        .font(SanctuaryFont.roundedCaption(12))
-                        .foregroundStyle(palette.textPrimary)
-                    Spacer()
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(palette.primaryAccent)
                     Image(systemName: "chevron.right")
                         .rotationEffect(.degrees(expandedWhy ? 90 : 0))
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(palette.textSecondary)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(palette.primaryAccent)
+                    Spacer()
                 }
+                .frame(minHeight: 32)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
@@ -170,148 +179,120 @@ private extension TodayPlanCardView {
                         plan.focusLabel
                     )
                 )
-                .font(SanctuaryFont.roundedBody(12))
+                .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
-                .padding(.top, 2)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(.opacity)
                 .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(12)
-        .background(
-            palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.72),
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(palette.border, lineWidth: 1)
-        )
-    }
-
-    func chipsRow(palette: SanctuaryPalette) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(Array(plan.rationaleChips.enumerated()), id: \.offset) { _, chip in
-                    Text(chip)
-                        .font(SanctuaryFont.roundedCaption(11))
-                        .foregroundStyle(palette.textPrimary)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(
-                            palette.elevatedSurface.opacity(palette.isDark ? 0.75 : 0.85),
-                            in: Capsule()
-                        )
-                        .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
-                }
             }
         }
     }
 
     func posesList(palette: SanctuaryPalette) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
+            Divider().overlay(palette.border)
+
             ForEach(Array(plan.poses.enumerated()), id: \.element.id) { index, pose in
                 poseRow(index: index + 1, pose: pose, palette: palette)
+                if index < plan.poses.count - 1 || plan.breath != nil {
+                    Divider()
+                        .overlay(palette.border)
+                        .padding(.leading, 74)
+                }
             }
+
             if let breath = plan.breath {
                 breathRow(index: plan.poses.count + 1, breath: breath, palette: palette)
             }
         }
-        .padding(14)
-        .background(
-            palette.secondaryBackground.opacity(palette.isDark ? 0.45 : 0.58),
-            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(palette.border, lineWidth: 1)
-        )
     }
 
     func poseRow(index: Int, pose: YogaPose, palette: SanctuaryPalette) -> some View {
-        HStack(spacing: 12) {
-            stepBadge(index: index, palette: palette)
+        let howTo = YogaPoseAIContent.getAnalysis(for: pose.key).technique
 
-            AnimatedPoseView(pose: pose, size: 36, animateFrames: false)
-                .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
-                .shadow(color: pose.gradient.first?.opacity(0.25) ?? .clear, radius: 4)
+        return HStack(spacing: 10) {
+            Button {
+                onSelectPose?(pose)
+            } label: {
+                HStack(spacing: 12) {
+                    Text("\(index)")
+                        .font(.system(.footnote, design: .rounded).weight(.semibold).monospacedDigit())
+                        .foregroundStyle(palette.textTertiary)
+                        .frame(width: 18, alignment: .leading)
 
-            Text(pose.name)
-                .font(SanctuaryFont.roundedBody(14).weight(.semibold))
-                .foregroundStyle(palette.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.82)
+                    AnimatedPoseView(pose: pose, size: 44, animateFrames: false)
 
-            Spacer()
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text(pose.name)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(palette.textPrimary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
 
-            Text(L("%lld sec", pose.holdSeconds))
-                .font(SanctuaryFont.roundedCaption(12).monospacedDigit())
-                .foregroundStyle(palette.textSecondary)
+                            Text(L("%lld sec", pose.holdSeconds))
+                                .font(.system(.caption, design: .rounded).weight(.medium).monospacedDigit())
+                                .foregroundStyle(palette.primaryAccent)
+                                .fixedSize()
+                        }
+
+                        Text(howTo)
+                            .font(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
+
+                    Spacer(minLength: 4)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(onSelectPose == nil)
+
+            PoseInlineAudioButton(pose: pose, palette: palette)
         }
+        .padding(.vertical, 8)
     }
 
     func breathRow(index: Int, breath: BreathPattern, palette: SanctuaryPalette) -> some View {
         HStack(spacing: 12) {
-            stepBadge(index: index, palette: palette)
+            Text("\(index)")
+                .font(.system(.footnote, design: .rounded).weight(.semibold).monospacedDigit())
+                .foregroundStyle(palette.textTertiary)
+                .frame(width: 18, alignment: .leading)
 
             ZStack {
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [breath.color.opacity(0.32), breath.color.opacity(0.12)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: 36, height: 36)
+                RoundedRectangle(cornerRadius: SanctuaryRadius.inset, style: .continuous)
+                    .fill(palette.breathTeal.opacity(palette.isDark ? 0.18 : 0.12))
+                    .frame(width: 44, height: 44)
                 Image(systemName: "wind")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(breath.color)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(palette.breathTeal)
             }
-            .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
 
             Text(breath.title)
-                .font(SanctuaryFont.roundedBody(14).weight(.semibold))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.82)
+                .minimumScaleFactor(0.85)
 
-            Spacer()
+            Spacer(minLength: 8)
 
             Text(L("%lld Rounds", breath.rounds))
-                .font(SanctuaryFont.roundedCaption(12).monospacedDigit())
+                .font(.system(.footnote, design: .rounded).weight(.medium).monospacedDigit())
                 .foregroundStyle(palette.textSecondary)
         }
-    }
-
-    func stepBadge(index: Int, palette: SanctuaryPalette) -> some View {
-        Text("\(index)")
-            .font(SanctuaryFont.roundedCaption(11).monospacedDigit())
-            .foregroundStyle(palette.primaryAccent)
-            .frame(width: 22, height: 22)
-            .background(palette.primaryAccent.opacity(0.14), in: Circle())
-            .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
+        .padding(.vertical, 9)
     }
 
     func startButton(palette: SanctuaryPalette) -> some View {
         Button(action: onStart) {
             Label("Start practice", systemImage: "play.fill")
-                .font(SanctuaryFont.roundedTitle(16))
-                .foregroundStyle(palette.isDark ? Color.black : Color.white)
+                .font(.headline)
+                .foregroundStyle(palette.onPrimaryAccent)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .background(
-                    LinearGradient(
-                        colors: [palette.primaryAccent, palette.primaryAccent.opacity(0.86)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: Capsule()
-                )
-                .overlay(
-                    Capsule()
-                        .strokeBorder(Color.white.opacity(palette.isDark ? 0.32 : 0.45), lineWidth: 1)
-                )
-                .shadow(color: palette.primaryAccent.opacity(palette.isDark ? 0.36 : 0.24), radius: 12, y: 5)
+                .frame(minHeight: 50)
+                .background(palette.primaryAccent, in: Capsule())
         }
         .buttonStyle(.tactile)
     }

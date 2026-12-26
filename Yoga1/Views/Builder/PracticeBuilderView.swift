@@ -46,7 +46,6 @@ struct PracticeBuilderView: View {
     @State private var generatedPlan: GeneratedFlowPlan?
     @State private var activeLaunch: BuilderLaunch?
     @State private var showAIConsent = false
-    @State private var animateBackground = false
     @State private var isScreenVisible = false
     @State private var hasInitialized = false
     @State private var networkMonitor = NetworkMonitor.shared
@@ -59,108 +58,97 @@ struct PracticeBuilderView: View {
     var body: some View {
         let palette = themeManager.palette(for: colorScheme)
 
-        ZStack {
-            SanctuaryBackdropView(animate: animateBackground)
+        ScrollView {
+            VStack(spacing: 16) {
+                BuilderGoalSelectorCard(selectedGoal: $selectedGoal, palette: palette)
+                BuilderFocusZonesCard(
+                    selectedZones: $selectedZones,
+                    palette: palette,
+                    isVisible: isScreenVisible && activeLaunch == nil && !showAIConsent
+                )
+                BuilderParametersCard(
+                    durationMinutes: $durationMinutes,
+                    level: $level,
+                    includeBreathing: $includeBreathing,
+                    useCloudAI: $useCloudAI,
+                    hasCloudConsent: aiProxy.hasCloudAIConsent,
+                    palette: palette,
+                    onRequestConsent: { showAIConsent = true }
+                )
+                BuilderGenerateButton(isGenerating: isGenerating, palette: palette) {
+                    generateTask?.cancel()
+                    generateTask = Task { await generateFlow() }
+                }
 
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 18) {
-                    BuilderGoalSelectorCard(selectedGoal: $selectedGoal, palette: palette)
-                    BuilderFocusZonesCard(
-                        selectedZones: $selectedZones,
+                if !networkMonitor.isConnected && useCloudAI {
+                    HStack(spacing: 8) {
+                        Image(systemName: "wifi.slash")
+                            .foregroundStyle(palette.streakFlame)
+                        Text("Offline — Smart Offline mode ready")
+                            .font(.footnote)
+                            .foregroundStyle(palette.textSecondary)
+                        Spacer(minLength: 4)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+                }
+
+                if let noticeKey = aiProxy.lastFallbackReason, !noticeKey.isEmpty {
+                    HStack(spacing: 8) {
+                        Image(systemName: "info.circle")
+                            .foregroundStyle(palette.primaryAccent)
+                        Text(LocalizedStringKey(noticeKey))
+                            .font(.footnote)
+                            .foregroundStyle(palette.textSecondary)
+                        Spacer(minLength: 4)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .sanctuaryCard(cornerRadius: SanctuaryRadius.card)
+                }
+
+                if let generatedPlan {
+                    let isPlanSaved = savedFlows.contains { $0.flowId == generatedPlan.id }
+                    BuilderGeneratedFlowPreviewCard(
+                        plan: generatedPlan,
+                        isSaved: isPlanSaved,
                         palette: palette,
-                        isVisible: isScreenVisible && activeLaunch == nil && !showAIConsent
-                    )
-                    BuilderParametersCard(
-                        durationMinutes: $durationMinutes,
-                        level: $level,
-                        includeBreathing: $includeBreathing,
-                        useCloudAI: $useCloudAI,
-                        hasCloudConsent: aiProxy.hasCloudAIConsent,
-                        palette: palette,
-                        onRequestConsent: { showAIConsent = true }
-                    )
-                    BuilderGenerateButton(isGenerating: isGenerating, palette: palette) {
-                        generateTask?.cancel()
-                        generateTask = Task { await generateFlow() }
-                    }
-
-                    if !networkMonitor.isConnected && useCloudAI {
-                        HStack(spacing: 8) {
-                            Image(systemName: "wifi.slash")
-                                .foregroundStyle(palette.secondaryAccent)
-                            Text("Offline — Smart Offline mode ready")
-                                .font(SanctuaryFont.roundedCaption(12))
-                                .foregroundStyle(palette.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 4)
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 9)
-                        .background(palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.9), in: Capsule())
-                        .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
-                    }
-
-                    if let noticeKey = aiProxy.lastFallbackReason, !noticeKey.isEmpty {
-                        HStack(spacing: 8) {
-                            Image(systemName: "info.circle.fill")
-                                .foregroundStyle(palette.secondaryAccent)
-                            Text(LocalizedStringKey(noticeKey))
-                                .font(SanctuaryFont.roundedCaption(12))
-                                .foregroundStyle(palette.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 4)
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(palette.elevatedSurface.opacity(palette.isDark ? 0.65 : 0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
-                    }
-
-                    if let generatedPlan {
-                        let isPlanSaved = savedFlows.contains { $0.flowId == generatedPlan.id }
-                        BuilderGeneratedFlowPreviewCard(
-                            plan: generatedPlan,
-                            isSaved: isPlanSaved,
-                            palette: palette,
-                            onSave: { saveFlow(generatedPlan) },
-                            onStart: { startPractice(generatedPlan) },
-                            onStartAICamera: { startCameraFlow(generatedPlan) }
-                        )
-                    }
-
-                    BuilderSavedFlowsSection(
-                        flows: savedFlows,
-                        palette: palette,
-                        onPlay: { flow in
-                            startPractice(GeneratedFlowPlan.fromSwiftDataModel(flow))
-                        },
-                        onStartAICamera: { flow in
-                            startCameraFlow(GeneratedFlowPlan.fromSwiftDataModel(flow))
-                        },
-                        onDelete: { flow in
-                            deleteFlow(flow)
-                        }
+                        onSave: { saveFlow(generatedPlan) },
+                        onStart: { startPractice(generatedPlan) },
+                        onStartAICamera: { startCameraFlow(generatedPlan) }
                     )
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
+
+                BuilderSavedFlowsSection(
+                    flows: savedFlows,
+                    palette: palette,
+                    onPlay: { flow in
+                        startPractice(GeneratedFlowPlan.fromSwiftDataModel(flow))
+                    },
+                    onStartAICamera: { flow in
+                        startCameraFlow(GeneratedFlowPlan.fromSwiftDataModel(flow))
+                    },
+                    onDelete: { flow in
+                        deleteFlow(flow)
+                    }
+                )
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         }
+        .scrollIndicators(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("Practice Builder")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
+        .navigationBarTitleDisplayMode(showsCloseButton ? .inline : .large)
         .toolbar {
             if showsCloseButton {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button {
+                    Button(L("Done")) {
                         HapticsManager.shared.playLightImpact()
                         dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(palette.textSecondary)
                     }
-                    .accessibilityLabel("Close")
+                    .tint(palette.primaryAccent)
                 }
             }
         }
@@ -179,7 +167,6 @@ struct PracticeBuilderView: View {
             }
         }
         .onAppear {
-            animateBackground = !reduceMotion
             isScreenVisible = true
             if !hasInitialized {
                 hasInitialized = true
@@ -188,7 +175,6 @@ struct PracticeBuilderView: View {
             }
         }
         .onDisappear {
-            animateBackground = false
             isScreenVisible = false
             generateTask?.cancel()
             generateTask = nil
@@ -214,7 +200,7 @@ struct PracticeBuilderView: View {
             isGenerating = false
             return
         }
-        let anim: Animation? = reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.8)
+        let anim = SanctuaryMotion.resolved(SanctuaryMotion.smooth, reduceMotion: reduceMotion)
         withAnimation(anim) {
             generatedPlan = plan
         }

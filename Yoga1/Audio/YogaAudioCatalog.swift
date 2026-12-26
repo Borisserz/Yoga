@@ -95,6 +95,7 @@ enum YogaSFX: String, CaseIterable, Sendable {
 /// Spoken guidance cues bundled in `en` and `ru`.
 enum YogaVoiceCue: Equatable, Hashable, Sendable {
     case pose(String)
+    case poseGuide(String)
     case breathInhale
     case breathHold
     case breathExhale
@@ -108,6 +109,7 @@ enum YogaVoiceCue: Equatable, Hashable, Sendable {
     var suffix: String {
         switch self {
         case .pose(let key): return "pose_\(key)"
+        case .poseGuide(let key): return "guide_\(key)"
         case .breathInhale: return "breath_inhale"
         case .breathHold: return "breath_hold"
         case .breathExhale: return "breath_exhale"
@@ -126,7 +128,7 @@ enum YogaVoiceCue: Equatable, Hashable, Sendable {
              .holdComplete, .sessionComplete,
              .cameraStepInFrame, .cameraGreatForm, .cameraPrepStepBack:
             return true
-        case .pose, .meditationIntro:
+        case .pose, .poseGuide, .meditationIntro:
             return false
         }
     }

@@ -6,10 +6,7 @@ struct AudioMixerSheet: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(YogaAudioEngine.self) private var audioEngine
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
-
-    @State private var animateBackground = false
 
     private let gridColumns = [
         GridItem(.flexible(), spacing: 12),
@@ -22,18 +19,16 @@ struct AudioMixerSheet: View {
         let palette = themeManager.palette(for: colorScheme)
 
         NavigationStack {
-            ZStack {
-                SanctuaryBackdropView(animate: animateBackground)
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 20) {
-                        soundscapesSection(palette: palette)
-                        volumeSection(palette: palette)
-                        controlsSection(palette: palette)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 24) {
+                    soundscapesSection(palette: palette)
+                    volumeSection(palette: palette)
+                    controlsSection(palette: palette)
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 16)
             }
+            .background(palette.background.ignoresSafeArea())
             .navigationTitle("Sound & Audio Mixer")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(palette.isDark ? .dark : .light, for: .navigationBar)
@@ -46,9 +41,6 @@ struct AudioMixerSheet: View {
                     .font(SanctuaryFont.roundedTitle(15))
                     .foregroundStyle(palette.primaryAccent)
                 }
-            }
-            .onAppear {
-                animateBackground = !reduceMotion
             }
         }
     }
@@ -78,8 +70,8 @@ struct AudioMixerSheet: View {
                     .font(SanctuaryFont.roundedCaption(12))
                     .foregroundStyle(palette.primaryAccent)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(palette.primaryAccent.opacity(0.14), in: Capsule())
+                    .padding(.vertical, 7)
+                    .background(palette.accentSurface, in: Capsule())
                 }
                 .buttonStyle(.tactile)
             }
@@ -106,7 +98,7 @@ struct AudioMixerSheet: View {
         @Bindable var audio = audioEngine
         let muted = audio.settings.isMuted
 
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Volume Channels")
                     .font(SanctuaryFont.serifTitle(18))
@@ -114,11 +106,8 @@ struct AudioMixerSheet: View {
                 Spacer()
                 if muted {
                     Text("Muted")
-                        .font(SanctuaryFont.roundedCaption(11))
-                        .foregroundStyle(palette.secondaryAccent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(palette.secondaryAccent.opacity(0.14), in: Capsule())
+                        .font(SanctuaryFont.roundedCaption(12))
+                        .foregroundStyle(palette.textSecondary)
                 }
             }
 
@@ -165,7 +154,7 @@ struct AudioMixerSheet: View {
     private func controlsSection(palette: SanctuaryPalette) -> some View {
         @Bindable var audio = audioEngine
 
-        return VStack(spacing: 14) {
+        return VStack(spacing: 16) {
             VStack(spacing: 0) {
                 Toggle(isOn: $audio.settings.isMuted) {
                     Label("Master Mute", systemImage: audio.settings.isMuted ? "speaker.slash.fill" : "speaker.wave.3.fill")
@@ -198,7 +187,7 @@ struct AudioMixerSheet: View {
                             Text("External music active")
                                 .font(SanctuaryFont.roundedCaption(11))
                         }
-                        .foregroundStyle(palette.secondaryAccent)
+                        .foregroundStyle(palette.primaryAccent)
                     }
                 }
                 .padding(16)
@@ -214,11 +203,10 @@ struct AudioMixerSheet: View {
             } label: {
                 Label("Test Singing Bowl", systemImage: "bell.and.waves.left.and.right.fill")
                     .font(SanctuaryFont.roundedTitle(15))
-                    .foregroundStyle(palette.isDark ? .black : .white)
+                    .foregroundStyle(palette.onPrimaryAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
                     .background(palette.primaryAccent, in: Capsule())
-                    .shadow(color: palette.primaryAccent.opacity(0.28), radius: 10, y: 4)
             }
             .buttonStyle(.tactile)
         }
@@ -240,13 +228,13 @@ private struct SoundscapeTile: View {
                 Image(decorative: theme.artworkName)
                     .resizable()
                     .scaledToFill()
-                    .frame(maxWidth: .infinity, minHeight: 84, maxHeight: 84)
+                    .frame(maxWidth: .infinity, minHeight: 88, maxHeight: 88)
                     .clipped()
 
                 LinearGradient(
                     colors: [
-                        theme.scrimTop.opacity(0.24),
-                        theme.scrimBottom.opacity(0.86)
+                        Color.black.opacity(0.14),
+                        Color.black.opacity(0.72)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -255,21 +243,15 @@ private struct SoundscapeTile: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
                         Image(systemName: soundscape.symbolName)
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(isSelected ? .black : .white)
-                            .frame(width: 30, height: 30)
-                            .background(
-                                isSelected ? theme.accent : Color.black.opacity(0.38),
-                                in: Circle()
-                            )
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white)
 
                         Spacer()
 
                         if isSelected {
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 16, weight: .bold))
-                                .foregroundStyle(theme.accent)
-                                .background(Color.black.opacity(0.4), in: Circle())
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(.white)
                         }
                     }
 
@@ -281,18 +263,17 @@ private struct SoundscapeTile: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
                 }
-                .padding(10)
+                .padding(12)
             }
-            .frame(maxWidth: .infinity, minHeight: 84, maxHeight: 84)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 88, maxHeight: 88)
+            .clipShape(RoundedRectangle(cornerRadius: SanctuaryRadius.card, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: SanctuaryRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? theme.accent : palette.border,
-                        lineWidth: isSelected ? 2.0 : 1.0
+                        isSelected ? palette.primaryAccent : Color.primary.opacity(0.08),
+                        lineWidth: isSelected ? 2.5 : 0.75
                     )
             )
-            .shadow(color: isSelected ? theme.accent.opacity(0.28) : .clear, radius: 8, y: 3)
         }
         .buttonStyle(.tactile)
     }

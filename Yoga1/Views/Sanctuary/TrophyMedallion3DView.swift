@@ -82,45 +82,21 @@ struct TrophyMedallion3DView: View {
                 assetName: assetName,
                 size: size,
                 shape: .circle,
-                borderWidth: max(1.5, size * 0.025),
-                shadowRadius: isUnlocked ? 8 : 3
+                borderWidth: 0.75,
+                shadowRadius: 0
             )
             .saturation(isUnlocked ? 1 : 0)
             .opacity(isUnlocked ? 1 : 0.42)
         } else {
+            let accent = achievement.gradient.first ?? palette.primaryAccent
             ZStack {
                 Circle()
-                    .fill(palette.elevatedSurface)
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: isUnlocked
-                                ? achievement.gradient.map { $0.opacity(palette.isDark ? 0.30 : 0.24) }
-                                : [palette.surface, palette.secondaryBackground],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(isUnlocked ? accent.opacity(palette.isDark ? 0.18 : 0.12) : palette.subtleFill)
                 fallbackEmblem(palette: palette)
                 Circle()
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(palette.isDark ? 0.45 : 0.78),
-                                (achievement.gradient.first ?? palette.primaryAccent).opacity(0.55)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: max(1.5, size * 0.025)
-                    )
+                    .strokeBorder(palette.border, lineWidth: 0.75)
             }
             .frame(width: size, height: size)
-            .shadow(
-                color: (achievement.gradient.first ?? palette.primaryAccent).opacity(isUnlocked ? 0.22 : 0.08),
-                radius: isUnlocked ? 8 : 3,
-                y: 4
-            )
         }
     }
 
@@ -141,11 +117,6 @@ struct TrophyMedallion3DView: View {
             palette: palette,
             frontFace: { frontFace(palette: palette, assetName: assetName, hasAsset: hasAsset, elapsed: elapsed) },
             backFace: { backFace(palette: palette) }
-        )
-        .shadow(
-            color: (achievement.gradient.first ?? palette.primaryAccent).opacity(isUnlocked ? 0.35 : 0.12),
-            radius: 18,
-            y: 10
         )
 
         return interactiveWrapper(base, idleYaw: idleYaw)
@@ -192,19 +163,10 @@ struct TrophyMedallion3DView: View {
     }
 
     private func frontFace(palette: SanctuaryPalette, assetName: String, hasAsset: Bool, elapsed: Float) -> some View {
-        ZStack {
+        let accent = achievement.gradient.first ?? palette.primaryAccent
+        return ZStack {
             Circle()
-                .fill(palette.elevatedSurface)
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: isUnlocked
-                            ? achievement.gradient.map { $0.opacity(palette.isDark ? 0.30 : 0.24) }
-                            : [palette.surface, palette.secondaryBackground],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+                .fill(isUnlocked ? accent.opacity(palette.isDark ? 0.18 : 0.12) : palette.elevatedSurface)
             if hasAsset {
                 Image(decorative: assetName)
                     .resizable()
@@ -216,17 +178,7 @@ struct TrophyMedallion3DView: View {
                 fallbackEmblem(palette: palette)
             }
             Circle()
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(palette.isDark ? 0.55 : 0.85),
-                            (achievement.gradient.first ?? palette.primaryAccent).opacity(0.55)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 2.5
-                )
+                .strokeBorder(palette.border, lineWidth: 1.5)
         }
         .clipShape(Circle())
         .visualEffect { content, proxy in
@@ -241,46 +193,34 @@ struct TrophyMedallion3DView: View {
     }
 
     private func fallbackEmblem(palette: SanctuaryPalette) -> some View {
-        ZStack {
+        let accent = achievement.gradient.first ?? palette.primaryAccent
+        return ZStack {
             Circle()
                 .strokeBorder(
-                    (achievement.gradient.first ?? palette.primaryAccent).opacity(isUnlocked ? 0.32 : 0.14),
-                    lineWidth: max(1.2, size * 0.015)
+                    accent.opacity(isUnlocked ? 0.28 : 0.14),
+                    lineWidth: max(1.0, size * 0.015)
                 )
                 .padding(size * 0.12)
             Image(systemName: achievement.icon)
-                .font(.system(size: size * 0.36, weight: .bold))
-                .foregroundStyle(
-                    isUnlocked
-                        ? LinearGradient(
-                            colors: achievement.gradient,
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        : LinearGradient(
-                            colors: [palette.textSecondary.opacity(0.55)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                )
+                .font(.system(size: size * 0.36, weight: .semibold))
+                .foregroundStyle(isUnlocked ? accent : palette.textSecondary.opacity(0.55))
                 .sanctuarySymbolBounce(value: isUnlocked)
         }
     }
 
     private func backFace(palette: SanctuaryPalette) -> some View {
         ZStack {
-            Circle().fill(palette.elevatedSurface)
-            Circle().strokeBorder(palette.primaryAccent.opacity(0.45), lineWidth: 2.5)
+            Circle().fill(palette.surface)
+            Circle().strokeBorder(palette.border, lineWidth: 1.5)
             VStack(spacing: 6) {
-                Text(achievement.category.title.uppercased())
-                    .font(.system(size: max(9, size * 0.065), weight: .black, design: .rounded))
-                    .tracking(1.2)
+                Text(achievement.category.title)
+                    .font(.system(size: max(10, size * 0.068), weight: .semibold))
                     .foregroundStyle(palette.primaryAccent)
                 Text(isUnlocked ? L("Unlocked") : L("score.percent", Int(clampedProgress * 100)))
-                    .font(.system(size: max(12, size * 0.11), weight: .bold, design: .rounded))
+                    .font(.system(size: max(12, size * 0.11), weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
-                Text(L("Yoga Coach & relax"))
-                    .font(.system(size: max(8, size * 0.055), weight: .medium, design: .serif))
+                Text("Yoga Coach & Relax")
+                    .font(.system(size: max(9, size * 0.056), weight: .regular))
                     .foregroundStyle(palette.textSecondary)
             }
             .padding(12)
