@@ -1,8 +1,9 @@
 internal import SwiftUI
 
 /// Interactive, living anatomical human body map built from MIT open-source muscle SVG vectors.
-/// Features organic yoga breathing animation, pulsing active-muscle glow, direct muscle tap inspection,
-/// and 3D horizontal swipe/toggle between Front and Back views (Female & Male silhouettes).
+/// Renders cleanly via a single GPU-accelerated `Canvas` with organic breathing animation,
+/// pulsing active-muscle glow, direct muscle tap inspection, and 3D swipe/toggle between
+/// Front and Back views (Female & Male silhouettes).
 struct YogaAnatomicalBodyView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -124,14 +125,18 @@ struct YogaAnatomicalBodyView: View {
 
     private func anatomyStage(breath: Double, pulse: Double) -> some View {
         let muscles = YogaAnatomyData.muscles(isFront: isFrontView, gender: gender)
-        let centering = computeCenteringOffset(muscles: muscles, isFront: isFrontView, gender: gender)
+        let bounds = computeBounds(muscles: muscles, isFront: isFrontView, gender: gender)
         let focusedSlugs: Set<String> = highlightedZone.map { YogaAnatomyData.muscleSlugs(for: $0) } ?? []
 
         return GeometryReader { geo in
-            let scale = min((geo.size.width - 16) / Self.canvasWidth, (geo.size.height - 10) / Self.canvasHeight)
+            let safeW = max(1, geo.size.width - 20)
+            let safeH = max(1, geo.size.height - 16)
+            let contentW = max(1, bounds.width)
+            let contentH = max(1, bounds.height)
+            let baseScale = min(safeW / contentW, safeH / contentH)
             let breathScaleX = 1.0 + (breath - 0.5) * 0.014
             let breathScaleY = 1.0 + (breath - 0.5) * 0.008
-            let breathFloatY = CGFloat((breath - 0.5) * -3.0)
+            let breathFloatY = CGFloat((breath - 0.5) * -2.5)
 
             ZStack {
                 RoundedRectangle(cornerRadius: SanctuaryRadius.inset, style: .continuous)
@@ -153,19 +158,19 @@ struct YogaAnatomicalBodyView: View {
                     .scaleEffect(0.95 + breath * 0.10)
                     .allowsHitTesting(false)
 
-                ZStack {
-                    ForEach(muscles) { muscle in
-                        muscleLayer(
-                            muscle: muscle,
-                            centeringOffset: centering,
-                            focusedSlugs: focusedSlugs,
-                            pulse: pulse
-                        )
-                    }
+                Canvas { ctx, size in
+                    drawMuscles(
+                        in: &ctx,
+                        size: size,
+                        muscles: muscles,
+                        bounds: bounds,
+                        scaleX: baseScale * breathScaleX,
+                        scaleY: baseScale * breathScaleY,
+                        floatY: breathFloatY,
+                        focusedSlugs: focusedSlugs,
+                        pulse: pulse
+                    )
                 }
-                .frame(width: Self.canvasWidth, height: Self.canvasHeight)
-                .scaleEffect(x: scale * breathScaleX, y: scale * breathScaleY)
-                .offset(y: breathFloatY)
                 .rotation3DEffect(
                     .degrees(dragYaw),
                     axis: (x: 0, y: 1, z: 0),
@@ -174,6 +179,15 @@ struct YogaAnatomicalBodyView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
+            .onTapGesture { location in
+                handleTap(
+                    at: location,
+                    in: geo.size,
+                    muscles: muscles,
+                    bounds: bounds,
+                    scale: baseScale
+                )
+            }
             .gesture(
                 DragGesture(minimumDistance: 16)
                     .onChanged { value in
@@ -198,63 +212,98 @@ struct YogaAnatomicalBodyView: View {
         }
     }
 
-    @ViewBuilder
-    private func muscleLayer(
-        muscle: YogaMuscleRegion,
-        centeringOffset: CGFloat,
+    private func drawMuscles(
+        in ctx: inout GraphicsContext,
+        size: CGSize,
+        muscles: [YogaMuscleRegion],
+        bounds: CGRect,
+        scaleX: CGFloat,
+        scaleY: CGFloat,
+        floatY: CGFloat,
         focusedSlugs: Set<String>,
         pulse: Double
-    ) -> some View {
-        let rawPath = YogaSVGPathParser.combinedPath(from: muscle.paths)
+    ) {
         let baseOffset: CGFloat = isFrontView ? 0 : -Self.backXOffset
-        let headFix: CGFloat = (!isFrontView && gender == .male && muscle.slug == "head") ? 37.0 : 0.0
-        let finalPath = rawPath.offsetBy(dx: baseOffset + centeringOffset + headFix, dy: 0)
+        ctx.translateBy(x: size.width / 2, y: size.height / 2 + floatY)
+        ctx.scaleBy(x: scaleX, y: scaleY)
+        ctx.translateBy(x: -bounds.midX, y: -bounds.midY)
 
-        let isStructural = YogaAnatomyData.nonInteractiveSlugs.contains(muscle.slug)
-        let intensity = muscleIntensities[muscle.slug] ?? 0
-        let isZoneFocused = focusedSlugs.contains(muscle.slug)
-        let isTapped = (selectedSlug == muscle.slug)
-        let isActive = intensity > 0.02 || isZoneFocused || isTapped
+        for muscle in muscles {
+            let rawPath = YogaSVGPathParser.combinedPath(from: muscle.paths)
+            let headFix: CGFloat = (!isFrontView && gender == .male && muscle.slug == "head") ? 37.0 : 0.0
+            let finalPath = rawPath.offsetBy(dx: baseOffset + headFix, dy: 0)
 
-        let fillColor = resolvedFillColor(
-            isStructural: isStructural,
-            intensity: intensity,
-            isZoneFocused: isZoneFocused,
-            isTapped: isTapped,
-            pulse: pulse
-        )
+            let isStructural = YogaAnatomyData.nonInteractiveSlugs.contains(muscle.slug)
+            let intensity = muscleIntensities[muscle.slug] ?? 0
+            let isZoneFocused = focusedSlugs.contains(muscle.slug)
+            let isTapped = (selectedSlug == muscle.slug)
+            let isActive = intensity > 0.02 || isZoneFocused || isTapped
 
-        let strokeColor: Color = {
-            if isTapped {
-                return palette.isDark ? .white : palette.textPrimary
-            }
-            if isActive {
-                return palette.primaryAccent.opacity(palette.isDark ? 0.92 : 0.78)
-            }
-            return palette.isDark
-                ? Color.white.opacity(isStructural ? 0.14 : 0.18)
-                : Color.black.opacity(isStructural ? 0.12 : 0.16)
-        }()
+            let fillColor = resolvedFillColor(
+                isStructural: isStructural,
+                intensity: intensity,
+                isZoneFocused: isZoneFocused,
+                isTapped: isTapped,
+                pulse: pulse
+            )
 
-        ZStack {
+            let strokeColor: Color = {
+                if isTapped {
+                    return palette.isDark ? .white : palette.textPrimary
+                }
+                if isActive {
+                    return palette.primaryAccent.opacity(palette.isDark ? 0.92 : 0.78)
+                }
+                return palette.isDark
+                    ? Color.white.opacity(isStructural ? 0.14 : 0.22)
+                    : Color.black.opacity(isStructural ? 0.14 : 0.18)
+            }()
+
             if isActive && !isStructural {
-                finalPath
-                    .fill(palette.primaryAccent.opacity((palette.isDark ? 0.24 : 0.14) + pulse * 0.12))
-                    .blur(radius: 12)
+                ctx.drawLayer { layerCtx in
+                    layerCtx.addFilter(.blur(radius: 10))
+                    layerCtx.fill(
+                        finalPath,
+                        with: .color(palette.primaryAccent.opacity((palette.isDark ? 0.28 : 0.18) + pulse * 0.12))
+                    )
+                }
             }
 
-            finalPath.fill(fillColor)
-
-            finalPath.stroke(strokeColor, lineWidth: isTapped ? 4.5 : (isActive ? 2.6 : 1.6))
+            ctx.fill(finalPath, with: .color(fillColor))
+            ctx.stroke(
+                finalPath,
+                with: .color(strokeColor),
+                lineWidth: isTapped ? 4.5 : (isActive ? 2.6 : 1.8)
+            )
         }
-        .contentShape(finalPath)
-        .onTapGesture {
-            guard !isStructural else { return }
-            HapticsManager.shared.playSelection()
-            withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)) {
-                selectedSlug = (selectedSlug == muscle.slug) ? nil : muscle.slug
+    }
+
+    private func handleTap(
+        at location: CGPoint,
+        in size: CGSize,
+        muscles: [YogaMuscleRegion],
+        bounds: CGRect,
+        scale: CGFloat
+    ) {
+        guard scale > 0.001 else { return }
+        let baseOffset: CGFloat = isFrontView ? 0 : -Self.backXOffset
+        let bodyX = ((location.x - size.width / 2) / scale) + bounds.midX
+        let bodyY = ((location.y - size.height / 2) / scale) + bounds.midY
+        let targetPoint = CGPoint(x: bodyX, y: bodyY)
+
+        for muscle in muscles.reversed() {
+            guard !YogaAnatomyData.nonInteractiveSlugs.contains(muscle.slug) else { continue }
+            let rawPath = YogaSVGPathParser.combinedPath(from: muscle.paths)
+            let headFix: CGFloat = (!isFrontView && gender == .male && muscle.slug == "head") ? 37.0 : 0.0
+            let finalPath = rawPath.offsetBy(dx: baseOffset + headFix, dy: 0)
+            if finalPath.contains(targetPoint) {
+                HapticsManager.shared.playSelection()
+                withAnimation(SanctuaryMotion.resolved(SanctuaryMotion.snappy, reduceMotion: reduceMotion)) {
+                    selectedSlug = (selectedSlug == muscle.slug) ? nil : muscle.slug
+                }
+                onSelectMuscle?(muscle.slug, YogaAnatomyData.focusZone(for: muscle.slug))
+                return
             }
-            onSelectMuscle?(muscle.slug, YogaAnatomyData.focusZone(for: muscle.slug))
         }
     }
 
@@ -266,15 +315,15 @@ struct YogaAnatomicalBodyView: View {
         pulse: Double
     ) -> Color {
         if isStructural {
-            return palette.isDark ? Color.white.opacity(0.10) : Color(hex: 0xD6D8D4).opacity(0.72)
+            return palette.isDark ? Color.white.opacity(0.14) : Color(hex: 0xD0D4CF).opacity(0.85)
         }
         if isTapped {
-            return palette.primaryAccent.opacity(0.92)
+            return palette.primaryAccent.opacity(0.95)
         }
         if intensity > 0.02 || isZoneFocused {
             let base = max(intensity, isZoneFocused ? 0.72 : 0.35)
             let breathingLift = 0.08 * (pulse - 0.5)
-            let alpha = min(0.95, max(0.32, (0.38 + base * 0.50) + breathingLift))
+            let alpha = min(0.95, max(0.38, (0.42 + base * 0.48) + breathingLift))
             if base >= 0.78 {
                 return palette.primaryAccent.opacity(alpha)
             } else if base >= 0.45 {
@@ -283,7 +332,7 @@ struct YogaAnatomicalBodyView: View {
                 return palette.breathTeal.opacity(alpha)
             }
         }
-        return palette.isDark ? Color.white.opacity(0.08) : Color(hex: 0xE2E5E1)
+        return palette.isDark ? Color.white.opacity(0.10) : Color(hex: 0xE2E5E1)
     }
 
     private func flip(toFront: Bool) {
@@ -295,24 +344,26 @@ struct YogaAnatomicalBodyView: View {
         }
     }
 
-    private func computeCenteringOffset(
+    private func computeBounds(
         muscles: [YogaMuscleRegion],
         isFront: Bool,
         gender: YogaAnatomyGender
-    ) -> CGFloat {
-        var minX: CGFloat = .greatestFiniteMagnitude
-        var maxX: CGFloat = -.greatestFiniteMagnitude
+    ) -> CGRect {
         let baseOffset: CGFloat = isFront ? 0 : -Self.backXOffset
+        var unionRect = CGRect.null
 
         for muscle in muscles {
-            let rect = YogaSVGPathParser.combinedPath(from: muscle.paths).boundingRect
-            guard !rect.isNull && !rect.isEmpty else { continue }
+            let rawRect = YogaSVGPathParser.combinedPath(from: muscle.paths).boundingRect
+            guard !rawRect.isNull && !rawRect.isEmpty else { continue }
             let headFix: CGFloat = (!isFront && gender == .male && muscle.slug == "head") ? 37.0 : 0.0
-            minX = min(minX, rect.minX + baseOffset + headFix)
-            maxX = max(maxX, rect.maxX + baseOffset + headFix)
+            let shifted = rawRect.offsetBy(dx: baseOffset + headFix, dy: 0)
+            unionRect = unionRect.isNull ? shifted : unionRect.union(shifted)
         }
-        guard minX < maxX else { return 0 }
-        return (Self.canvasWidth / 2) - ((minX + maxX) / 2)
+
+        if unionRect.isNull || unionRect.isEmpty {
+            return CGRect(x: 0, y: 0, width: Self.canvasWidth, height: Self.canvasHeight)
+        }
+        return unionRect
     }
 }
 

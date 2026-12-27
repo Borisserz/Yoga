@@ -199,7 +199,7 @@ private struct SanctuaryProgressWidgetView: View {
                             .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
                             .foregroundStyle(palette.primaryText)
                         Spacer(minLength: 4)
-                        Text(snapshot.xpToNextStage > 0 ? "\(snapshot.xpToNextStage) left" : "Max")
+                        Text(snapshot.xpToNextStage > 0 ? LocalizedStringKey("\(snapshot.xpToNextStage) left") : LocalizedStringKey("Max"))
                             .font(.system(size: 10, weight: .medium, design: .rounded).monospacedDigit())
                             .foregroundStyle(palette.secondaryText)
                     }
@@ -213,7 +213,7 @@ private struct SanctuaryProgressWidgetView: View {
                             HStack(spacing: 4) {
                                 Image(systemName: "play.fill")
                                     .font(.system(size: 9, weight: .bold))
-                                Text(snapshot.practicedToday ? "Flow" : "Start")
+                                Text(snapshot.practicedToday ? LocalizedStringKey("Flow") : LocalizedStringKey("Start"))
                                     .font(.system(size: 12, weight: .semibold))
                                     .lineLimit(1)
                             }

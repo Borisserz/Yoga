@@ -137,15 +137,17 @@ final class YogaAppStoreCaptureUITests: XCTestCase {
             saveScreenshot("08_studio.png", to: outDir)
         }
 
-        // 6. Progress & Body Heatmap Tab
+        // 6. Progress & Body Anatomy Tab
         let progressBtn = tabButton(in: app, titles: ["Progress", "Прогресс"])
         if progressBtn.waitForExistence(timeout: 5) {
             progressBtn.tap()
             settle(1.2)
             saveScreenshot("09_progress_top.png", to: outDir)
-            // Gentle scroll so Weekly Activity chart + Body Lotus Mandala sit clearly together
-            scrollGentle(in: app)
-            settle(0.9)
+            let bodySegment = findElement(in: app, containingAny: ["Balance Lotus", "Лотос баланса"])
+            if bodySegment.waitForExistence(timeout: 4), bodySegment.isHittable {
+                bodySegment.tap()
+                settle(1.0)
+            }
             saveScreenshot("09_progress.png", to: outDir)
         }
     }
@@ -198,7 +200,7 @@ final class YogaAppStoreCaptureUITests: XCTestCase {
         if breathCard.waitForExistence(timeout: 5) {
             breathCard.tap()
             settle(1.0)
-            let startBreath = findElement(in: app, containingAny: ["Start Breathing", "Начать дыхание"])
+            let startBreath = findElement(in: app, containingAny: ["Start Breathing", "Начать дыхание", "Start", "Начать"])
             if startBreath.waitForExistence(timeout: 3), startBreath.isHittable {
                 startBreath.tap()
                 settle(1.6)
@@ -221,11 +223,16 @@ final class YogaAppStoreCaptureUITests: XCTestCase {
             settle(0.7)
         }
 
-        // 5. AI Pose Guide (from Practice Studio tab)
+        // 5. AI Pose Guide (from Practice Studio tab -> Poses segment)
         let practiceBtn = tabButton(in: app, titles: ["Practice", "Практика"])
         if practiceBtn.waitForExistence(timeout: 5) {
             practiceBtn.tap()
             settle(1.0)
+            let posesSegment = findElement(in: app, containingAny: ["Poses", "Позы"])
+            if posesSegment.waitForExistence(timeout: 4), posesSegment.isHittable {
+                posesSegment.tap()
+                settle(0.8)
+            }
             let poseRow = findElement(
                 in: app,
                 containingAny: ["Cobra", "Поза Кобры", "Bridge", "Поза Моста", "Downward Dog", "Собака мордой вниз"]

@@ -363,3 +363,33 @@ struct SeatedSideStretchAlgorithm: YogaPoseAlgorithm {
         return eval.build(successFeedback: L("Long side stretch — breathe into your ribs."))
     }
 }
+
+// MARK: - Butterfly (Baddha Konasana)
+
+struct ButterflyAlgorithm: YogaPoseAlgorithm {
+    let targetPoseName = "butterfly"
+
+    func analyzeDetailed(
+        joints: PoseJointMap,
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        guard let leg = bestBentLeg(joints, context: context),
+              let shoulder = firstJoint(joints, .leftShoulder, .rightShoulder) else {
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Sit tall facing the camera with legs in view"))
+        }
+        let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
+        var eval = PoseEvaluationBuilder()
+        eval.checkCondition(shoulder.point.y < leg.hip.y - (0.12 - offPad),
+                            joints: [shoulder.name, leg.names.hip],
+                            feedback: L("Sit tall and lengthen your spine upward"))
+        eval.checkCondition(leg.ankle.y >= leg.hip.y - (0.08 + offPad),
+                            joints: [leg.names.ankle, leg.names.hip],
+                            feedback: L("Bring the soles of your feet together on the mat"))
+        eval.checkAngle(from: leg.names.hip, vertex: leg.names.knee, to: leg.names.ankle,
+                        degrees: leg.hip.angle(to: leg.knee, p3: leg.ankle, aspectRatio: context.aspectRatio),
+                        min: 0, max: 115 + pad,
+                        failAbove: L("Bend your knees and draw your heels closer"), isPrimary: true)
+        return eval.build(successFeedback: L("Open hips — breathe softly in Butterfly pose."))
+    }
+}

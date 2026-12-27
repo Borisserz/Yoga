@@ -162,8 +162,9 @@ final class PoseAudioGuidePlayer: NSObject, AVAudioPlayerDelegate {
     // MARK: - AVAudioPlayerDelegate
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let finishedPlayerID = ObjectIdentifier(player)
         Task { @MainActor [weak self] in
-            guard let self, self.player === player else { return }
+            guard let self, let activePlayer = self.player, ObjectIdentifier(activePlayer) == finishedPlayerID else { return }
             self.stopProgressPolling()
             self.isPlaying = false
             self.currentTime = self.duration

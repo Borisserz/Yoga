@@ -83,4 +83,54 @@ final class Wave5HealthKitTests: XCTestCase {
         XCTAssertTrue(manager.autoSyncEnabled)
         XCTAssertFalse(HealthKitManager.isSessionSynced(id))
     }
+
+    func testHealthReadinessEvaluationAndMetricsFormatting() {
+        XCTAssertNil(HealthKitManager.evaluateReadiness(sleepHours: nil, hrvMilliseconds: nil))
+
+        let lowSleep = HealthKitManager.evaluateReadiness(sleepHours: 5.5, hrvMilliseconds: 60)
+        XCTAssertEqual(lowSleep?.recommendedIntensity, .restore)
+        XCTAssertFalse(lowSleep?.headline.contains("health.readiness.") ?? true)
+        XCTAssertFalse(lowSleep?.formattedMetrics.isEmpty ?? true)
+
+        let lowHRV = HealthKitManager.evaluateReadiness(sleepHours: 8.0, hrvMilliseconds: 25)
+        XCTAssertEqual(lowHRV?.recommendedIntensity, .restore)
+
+        let energize = HealthKitManager.evaluateReadiness(sleepHours: 8.0, hrvMilliseconds: 70)
+        XCTAssertEqual(energize?.recommendedIntensity, .energize)
+        XCTAssertFalse(energize?.headline.contains("health.readiness.") ?? true)
+
+        let balanced = HealthKitManager.evaluateReadiness(sleepHours: 7.0, hrvMilliseconds: 48)
+        XCTAssertEqual(balanced?.recommendedIntensity, .balanced)
+        XCTAssertFalse(balanced?.headline.contains("health.readiness.") ?? true)
+    }
+
+    @MainActor
+    func testFlexibilitySnapshotStoreStoresMetricsOnlyAndPurgesLegacyImages() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FlexMetricsTest-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        let legacyJPEG = tempDir.appendingPathComponent("stretch_legacy.jpg")
+        try Data([0xFF, 0xD8, 0xFF]).write(to: legacyJPEG)
+
+        let store = FlexibilitySnapshotStore(directory: tempDir)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: legacyJPEG.path), "Legacy JPEG files must be purged on init")
+
+        let now = Date()
+        let earlier = now.addingTimeInterval(-3 * 86_400)
+        store.saveSnapshot(poseKey: "downward_dog", accuracy: 76, primaryAngleDegrees: 72, date: earlier)
+        store.saveSnapshot(poseKey: "downward_dog", accuracy: 88, primaryAngleDegrees: 84, date: now)
+
+        let files = try FileManager.default.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil)
+        XCTAssertTrue(files.allSatisfy { $0.pathExtension.lowercased() != "jpg" && $0.pathExtension.lowercased() != "jpeg" })
+
+        let comp = try XCTUnwrap(store.comparison(for: "downward_dog", timeframe: .sevenDays, sessions: [], now: now))
+        XCTAssertEqual(comp.accuracyDelta, 12)
+        XCTAssertEqual(comp.angleDelta, 12)
+        XCTAssertTrue(comp.hasDistinctPair)
+
+        store.deleteAll()
+        XCTAssertTrue(store.snapshots.isEmpty)
+    }
 }

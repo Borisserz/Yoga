@@ -21,7 +21,6 @@ struct AICameraSessionView: View {
     @State private var peakPoseScore: Int = 0
     @State private var peakPoseName: String?
     @State private var autoCapturedPoseKeys: Set<String> = []
-    @State private var stretchSavedToast = false
     @State private var showPeakShareSheet = false
 
     init(
@@ -130,9 +129,9 @@ struct AICameraSessionView: View {
                 peakPoseName = engine.currentPose.name
             }
             let currentKey = engine.currentPose.key
-            if newScore >= 78 && !autoCapturedPoseKeys.contains(currentKey) && engine.elapsedPracticeSeconds >= 3 {
+            if newScore >= 75 && !autoCapturedPoseKeys.contains(currentKey) && engine.elapsedPracticeSeconds >= 3 {
                 autoCapturedPoseKeys.insert(currentKey)
-                captureFlexibilitySnapshot(accuracy: newScore, showToast: false)
+                recordFlexibilityMetric(accuracy: newScore)
             }
         }
         .onChange(of: engine.currentIndex) { _, _ in
@@ -325,7 +324,7 @@ struct AICameraSessionView: View {
                         .buttonStyle(.tactile)
 
                         if peakPoseScore >= 85 {
-                            Label("Peak \(peakPoseScore)%", systemImage: "sparkles")
+                            Label(L("Peak %lld%%", peakPoseScore), systemImage: "sparkles")
                                 .font(.system(.caption, design: .rounded).weight(.semibold).monospacedDigit())
                                 .foregroundStyle(SanctuaryPalette.night.primaryAccent)
                                 .padding(.horizontal, 10)
@@ -335,25 +334,6 @@ struct AICameraSessionView: View {
                         }
 
                         Spacer()
-
-                        Button {
-                            HapticsManager.shared.playLightImpact()
-                            captureFlexibilitySnapshot(
-                                accuracy: max(engine.liveScore, peakPoseScore, 75),
-                                showToast: true
-                            )
-                        } label: {
-                            Label(
-                                stretchSavedToast ? "Saved!" : "Save Stretch",
-                                systemImage: stretchSavedToast ? "checkmark.circle.fill" : "camera.aperture"
-                            )
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(stretchSavedToast ? SanctuaryPalette.night.primaryAccent : .white.opacity(0.92))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .sanctuaryGlass(cornerRadius: 18, interactive: true, paletteOverride: .night)
-                        }
-                        .buttonStyle(.tactile)
                     }
                     .padding(.horizontal, 14)
                 }
@@ -473,29 +453,14 @@ struct AICameraSessionView: View {
         }
     }
 
-    private func captureFlexibilitySnapshot(accuracy: Int, showToast: Bool) {
+    private func recordFlexibilityMetric(accuracy: Int) {
         let poseKey = engine.currentPose.key
         let angleDegrees = engine.primaryAngle.map { Int($0.degrees.rounded()) }
-        cameraManager.captureCurrentFrameSnapshot { capturedImage in
-            FlexibilitySnapshotStore.shared.saveSnapshot(
-                poseKey: poseKey,
-                accuracy: accuracy,
-                primaryAngleDegrees: angleDegrees,
-                image: capturedImage
-            )
-            if showToast {
-                HapticsManager.shared.playSuccess()
-                withAnimation(SanctuaryMotion.snappy) {
-                    stretchSavedToast = true
-                }
-                Task { @MainActor in
-                    try? await Task.sleep(for: .seconds(1.8))
-                    withAnimation(SanctuaryMotion.snappy) {
-                        stretchSavedToast = false
-                    }
-                }
-            }
-        }
+        FlexibilitySnapshotStore.shared.saveSnapshot(
+            poseKey: poseKey,
+            accuracy: accuracy,
+            primaryAngleDegrees: angleDegrees
+        )
     }
 
     private func syncKeepAwake() {

@@ -123,56 +123,68 @@ private struct LiveAnalogClockDial: View {
 
     var body: some View {
         Canvas { ctx, size in
-            let center = CGPoint(x: size.width / 2, y: size.height / 2)
-            let radius = min(size.width, size.height) / 2 - 1
-
-            let ring = Path(ellipseIn: CGRect(
-                x: center.x - radius,
-                y: center.y - radius,
-                width: radius * 2,
-                height: radius * 2
-            ))
-            ctx.stroke(ring, with: .color(accent.opacity(0.65)), lineWidth: 1.35)
-
-            let cal = Calendar.current
-            let hour = Double(cal.component(.hour, from: date) % 12)
-            let minute = Double(cal.component(.minute, from: date))
-            let second = Double(cal.component(.second, from: date))
-
-            let hourAngle = ((hour + minute / 60.0) / 12.0) * .pi * 2 - .pi / 2
-            let minuteAngle = ((minute + second / 60.0) / 60.0) * .pi * 2 - .pi / 2
-            let secondAngle = (second / 60.0) * .pi * 2 - .pi / 2
-
-            drawHand(
-                in: &ctx,
-                center: center,
-                angle: hourAngle,
-                length: radius * 0.50,
-                width: 1.5,
-                color: handColor
-            )
-            drawHand(
-                in: &ctx,
-                center: center,
-                angle: minuteAngle,
-                length: radius * 0.72,
-                width: 1.25,
-                color: handColor
-            )
-            if showSecondsHand {
-                drawHand(
-                    in: &ctx,
-                    center: center,
-                    angle: secondAngle,
-                    length: radius * 0.78,
-                    width: 0.9,
-                    color: accent
-                )
-            }
-
-            let pivot = Path(ellipseIn: CGRect(x: center.x - 1.1, y: center.y - 1.1, width: 2.2, height: 2.2))
-            ctx.fill(pivot, with: .color(accent))
+            drawDial(in: &ctx, size: size)
         }
+    }
+
+    private func drawDial(in ctx: inout GraphicsContext, size: CGSize) {
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        let radius = min(size.width, size.height) / 2 - 1
+
+        let ringRect = CGRect(
+            x: center.x - radius,
+            y: center.y - radius,
+            width: radius * 2,
+            height: radius * 2
+        )
+        let ring = Path(ellipseIn: ringRect)
+        ctx.stroke(ring, with: .color(accent.opacity(0.65)), lineWidth: 1.35)
+
+        let cal = Calendar.current
+        let hour = Double(cal.component(.hour, from: date) % 12)
+        let minute = Double(cal.component(.minute, from: date))
+        let second = Double(cal.component(.second, from: date))
+
+        let fullTurn: Double = Double.pi * 2.0
+        let topOffset: Double = Double.pi / 2.0
+        let hourFraction: Double = (hour + minute / 60.0) / 12.0
+        let minuteFraction: Double = (minute + second / 60.0) / 60.0
+        let secondFraction: Double = second / 60.0
+
+        let hourAngle: Double = hourFraction * fullTurn - topOffset
+        let minuteAngle: Double = minuteFraction * fullTurn - topOffset
+        let secondAngle: Double = secondFraction * fullTurn - topOffset
+
+        drawHand(
+            in: &ctx,
+            center: center,
+            angle: hourAngle,
+            length: radius * 0.50,
+            width: 1.5,
+            color: handColor
+        )
+        drawHand(
+            in: &ctx,
+            center: center,
+            angle: minuteAngle,
+            length: radius * 0.72,
+            width: 1.25,
+            color: handColor
+        )
+        if showSecondsHand {
+            drawHand(
+                in: &ctx,
+                center: center,
+                angle: secondAngle,
+                length: radius * 0.78,
+                width: 0.9,
+                color: accent
+            )
+        }
+
+        let pivotRect = CGRect(x: center.x - 1.1, y: center.y - 1.1, width: 2.2, height: 2.2)
+        let pivot = Path(ellipseIn: pivotRect)
+        ctx.fill(pivot, with: .color(accent))
     }
 
     private func drawHand(

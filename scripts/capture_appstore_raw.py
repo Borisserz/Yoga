@@ -18,7 +18,7 @@ SCHEME = "Yoga1"
 BUNDLE_ID = "com.borisdev.Yoga"
 DERIVED_DATA = Path("/tmp/Yoga1ScreenshotsDD")
 RAW_ROOT = Path(
-    "/Users/borisserzhanovich/.gemini/antigravity/brain/4bfc6c18-635d-48fb-b56b-8e9c463b1271/scratch/raw"
+    "/Users/borisserzhanovich/.gemini/antigravity/brain/d6901542-9d12-42b0-8b97-9ba13e5681fb/scratch/raw"
 )
 
 DEVICES = {
@@ -30,6 +30,7 @@ APPLE_EPOCH_OFFSET = 978307200.0  # Seconds between 1970-01-01 and 2001-01-01
 
 ENV = dict(os.environ)
 ENV["DEVELOPER_DIR"] = "/Applications/Xcode.app/Contents/Developer"
+ENV["PATH"] = "/Applications/Xcode.app/Contents/Developer/usr/bin:" + ENV.get("PATH", "")
 
 
 def run(cmd: list[str], check: bool = True, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:

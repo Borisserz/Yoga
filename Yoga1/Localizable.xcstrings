@@ -696,15 +696,104 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld poses"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pose"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld poses"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld поз"
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld позы"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld поз"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld поза"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld поз"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld poses completed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pose completed"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld poses completed"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Выполнена %lld поза"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Выполнены %lld позы"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Выполнено %lld поз"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Выполнено %lld позы"
+                }
+              }
+            }
           }
         }
       }
@@ -1071,6 +1160,23 @@
         }
       }
     },
+    "%lldm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldm"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldм"
+          }
+        }
+      }
+    },
     "%llds / %llds / %llds": {
       "localizations": {
         "en": {
@@ -1099,6 +1205,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "+%lld XP"
+          }
+        }
+      }
+    },
+    "+%lld XP nurtured your %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%1$lld XP nurtured your %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%1$lld XP укрепили вашу стадию «%2$@»"
           }
         }
       }
@@ -1188,6 +1311,23 @@
         }
       }
     },
+    "3D Breath Rituals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D Breath Rituals"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D дыхательные практики"
+          }
+        }
+      }
+    },
     "3D Trophy Vault": {
       "extractionState": "manual",
       "localizations": {
@@ -1201,6 +1341,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "3D-зал трофеев"
+          }
+        }
+      }
+    },
+    "7 Days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Days"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 дней"
           }
         }
       }
@@ -1658,6 +1815,23 @@
         }
       }
     },
+    "Align your torso and raised leg in one horizontal line": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Align your torso and raised leg in one horizontal line"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выстройте корпус и поднятую ногу в одну горизонтальную линию"
+          }
+        }
+      }
+    },
     "All": {
       "extractionState": "manual",
       "localizations": {
@@ -1794,6 +1968,23 @@
         }
       }
     },
+    "Ankles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ankles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лодыжки"
+          }
+        }
+      }
+    },
     "Appearance": {
       "extractionState": "manual",
       "localizations": {
@@ -1828,6 +2019,23 @@
         }
       }
     },
+    "Apple Health Sync": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health Sync"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синхронизация с Apple Health"
+          }
+        }
+      }
+    },
     "Apple Health is not available on this device.": {
       "extractionState": "manual",
       "localizations": {
@@ -1841,6 +2049,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Health недоступен на этом устройстве."
+          }
+        }
+      }
+    },
+    "Applied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applied"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применено"
+          }
+        }
+      }
+    },
+    "Apply Intention": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply Intention"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применить намерение"
           }
         }
       }
@@ -1859,6 +2101,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вы уверены, что хотите отменить эту сессию?"
+          }
+        }
+      }
+    },
+    "Audio Guide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio Guide"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аудио-инструкция"
           }
         }
       }
@@ -1998,6 +2257,23 @@
         }
       }
     },
+    "Balanced Warrior III — reach long.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balanced Warrior III — reach long."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устойчивый Воин III — вытягивайтесь в длину."
+          }
+        }
+      }
+    },
     "Based on your current mood": {
       "extractionState": "manual",
       "localizations": {
@@ -2028,6 +2304,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "На основе последних заметок"
+          }
+        }
+      }
+    },
+    "Baseline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baseline"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Базовый"
           }
         }
       }
@@ -2219,6 +2512,40 @@
         }
       }
     },
+    "Bend your knees and draw your heels closer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bend your knees and draw your heels closer"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Согните колени и подтяните пятки ближе к тазу"
+          }
+        }
+      }
+    },
+    "Bend your knees and hold your ankles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bend your knees and hold your ankles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Согните колени и возьмитесь руками за щиколотки"
+          }
+        }
+      }
+    },
     "Bend your knees comfortably": {
       "extractionState": "manual",
       "localizations": {
@@ -2287,6 +2614,23 @@
         }
       }
     },
+    "Bend your standing knee deeper": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bend your standing knee deeper"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Согните опорное колено глубже"
+          }
+        }
+      }
+    },
     "Benefits & Risks": {
       "extractionState": "manual",
       "localizations": {
@@ -2304,6 +2648,23 @@
         }
       }
     },
+    "Biceps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biceps"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бицепсы"
+          }
+        }
+      }
+    },
     "Body Heatmap": {
       "extractionState": "manual",
       "localizations": {
@@ -2317,6 +2678,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Карта нагрузки тела"
+          }
+        }
+      }
+    },
+    "Body View": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body View"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вид тела"
           }
         }
       }
@@ -2423,6 +2801,23 @@
         }
       }
     },
+    "Bring the soles of your feet together on the mat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring the soles of your feet together on the mat"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Соедините стопы вместе на коврике"
+          }
+        }
+      }
+    },
     "Bring your chest and forehead to the mat": {
       "extractionState": "manual",
       "localizations": {
@@ -2453,6 +2848,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сведите стопы ближе"
+          }
+        }
+      }
+    },
+    "Bring your forearms and palms together in front of your chest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring your forearms and palms together in front of your chest"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Соедините предплечья и ладони перед грудью"
           }
         }
       }
@@ -2542,6 +2954,23 @@
         }
       }
     },
+    "Calves": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calves"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Икры"
+          }
+        }
+      }
+    },
     "Camera Access Required": {
       "extractionState": "manual",
       "localizations": {
@@ -2606,6 +3035,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Карточка"
+          }
+        }
+      }
+    },
+    "Chest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chest"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Грудь"
           }
         }
       }
@@ -2796,6 +3242,23 @@
         }
       }
     },
+    "Compare Split": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare Split"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить шторкой"
+          }
+        }
+      }
+    },
     "Compete with yogis worldwide": {
       "extractionState": "manual",
       "localizations": {
@@ -2891,6 +3354,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Завершите практику, чтобы увидеть распределение по дням недели."
+          }
+        }
+      }
+    },
+    "Complete another AI session to see your delta": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete another AI session to see your delta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пройдите ещё одну AI-сессию, чтобы увидеть прогресс"
           }
         }
       }
@@ -3116,6 +3596,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Продолжить"
+          }
+        }
+      }
+    },
+    "Core & Abs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core & Abs"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кор и пресс"
           }
         }
       }
@@ -3358,6 +3855,40 @@
         }
       }
     },
+    "Day at 06:00": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day at 06:00"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "День в 06:00"
+          }
+        }
+      }
+    },
+    "Daylight Calm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daylight Calm"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дневной покой"
+          }
+        }
+      }
+    },
     "Days of program": {
       "extractionState": "manual",
       "localizations": {
@@ -3454,6 +3985,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Глубокий выпад ящерицы — смягчитесь в вытяжении."
+          }
+        }
+      }
+    },
+    "Deep wide-legged fold — breathe into your hamstrings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep wide-legged fold — breathe into your hamstrings."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глубокий наклон с широкой постановкой ног — дышите ровно."
           }
         }
       }
@@ -3572,6 +4120,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сбросить"
+          }
+        }
+      }
+    },
+    "Dismiss readiness suggestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss readiness suggestion"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть рекомендацию"
           }
         }
       }
@@ -3761,6 +4326,40 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Earlier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earlier"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раньше"
+          }
+        }
+      }
+    },
+    "Ease slightly up from your squat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ease slightly up from your squat"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чуть приподнимитесь из приседа"
           }
         }
       }
@@ -3987,6 +4586,23 @@
         }
       }
     },
+    "Evening Lanterns": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening Lanterns"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вечерние фонари"
+          }
+        }
+      }
+    },
     "Evening nudge if your streak is at risk": {
       "comment": "A description of the \"Streak Shield\" feature in the \"Notification Settings\" view.",
       "isCommentAutoGenerated": true,
@@ -4206,6 +4822,23 @@
         }
       }
     },
+    "Female": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Female"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жен."
+          }
+        }
+      }
+    },
     "Find balance for your body & mind with AI guidance": {
       "comment": "A description of the Studio feature.",
       "extractionState": "manual",
@@ -4373,6 +5006,23 @@
         }
       }
     },
+    "Flexibility Progress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexibility Progress"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогресс гибкости"
+          }
+        }
+      }
+    },
     "Floating half moon — find your balance!": {
       "extractionState": "manual",
       "localizations": {
@@ -4424,6 +5074,40 @@
         }
       }
     },
+    "Focused Eagle pose — keep your gaze steady.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focused Eagle pose — keep your gaze steady."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Собранная поза Орла — удерживайте спокойный взгляд."
+          }
+        }
+      }
+    },
+    "Fold forward from your hips and relax your neck": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fold forward from your hips and relax your neck"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наклонитесь вперёд от таза и расслабьте шею"
+          }
+        }
+      }
+    },
     "Follow the light. Stay a minute or more to log mindful time.": {
       "extractionState": "manual",
       "localizations": {
@@ -4437,6 +5121,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Следуйте за светом. Останьтесь от минуты и дольше, чтобы засчитать время осознанности."
+          }
+        }
+      }
+    },
+    "Forearms": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forearms"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предплечья"
           }
         }
       }
@@ -4487,6 +5188,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Бесплатный план"
+          }
+        }
+      }
+    },
+    "Front": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спереди"
           }
         }
       }
@@ -4692,6 +5410,40 @@
         }
       }
     },
+    "Ghost Mirror": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghost Mirror"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зеркало силуэта"
+          }
+        }
+      }
+    },
+    "Glutes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glutes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ягодицы"
+          }
+        }
+      }
+    },
     "Goal: %lld min": {
       "extractionState": "manual",
       "localizations": {
@@ -4808,6 +5560,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Доброе утро"
+          }
+        }
+      }
+    },
+    "Graceful bow pose — breathe steadily.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graceful bow pose — breathe steadily."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отличная поза Лука — дышите ровно."
           }
         }
       }
@@ -4982,6 +5751,23 @@
         }
       }
     },
+    "Hamstrings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hamstrings"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задняя поверхность бедра"
+          }
+        }
+      }
+    },
     "Health Unavailable": {
       "extractionState": "manual",
       "localizations": {
@@ -5117,6 +5903,23 @@
         }
       }
     },
+    "Hold a straight horizontal plank on your hands": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold a straight horizontal plank on your hands"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удерживайте прямую горизонтальную планку на руках"
+          }
+        }
+      }
+    },
     "Hold at least one pose before finishing. Skipping early won't count as a full session.": {
       "comment": "A message displayed when the user tries to finish a practice without holding at least one pose.",
       "isCommentAutoGenerated": true,
@@ -5220,6 +6023,23 @@
         }
       }
     },
+    "How to Do This Pose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to Do This Pose"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как выполнять эту позу"
+          }
+        }
+      }
+    },
     "INHALE / HOLD / EXHALE": {
       "extractionState": "manual",
       "localizations": {
@@ -5302,6 +6122,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вдохните, пока свет расширяется"
+          }
+        }
+      }
+    },
+    "Inhale · Hold · Exhale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhale · Hold · Exhale"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вдох · Пауза · Выдох"
+          }
+        }
+      }
+    },
+    "Inner Hips": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inner Hips"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Внутренние бёдра"
           }
         }
       }
@@ -5440,6 +6294,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Держите обе ноги прямыми"
+          }
+        }
+      }
+    },
+    "Keep both legs straight and engaged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep both legs straight and engaged"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Держите обе ноги прямыми и подтянутыми"
           }
         }
       }
@@ -5631,6 +6502,40 @@
         }
       }
     },
+    "Keep your standing leg strong and straight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep your standing leg strong and straight"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Держите опорную ногу сильной и прямой"
+          }
+        }
+      }
+    },
+    "Kick your feet up and back toward the ceiling": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kick your feet up and back toward the ceiling"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тяните стопы вверх и назад к потолку"
+          }
+        }
+      }
+    },
     "Kneel down with hips over your knees": {
       "extractionState": "manual",
       "localizations": {
@@ -5661,6 +6566,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Встаньте на колени боком к камере"
+          }
+        }
+      }
+    },
+    "Knees": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knees"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Колени"
           }
         }
       }
@@ -6160,6 +7082,23 @@
         }
       }
     },
+    "Lie on your belly, sideways to the camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lie on your belly, sideways to the camera"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лягте на живот боком к камере"
+          }
+        }
+      }
+    },
     "Lie on your stomach, sideways to the camera": {
       "extractionState": "manual",
       "localizations": {
@@ -6223,6 +7162,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поднимите одну ногу параллельно полу"
+          }
+        }
+      }
+    },
+    "Lift your back leg higher behind you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift your back leg higher behind you"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поднимите заднюю ногу выше за собой"
           }
         }
       }
@@ -6363,6 +7319,23 @@
         }
       }
     },
+    "Lift your hips into one straight diagonal line": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift your hips into one straight diagonal line"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поднимите таз в одну прямую диагональную линию"
+          }
+        }
+      }
+    },
     "Lift your hips toward the ceiling": {
       "extractionState": "manual",
       "localizations": {
@@ -6459,6 +7432,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Лёгкая"
+          }
+        }
+      }
+    },
+    "Listen to how to perform this pose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen to how to perform this pose"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прослушайте технику выполнения позы"
+          }
+        }
+      }
+    },
+    "Listen to the exact technique": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen to the exact technique"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прослушайте точную технику выполнения"
+          }
+        }
+      }
+    },
+    "Listening to step-by-step technique": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening to step-by-step technique"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Воспроизводится пошаговая инструкция"
           }
         }
       }
@@ -6618,6 +7642,23 @@
         }
       }
     },
+    "Lotus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lotus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лотос"
+          }
+        }
+      }
+    },
     "Lovely fold — relax your neck.": {
       "extractionState": "manual",
       "localizations": {
@@ -6648,6 +7689,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Чудесный треугольник — вытягивайте оба бока."
+          }
+        }
+      }
+    },
+    "Lower Back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower Back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поясница"
           }
         }
       }
@@ -6782,6 +7840,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Встаньте лицом к источнику света. Избегайте ярких окон прямо за спиной."
+          }
+        }
+      }
+    },
+    "Male": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Male"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Муж."
           }
         }
       }
@@ -7039,6 +8114,23 @@
         }
       }
     },
+    "Mindful Studio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindful Studio"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Студия практик"
+          }
+        }
+      }
+    },
     "Minutes": {
       "extractionState": "manual",
       "localizations": {
@@ -7101,6 +8193,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Средняя"
+          }
+        }
+      }
+    },
+    "Month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Месяц"
           }
         }
       }
@@ -7171,6 +8280,40 @@
         }
       }
     },
+    "More options": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More options"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё"
+          }
+        }
+      }
+    },
+    "Morning Dew": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning Dew"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Утренняя роса"
+          }
+        }
+      }
+    },
     "Morning Flow": {
       "localizations": {
         "en": {
@@ -7183,6 +8326,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Утренний поток"
+          }
+        }
+      }
+    },
+    "Muscles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muscles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мышцы"
           }
         }
       }
@@ -7216,6 +8376,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Моё достижение в йоге"
+          }
+        }
+      }
+    },
+    "Neck": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neck"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шея"
           }
         }
       }
@@ -7300,6 +8477,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Следующая стадия"
+          }
+        }
+      }
+    },
+    "Night": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Night"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ночь"
+          }
+        }
+      }
+    },
+    "Night at 20:00": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Night at 20:00"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ночь в 20:00"
           }
         }
       }
@@ -7540,6 +8751,23 @@
         }
       }
     },
+    "Obliques": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obliques"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Косые мышцы"
+          }
+        }
+      }
+    },
     "Offline Only": {
       "extractionState": "manual",
       "localizations": {
@@ -7687,6 +8915,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Открыть настройки"
+          }
+        }
+      }
+    },
+    "Open hips — breathe softly in Butterfly pose.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open hips — breathe softly in Butterfly pose."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таз раскрыт — дышите мягко в позе Бабочки."
           }
         }
       }
@@ -7995,6 +9240,40 @@
         }
       }
     },
+    "Pause audio guide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause audio guide"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пауза аудио-инструкции"
+          }
+        }
+      }
+    },
+    "Peak %lld%%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peak %lld%%"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пик %lld%%"
+          }
+        }
+      }
+    },
     "Perfect downward dog!": {
       "extractionState": "manual",
       "localizations": {
@@ -8024,6 +9303,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Идеально для насыщенных дней"
+          }
+        }
+      }
+    },
+    "Period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Period"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Период"
           }
         }
       }
@@ -8162,6 +9458,23 @@
         }
       }
     },
+    "Play audio guide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play audio guide"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить аудио-инструкцию"
+          }
+        }
+      }
+    },
     "Playful and grounded — gently rock side to side.": {
       "extractionState": "manual",
       "localizations": {
@@ -8291,6 +9604,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Камера нужна, чтобы показать силуэт тела на экране и подсказки по форме, когда они доступны для позы. Включите доступ в Настройках."
+          }
+        }
+      }
+    },
+    "Poses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poses"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позы"
           }
         }
       }
@@ -8467,6 +9797,23 @@
         }
       }
     },
+    "Practice Mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practice Mode"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим практики"
+          }
+        }
+      }
+    },
     "Practice Steps": {
       "extractionState": "manual",
       "localizations": {
@@ -8514,6 +9861,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Размять зону"
+          }
+        }
+      }
+    },
+    "Practice with AI Camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practice with AI Camera"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Практика с AI-камерой"
+          }
+        }
+      }
+    },
+    "Practice with AI Camera to record your first baseline and track progress over 7 days, a month, or a year.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practice with AI Camera to record your first baseline and track progress over 7 days, a month, or a year."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позанимайтесь с AI-камерой, чтобы записать первый результат и отслеживать прогресс за 7 дней, месяц или год."
           }
         }
       }
@@ -8603,6 +9984,40 @@
         }
       }
     },
+    "Press through your supporting arm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press through your supporting arm"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активно отталкивайтесь опорной рукой от пола"
+          }
+        }
+      }
+    },
+    "Previewing all 6 Sanctuary growth stages": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previewing all 6 Sanctuary growth stages"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Просмотр всех 6 стадий роста Святилища"
+          }
+        }
+      }
+    },
     "Privacy": {
       "extractionState": "manual",
       "localizations": {
@@ -8650,6 +10065,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Совет"
+          }
+        }
+      }
+    },
+    "Processed on device — camera video is never saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Processed on device — camera video is never saved"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обработка на устройстве — видео с камеры не сохраняется"
           }
         }
       }
@@ -8786,6 +10218,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вытолкните таз выше в прямую линию"
+          }
+        }
+      }
+    },
+    "Quadriceps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadriceps"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Квадрицепсы"
           }
         }
       }
@@ -8998,6 +10447,23 @@
         }
       }
     },
+    "Recent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недавно"
+          }
+        }
+      }
+    },
     "Recent AI posture form precision": {
       "extractionState": "manual",
       "localizations": {
@@ -9011,6 +10477,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Точность поз на последних ИИ-сессиях"
+          }
+        }
+      }
+    },
+    "Record Today's Stretch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record Today's Stretch"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записать растяжку сегодня"
           }
         }
       }
@@ -9572,6 +11055,23 @@
         }
       }
     },
+    "Sanctuary Evolved!": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sanctuary Evolved!"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Святилище выросло!"
+          }
+        }
+      }
+    },
     "Save": {
       "extractionState": "manual",
       "localizations": {
@@ -9618,6 +11118,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сохранить"
+          }
+        }
+      }
+    },
+    "Save Stretch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Stretch"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить растяжку"
           }
         }
       }
@@ -9862,6 +11379,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поиск поз"
+          }
+        }
+      }
+    },
+    "Search workouts or poses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search workouts or poses"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск тренировок и поз"
           }
         }
       }
@@ -10184,6 +11718,23 @@
         }
       }
     },
+    "Share 9:16 Zen Card": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share 9:16 Zen Card"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделиться карточкой 9:16"
+          }
+        }
+      }
+    },
     "Share Achievement": {
       "comment": "The title of the share sheet.",
       "isCommentAutoGenerated": true,
@@ -10231,6 +11782,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Слегка сместите вес назад над передней пяткой"
+          }
+        }
+      }
+    },
+    "Shins": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shins"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Голени"
+          }
+        }
+      }
+    },
+    "Shoulders": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shoulders"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плечи"
           }
         }
       }
@@ -10434,6 +12019,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сядьте прямо и вытяните позвоночник вверх"
+          }
+        }
+      }
+    },
+    "Sit tall facing the camera with legs in view": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sit tall facing the camera with legs in view"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сядьте ровно лицом к камере, чтобы ноги были видны"
           }
         }
       }
@@ -10739,6 +12341,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Расположите таз точно над коленями"
+          }
+        }
+      }
+    },
+    "Stack your shoulder over your supporting hand": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stack your shoulder over your supporting hand"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выстройте плечо строго над опорной ладонью"
           }
         }
       }
@@ -11166,6 +12785,23 @@
         }
       }
     },
+    "Step your feet wide apart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step your feet wide apart"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поставьте стопы широко друг от друга"
+          }
+        }
+      }
+    },
     "Step your feet wider apart": {
       "extractionState": "manual",
       "localizations": {
@@ -11230,6 +12866,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Остановить"
+          }
+        }
+      }
+    },
+    "Stop audio guide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop audio guide"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить аудио-инструкцию"
           }
         }
       }
@@ -11473,6 +13126,23 @@
         }
       }
     },
+    "Strong side plank — keep lifting your waist.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strong side plank — keep lifting your waist."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уверенная боковая планка — продолжайте тянуть талию вверх."
+          }
+        }
+      }
+    },
     "Structured multi-day programs to build consistency, strength, and calm": {
       "extractionState": "manual",
       "localizations": {
@@ -11587,6 +13257,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поддержите поясницу руками или потянитесь к пяткам"
+          }
+        }
+      }
+    },
+    "Swipe to rotate · Tap any muscle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe to rotate · Tap any muscle"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свайпните для вращения · Нажмите на мышцу"
           }
         }
       }
@@ -11748,23 +13435,6 @@
         }
       }
     },
-    "TOTAL CYCLES": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TOTAL CYCLES"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ВСЕГО ЦИКЛОВ"
-          }
-        }
-      }
-    },
     "Tailor a custom sequence for your mood and time": {
       "extractionState": "manual",
       "localizations": {
@@ -11846,6 +13516,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нажмите на зону для деталей или быстрой практики"
+          }
+        }
+      }
+    },
+    "Tap to switch between automatic day and night mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to switch between automatic day and night mode"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите для переключения дневного и ночного режима"
+          }
+        }
+      }
+    },
+    "Tap to water & grow · Tilt to explore 3D": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to water & grow · Tilt to explore 3D"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите, чтобы полить · Наклоните для 3D"
           }
         }
       }
@@ -12106,6 +13810,23 @@
         }
       }
     },
+    "Timeframe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timeframe"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Период"
+          }
+        }
+      }
+    },
     "Timer": {
       "extractionState": "manual",
       "localizations": {
@@ -12208,6 +13929,23 @@
         }
       }
     },
+    "Total Cycles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total Cycles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всего циклов"
+          }
+        }
+      }
+    },
     "Total Practice": {
       "extractionState": "manual",
       "localizations": {
@@ -12275,6 +14013,23 @@
         }
       }
     },
+    "Track your pose accuracy and joint angles over time": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track your pose accuracy and joint angles over time"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отслеживайте точность асан и углы суставов в динамике"
+          }
+        }
+      }
+    },
     "Tracking your pose...": {
       "extractionState": "manual",
       "localizations": {
@@ -12288,6 +14043,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Следим за позой..."
+          }
+        }
+      }
+    },
+    "Trapezius": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trapezius"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трапеции"
+          }
+        }
+      }
+    },
+    "Triceps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triceps"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трицепсы"
+          }
+        }
+      }
+    },
+    "Trophies": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trophies"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ачивки"
           }
         }
       }
@@ -12410,6 +14216,40 @@
         }
       }
     },
+    "Turn so your full body is visible in side plank": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn so your full body is visible in side plank"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встаньте так, чтобы всё тело было видно в боковой планке"
+          }
+        }
+      }
+    },
+    "Turn the stone or choose your state to tune today's practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the stone or choose your state to tune today's practice"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поверните камень или выберите состояние, чтобы настроить практику на сегодня"
+          }
+        }
+      }
+    },
     "Unlock access to all practices, breathing techniques, and personal programs.": {
       "extractionState": "manual",
       "localizations": {
@@ -12457,6 +14297,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обновить сейчас"
+          }
+        }
+      }
+    },
+    "Upper Back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper Back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Верх спины"
           }
         }
       }
@@ -12529,6 +14386,23 @@
         }
       }
     },
+    "Voice-Only Focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice-Only Focus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только голос"
+          }
+        }
+      }
+    },
     "Volume Channels": {
       "extractionState": "manual",
       "localizations": {
@@ -12576,6 +14450,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Прошагайте руками вперёд, опуская грудную клетку"
+          }
+        }
+      }
+    },
+    "Water & Grow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water & Grow"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полить и вырастить"
           }
         }
       }
@@ -12797,6 +14688,40 @@
         }
       }
     },
+    "Workouts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workouts"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренировки"
+          }
+        }
+      }
+    },
+    "Wrap one thigh gently over the other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrap one thigh gently over the other"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мягко перекрестите одно бедро поверх другого"
+          }
+        }
+      }
+    },
     "XP": {
       "extractionState": "manual",
       "localizations": {
@@ -12843,6 +14768,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "НАГРАДА XP"
+          }
+        }
+      }
+    },
+    "Year": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Год"
           }
         }
       }
@@ -15176,6 +17118,23 @@
         }
       }
     },
+    "camera.interrupted_banner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera paused — returning shortly"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Камера на паузе — скоро вернёмся"
+          }
+        }
+      }
+    },
     "camera.next_pose": {
       "extractionState": "manual",
       "localizations": {
@@ -15255,6 +17214,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Начать"
+          }
+        }
+      }
+    },
+    "camera.restricted_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera access is restricted on this device (for example, by Screen Time or device management). You can still use Standard Practice."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ к камере ограничен настройками устройства (например, Экранным временем). Вы можете использовать обычную практику."
+          }
+        }
+      }
+    },
+    "camera.restricted_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera Restricted"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ к камере ограничен"
           }
         }
       }
@@ -15891,6 +17884,40 @@
         }
       }
     },
+    "flexibility.baseline_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start your %@ baseline"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начните отсчёт для позы «%@»"
+          }
+        }
+      }
+    },
+    "flexibility.trend_caption": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Trend · %2$lld check-ins"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Динамика (%1$@) · %2$lld зам."
+          }
+        }
+      }
+    },
     "full-body balance": {
       "extractionState": "manual",
       "localizations": {
@@ -15925,6 +17952,108 @@
         }
       }
     },
+    "health.readiness.balanced": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steady recovery — a balanced flow matches your rhythm today."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ровный уровень восстановления — сегодня подойдёт сбалансированная практика."
+          }
+        }
+      }
+    },
+    "health.readiness.energize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Well rested — your body is ready for an energizing practice."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отличное восстановление — тело готово к бодрой и энергичной практике."
+          }
+        }
+      }
+    },
+    "health.readiness.hrv_ms": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV %lldms"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ВСР %lld мс"
+          }
+        }
+      }
+    },
+    "health.readiness.restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light recovery today — a gentle restorative flow is recommended."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сегодня лучше мягкое восстановление — рекомендуем спокойный расслабляющий поток."
+          }
+        }
+      }
+    },
+    "health.readiness.sleep_hm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep %1$lldh %2$lldm"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сон %1$lld ч %2$lld мин"
+          }
+        }
+      }
+    },
+    "health.sync_denied_some": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save sessions. Check Apple Health write permissions in Settings."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить практики. Проверьте права записи Apple Health в Настройках."
+          }
+        }
+      }
+    },
     "health.sync_done": {
       "extractionState": "manual",
       "localizations": {
@@ -15955,6 +18084,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пока нет завершённых практик для синхронизации."
+          }
+        }
+      }
+    },
+    "health.sync_partial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some sessions synced, while others need additional Apple Health permissions."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часть практик синхронизирована, для остальных нужны дополнительные разрешения Apple Health."
           }
         }
       }
@@ -18829,6 +20975,142 @@
         }
       }
     },
+    "pose.bow_pose.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chest, Back & Quads"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Грудь, спина и бёдра"
+          }
+        }
+      }
+    },
+    "pose.bow_pose.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My heart opens freely with each breath."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Моё сердце свободно раскрывается с каждым вдохом."
+          }
+        }
+      }
+    },
+    "pose.bow_pose.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bow Pose"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поза Лука"
+          }
+        }
+      }
+    },
+    "pose.bow_pose.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lie flat on your belly with your knees hip-width apart."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лягте на живот, расположив колени на ширине таза."
+          }
+        }
+      }
+    },
+    "pose.bow_pose.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bend both knees and reach back to clasp your outer ankles."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Согните колени и захватите руками внешние стороны щиколоток."
+          }
+        }
+      }
+    },
+    "pose.bow_pose.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhale and press your feet gently into your hands."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На вдохе мягко толкните стопы назад в ладони."
+          }
+        }
+      }
+    },
+    "pose.bow_pose.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift your chest and thighs smoothly off the mat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плавно приподнимите грудную клетку и переднюю поверхность бёдер."
+          }
+        }
+      }
+    },
+    "pose.bow_pose.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep your gaze soft and forward while breathing smoothly."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Смотрите мягко вперёд, сохраняя длинную шею и спокойное дыхание."
+          }
+        }
+      }
+    },
     "pose.bridge.focus": {
       "extractionState": "manual",
       "localizations": {
@@ -18961,6 +21243,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "Держите колени параллельно и ровно дышите."
+          }
+        }
+      }
+    },
+    "pose.butterfly.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inner Hips & Calm"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бёдра и спокойствие"
+          }
+        }
+      }
+    },
+    "pose.butterfly.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My hips soften with every exhale."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С каждым выдохом бёдра мягко расслабляются."
+          }
+        }
+      }
+    },
+    "pose.butterfly.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Butterfly Pose"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поза Бабочки"
+          }
+        }
+      }
+    },
+    "pose.butterfly.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sit tall on the mat and bring the soles of your feet together."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сядьте ровно на коврик и соедините подошвы стоп перед собой."
+          }
+        }
+      }
+    },
+    "pose.butterfly.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let your knees relax gently outward toward the floor."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позвольте коленям мягко опуститься в стороны к полу."
+          }
+        }
+      }
+    },
+    "pose.butterfly.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold your ankles or feet lightly without pulling."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Легко обхватите лодыжки или стопы без лишнего усилия."
+          }
+        }
+      }
+    },
+    "pose.butterfly.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lengthen through the crown of your head and drop your shoulders."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Потянитесь макушкой вверх и расслабьте плечи вниз."
+          }
+        }
+      }
+    },
+    "pose.butterfly.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathe slowly into your hips and lower back."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спокойно и глубоко дышите в область бёдер и поясницы."
           }
         }
       }
@@ -19641,6 +22059,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "Расслабьте шею, смотрите на свои стопы."
+          }
+        }
+      }
+    },
+    "pose.eagle_pose.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balance & Upper Back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Баланс и верх спины"
+          }
+        }
+      }
+    },
+    "pose.eagle_pose.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stillness sharpens my clarity."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спокойствие делает мой фокус кристально ясным."
+          }
+        }
+      }
+    },
+    "pose.eagle_pose.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eagle Pose"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поза Орла"
+          }
+        }
+      }
+    },
+    "pose.eagle_pose.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand tall, bend both knees slightly, and shift weight to one foot."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встаньте ровно, слегка согните колени и перенесите вес на одну стопу."
+          }
+        }
+      }
+    },
+    "pose.eagle_pose.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cross your opposite thigh smoothly over your standing leg."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перекрестите сверху другое бедро и при желании зацепите стопу за голень."
+          }
+        }
+      }
+    },
+    "pose.eagle_pose.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cross your arms at the elbows in front of your chest."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переплетите руки на уровне локтей перед грудной клеткой."
+          }
+        }
+      }
+    },
+    "pose.eagle_pose.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press your palms together and lift your elbows to shoulder height."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Соедините ладони и мягко приподнимите локти на уровень плеч."
+          }
+        }
+      }
+    },
+    "pose.eagle_pose.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix your gaze softly ahead and breathe into your upper back."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сфокусируйте спокойный взгляд перед собой и дышите между лопаток."
           }
         }
       }
@@ -21413,6 +23967,142 @@
         }
       }
     },
+    "pose.side_plank.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obliques & Core"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Косые мышцы и кор"
+          }
+        }
+      }
+    },
+    "pose.side_plank.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My core lifts me steady and tall."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сильный кор удерживает меня ровно и устойчиво."
+          }
+        }
+      }
+    },
+    "pose.side_plank.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side Plank"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Боковая планка"
+          }
+        }
+      }
+    },
+    "pose.side_plank.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start in Plank and shift your weight onto your supporting palm."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Из планки перенесите вес на опорную ладонь точно под плечом."
+          }
+        }
+      }
+    },
+    "pose.side_plank.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stack your feet on their outer edges along the mat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разверните корпус боком, поставив стопы друг на друга."
+          }
+        }
+      }
+    },
+    "pose.side_plank.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift your hips high so your body forms a clean diagonal line."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поднимите таз вверх, выстраивая тело в ровную диагональ."
+          }
+        }
+      }
+    },
+    "pose.side_plank.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend your top arm straight toward the sky."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вытяните верхнюю руку прямо вверх к небу."
+          }
+        }
+      }
+    },
+    "pose.side_plank.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold steady, breathing evenly without collapsing into the shoulder."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дышите ровно, активно отталкиваясь опорной ладонью от коврика."
+          }
+        }
+      }
+    },
     "pose.sphinx.focus": {
       "extractionState": "manual",
       "localizations": {
@@ -22769,6 +25459,278 @@
           "stringUnit": {
             "state": "translated",
             "value": "Смотрите поверх пальцев правой руки. Спина прямая."
+          }
+        }
+      }
+    },
+    "pose.warrior_iii.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balance & Posterior Chain"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Баланс и задняя цепь"
+          }
+        }
+      }
+    },
+    "pose.warrior_iii.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I move forward with steady focus."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я двигаюсь вперёд со спокойной концентрацией."
+          }
+        }
+      }
+    },
+    "pose.warrior_iii.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warrior III"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Воин III"
+          }
+        }
+      }
+    },
+    "pose.warrior_iii.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Root firmly through one standing foot in the center of the mat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устойчиво обопритесь на одну стопу в центре коврика."
+          }
+        }
+      }
+    },
+    "pose.warrior_iii.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinge smoothly forward from your hips while lifting your back leg."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плавно наклоните корпус вперёд, одновременно поднимая заднюю ногу."
+          }
+        }
+      }
+    },
+    "pose.warrior_iii.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Align your torso and raised leg parallel to the mat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выстройте корпус и поднятую ногу в одну линию параллельно полу."
+          }
+        }
+      }
+    },
+    "pose.warrior_iii.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend both arms forward by your ears with relaxed shoulders."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вытяните руки вперёд вдоль ушей, не зажимая плечи."
+          }
+        }
+      }
+    },
+    "pose.warrior_iii.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep your raised toes pointing down and fix your gaze on the mat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Направьте пальцы поднятой стопы вниз и держите взгляд на коврике."
+          }
+        }
+      }
+    },
+    "pose.wide_legged_fold.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hamstrings & Inner Thighs"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заднее и внутреннее бедро"
+          }
+        }
+      }
+    },
+    "pose.wide_legged_fold.mantra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I release weight and lengthen with ease."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я отпускаю тяжесть и свободно вытягиваюсь."
+          }
+        }
+      }
+    },
+    "pose.wide_legged_fold.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide-Legged Fold"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Широкий наклон вперёд"
+          }
+        }
+      }
+    },
+    "pose.wide_legged_fold.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step your feet wide apart along the mat with toes turned slightly in."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Широко расставьте стопы вдоль коврика, слегка завернув носки внутрь."
+          }
+        }
+      }
+    },
+    "pose.wide_legged_fold.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhale to lift your chest and lengthen your spine."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На вдохе раскройте грудную клетку и вытяните позвоночник."
+          }
+        }
+      }
+    },
+    "pose.wide_legged_fold.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exhale and hinge forward from your hip creases."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На выдохе плавно наклонитесь вперёд от тазобедренных суставов."
+          }
+        }
+      }
+    },
+    "pose.wide_legged_fold.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place your palms flat on the mat beneath your shoulders."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опустите ладони на коврик прямо под плечами."
+          }
+        }
+      }
+    },
+    "pose.wide_legged_fold.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relax your head and neck, shifting slight weight toward your toes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расслабьте шею и голову, слегка перенеся вес к носкам."
           }
         }
       }
@@ -24596,6 +27558,414 @@
         }
       }
     },
+    "workout.balance_focus.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balance"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Баланс"
+          }
+        }
+      }
+    },
+    "workout.balance_focus.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single-leg stability flows that quiet a racing mind."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Балансовые асаны на одной ноге для ясной концентрации."
+          }
+        }
+      }
+    },
+    "workout.balance_focus.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balance & Mindful Focus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Баланс и фокус"
+          }
+        }
+      }
+    },
+    "workout.core_warrior.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strength & Core"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сила и кор"
+          }
+        }
+      }
+    },
+    "workout.core_warrior.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build deep core stability, leg endurance & strong posture."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глубокое укрепление пресса, сильных ног и устойчивого баланса."
+          }
+        }
+      }
+    },
+    "workout.core_warrior.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core & Warrior Strength"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сила кора и воина"
+          }
+        }
+      }
+    },
+    "workout.deep_hips.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hip Mobility"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подвижность бёдер"
+          }
+        }
+      }
+    },
+    "workout.deep_hips.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release hip flexors, glutes & inner thighs safely."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мягкое раскрытие тазобедренных суставов и снятие скованности."
+          }
+        }
+      }
+    },
+    "workout.deep_hips.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep Hip Unlock"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глубокое раскрытие бёдер"
+          }
+        }
+      }
+    },
+    "workout.desk_reset.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Office Reset"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шея и офис"
+          }
+        }
+      }
+    },
+    "workout.desk_reset.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast 7-minute release for neck, wrists & upper back."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Быстрая 7-минутная разгрузка шеи, плеч и спины после компьютера."
+          }
+        }
+      }
+    },
+    "workout.desk_reset.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desk & Neck Reset"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезагрузка после офиса"
+          }
+        }
+      }
+    },
+    "workout.evening_sleep.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep & Calm"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сон и отдых"
+          }
+        }
+      }
+    },
+    "workout.evening_sleep.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Floor-based restorative sequence to quiet the nervous system."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спокойная практика на коврике для глубокого восстановления и сна."
+          }
+        }
+      }
+    },
+    "workout.evening_sleep.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening Wind-Down"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вечернее расслабление"
+          }
+        }
+      }
+    },
+    "workout.full_flexibility.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexibility"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Растяжка"
+          }
+        }
+      }
+    },
+    "workout.full_flexibility.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progressive full-body stretch from hamstrings to chest."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полная глубокая растяжка ног, спины, плеч и грудного отдела."
+          }
+        }
+      }
+    },
+    "workout.full_flexibility.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full-Body Flexibility"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гибкость всего тела"
+          }
+        }
+      }
+    },
+    "workout.healthy_back.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spine Care"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спина и осанка"
+          }
+        }
+      }
+    },
+    "workout.healthy_back.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decompress shoulders, thoracic spine & lower back tension."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снятие зажимов в плечах, грудном отделе и пояснице."
+          }
+        }
+      }
+    },
+    "workout.healthy_back.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Healthy Back & Posture"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здоровая спина и осанка"
+          }
+        }
+      }
+    },
+    "workout.morning_wakeup.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning Energy"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Утро и энергия"
+          }
+        }
+      }
+    },
+    "workout.morning_wakeup.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gentle spine mobilization, hip wake-up & clear morning energy."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мягкая разминка позвоночника, бёдер и заряд бодрости на день."
+          }
+        }
+      }
+    },
+    "workout.morning_wakeup.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning Wake-Up Flow"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Утреннее пробуждение"
+          }
+        }
+      }
+    },
     "xp.earned": {
       "extractionState": "manual",
       "localizations": {
@@ -24660,2284 +28030,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "•"
-          }
-        }
-      }
-    },
-    "More options": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More options"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ещё"
-          }
-        }
-      }
-    },
-    "health.sync_partial": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Some sessions synced, while others need additional Apple Health permissions."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Часть практик синхронизирована, для остальных нужны дополнительные разрешения Apple Health."
-          }
-        }
-      }
-    },
-    "health.sync_denied_some": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Could not save sessions. Check Apple Health write permissions in Settings."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось сохранить практики. Проверьте права записи Apple Health в Настройках."
-          }
-        }
-      }
-    },
-    "camera.interrupted_banner": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Camera paused — returning shortly"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Камера на паузе — скоро вернёмся"
-          }
-        }
-      }
-    },
-    "camera.restricted_title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Camera Restricted"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Доступ к камере ограничен"
-          }
-        }
-      }
-    },
-    "camera.restricted_body": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Camera access is restricted on this device (for example, by Screen Time or device management). You can still use Standard Practice."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Доступ к камере ограничен настройками устройства (например, Экранным временем). Вы можете использовать обычную практику."
-          }
-        }
-      }
-    },
-    "Hold a straight horizontal plank on your hands": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hold a straight horizontal plank on your hands"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Удерживайте прямую горизонтальную планку на руках"
-          }
-        }
-      }
-    },
-    "Audio Guide": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Audio Guide"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Аудио-инструкция"
-          }
-        }
-      }
-    },
-    "How to Do This Pose": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How to Do This Pose"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Как выполнять эту позу"
-          }
-        }
-      }
-    },
-    "Listen to how to perform this pose": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listen to how to perform this pose"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Прослушайте технику выполнения позы"
-          }
-        }
-      }
-    },
-    "Listening to step-by-step technique": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listening to step-by-step technique"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Воспроизводится пошаговая инструкция"
-          }
-        }
-      }
-    },
-    "Play audio guide": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Play audio guide"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Включить аудио-инструкцию"
-          }
-        }
-      }
-    },
-    "Pause audio guide": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause audio guide"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пауза аудио-инструкции"
-          }
-        }
-      }
-    },
-    "Stop audio guide": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop audio guide"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Остановить аудио-инструкцию"
-          }
-        }
-      }
-    },
-    "Night": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Night"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ночь"
-          }
-        }
-      }
-    },
-    "Tap to switch between automatic day and night mode": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap to switch between automatic day and night mode"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нажмите для переключения дневного и ночного режима"
-          }
-        }
-      }
-    },
-    "Mindful Studio": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mindful Studio"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Студия практик"
-          }
-        }
-      }
-    },
-    "Flexibility Progress": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flexibility Progress"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Прогресс гибкости"
-          }
-        }
-      }
-    },
-    "7 Days": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "7 Days"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "7 дней"
-          }
-        }
-      }
-    },
-    "Month": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Month"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Месяц"
-          }
-        }
-      }
-    },
-    "Year": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Year"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Год"
-          }
-        }
-      }
-    },
-    "Earlier": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Earlier"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Раньше"
-          }
-        }
-      }
-    },
-    "Recent": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recent"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Недавно"
-          }
-        }
-      }
-    },
-    "Compare Split": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compare Split"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сравнить шторкой"
-          }
-        }
-      }
-    },
-    "Record Today's Stretch": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Record Today's Stretch"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Записать растяжку сегодня"
-          }
-        }
-      }
-    },
-    "Save Stretch": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save Stretch"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сохранить растяжку"
-          }
-        }
-      }
-    },
-    "Night at 20:00": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Night at 20:00"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ночь в 20:00"
-          }
-        }
-      }
-    },
-    "Day at 06:00": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day at 06:00"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "День в 06:00"
-          }
-        }
-      }
-    },
-    "Listen to the exact technique": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listen to the exact technique"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Прослушайте точную технику выполнения"
-          }
-        }
-      }
-    },
-    "Front": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Front"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Спереди"
-          }
-        }
-      }
-    },
-    "Female": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Female"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Жен."
-          }
-        }
-      }
-    },
-    "Male": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Male"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Муж."
-          }
-        }
-      }
-    },
-    "Muscles": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muscles"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Мышцы"
-          }
-        }
-      }
-    },
-    "Lotus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lotus"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Лотос"
-          }
-        }
-      }
-    },
-    "Swipe to rotate · Tap any muscle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Swipe to rotate · Tap any muscle"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Свайпните для вращения · Нажмите на мышцу"
-          }
-        }
-      }
-    },
-    "Chest": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chest"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Грудь"
-          }
-        }
-      }
-    },
-    "Shoulders": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shoulders"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Плечи"
-          }
-        }
-      }
-    },
-    "Biceps": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Biceps"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Бицепсы"
-          }
-        }
-      }
-    },
-    "Triceps": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Triceps"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Трицепсы"
-          }
-        }
-      }
-    },
-    "Forearms": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forearms"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Предплечья"
-          }
-        }
-      }
-    },
-    "Core & Abs": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Core & Abs"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Кор и пресс"
-          }
-        }
-      }
-    },
-    "Obliques": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obliques"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Косые мышцы"
-          }
-        }
-      }
-    },
-    "Neck": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neck"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Шея"
-          }
-        }
-      }
-    },
-    "Trapezius": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trapezius"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Трапеции"
-          }
-        }
-      }
-    },
-    "Upper Back": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Upper Back"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Верх спины"
-          }
-        }
-      }
-    },
-    "Lower Back": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lower Back"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Поясница"
-          }
-        }
-      }
-    },
-    "Glutes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glutes"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ягодицы"
-          }
-        }
-      }
-    },
-    "Inner Hips": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inner Hips"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Внутренние бёдра"
-          }
-        }
-      }
-    },
-    "Quadriceps": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quadriceps"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Квадрицепсы"
-          }
-        }
-      }
-    },
-    "Hamstrings": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hamstrings"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Задняя поверхность бедра"
-          }
-        }
-      }
-    },
-    "Knees": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Knees"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Колени"
-          }
-        }
-      }
-    },
-    "Shins": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shins"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Голени"
-          }
-        }
-      }
-    },
-    "Calves": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calves"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Икры"
-          }
-        }
-      }
-    },
-    "Ankles": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ankles"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Лодыжки"
-          }
-        }
-      }
-    },
-    "Water & Grow": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Water & Grow"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Полить и вырастить"
-          }
-        }
-      }
-    },
-    "Tap to water & grow · Tilt to explore 3D": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap to water & grow · Tilt to explore 3D"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нажмите, чтобы полить · Наклоните для 3D"
-          }
-        }
-      }
-    },
-    "Workouts": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Workouts"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Тренировки"
-          }
-        }
-      }
-    },
-    "Poses": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Poses"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Позы"
-          }
-        }
-      }
-    },
-    "Practice Mode": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Practice Mode"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Режим практики"
-          }
-        }
-      }
-    },
-    "Search workouts or poses": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search workouts or poses"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Поиск тренировок и поз"
-          }
-        }
-      }
-    },
-    "%lldm": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lldm"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lldм"
-          }
-        }
-      }
-    },
-    "Trophies": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trophies"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ачивки"
-          }
-        }
-      }
-    },
-    "pose.butterfly.name": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Butterfly Pose"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Поза Бабочки"
-          }
-        }
-      }
-    },
-    "pose.butterfly.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inner Hips & Calm"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Бёдра и спокойствие"
-          }
-        }
-      }
-    },
-    "pose.butterfly.mantra": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "My hips soften with every exhale."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "С каждым выдохом бёдра мягко расслабляются."
-          }
-        }
-      }
-    },
-    "pose.butterfly.step1": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sit tall on the mat and bring the soles of your feet together."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сядьте ровно на коврик и соедините подошвы стоп перед собой."
-          }
-        }
-      }
-    },
-    "pose.butterfly.step2": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Let your knees relax gently outward toward the floor."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Позвольте коленям мягко опуститься в стороны к полу."
-          }
-        }
-      }
-    },
-    "pose.butterfly.step3": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hold your ankles or feet lightly without pulling."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Легко обхватите лодыжки или стопы без лишнего усилия."
-          }
-        }
-      }
-    },
-    "pose.butterfly.step4": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lengthen through the crown of your head and drop your shoulders."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Потянитесь макушкой вверх и расслабьте плечи вниз."
-          }
-        }
-      }
-    },
-    "pose.butterfly.step5": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Breathe slowly into your hips and lower back."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Спокойно и глубоко дышите в область бёдер и поясницы."
-          }
-        }
-      }
-    },
-    "pose.side_plank.name": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Side Plank"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Боковая планка"
-          }
-        }
-      }
-    },
-    "pose.side_plank.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obliques & Core"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Косые мышцы и кор"
-          }
-        }
-      }
-    },
-    "pose.side_plank.mantra": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "My core lifts me steady and tall."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сильный кор удерживает меня ровно и устойчиво."
-          }
-        }
-      }
-    },
-    "pose.side_plank.step1": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start in Plank and shift your weight onto your supporting palm."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Из планки перенесите вес на опорную ладонь точно под плечом."
-          }
-        }
-      }
-    },
-    "pose.side_plank.step2": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stack your feet on their outer edges along the mat."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разверните корпус боком, поставив стопы друг на друга."
-          }
-        }
-      }
-    },
-    "pose.side_plank.step3": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lift your hips high so your body forms a clean diagonal line."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Поднимите таз вверх, выстраивая тело в ровную диагональ."
-          }
-        }
-      }
-    },
-    "pose.side_plank.step4": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extend your top arm straight toward the sky."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вытяните верхнюю руку прямо вверх к небу."
-          }
-        }
-      }
-    },
-    "pose.side_plank.step5": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hold steady, breathing evenly without collapsing into the shoulder."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Дышите ровно, активно отталкиваясь опорной ладонью от коврика."
-          }
-        }
-      }
-    },
-    "pose.warrior_iii.name": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Warrior III"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Воин III"
-          }
-        }
-      }
-    },
-    "pose.warrior_iii.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Balance & Posterior Chain"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Баланс и задняя цепь"
-          }
-        }
-      }
-    },
-    "pose.warrior_iii.mantra": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I move forward with steady focus."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Я двигаюсь вперёд со спокойной концентрацией."
-          }
-        }
-      }
-    },
-    "pose.warrior_iii.step1": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Root firmly through one standing foot in the center of the mat."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Устойчиво обопритесь на одну стопу в центре коврика."
-          }
-        }
-      }
-    },
-    "pose.warrior_iii.step2": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hinge smoothly forward from your hips while lifting your back leg."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Плавно наклоните корпус вперёд, одновременно поднимая заднюю ногу."
-          }
-        }
-      }
-    },
-    "pose.warrior_iii.step3": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Align your torso and raised leg parallel to the mat."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Выстройте корпус и поднятую ногу в одну линию параллельно полу."
-          }
-        }
-      }
-    },
-    "pose.warrior_iii.step4": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extend both arms forward by your ears with relaxed shoulders."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вытяните руки вперёд вдоль ушей, не зажимая плечи."
-          }
-        }
-      }
-    },
-    "pose.warrior_iii.step5": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep your raised toes pointing down and fix your gaze on the mat."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Направьте пальцы поднятой стопы вниз и держите взгляд на коврике."
-          }
-        }
-      }
-    },
-    "pose.bow_pose.name": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bow Pose"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Поза Лука"
-          }
-        }
-      }
-    },
-    "pose.bow_pose.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chest, Back & Quads"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Грудь, спина и бёдра"
-          }
-        }
-      }
-    },
-    "pose.bow_pose.mantra": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "My heart opens freely with each breath."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Моё сердце свободно раскрывается с каждым вдохом."
-          }
-        }
-      }
-    },
-    "pose.bow_pose.step1": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lie flat on your belly with your knees hip-width apart."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Лягте на живот, расположив колени на ширине таза."
-          }
-        }
-      }
-    },
-    "pose.bow_pose.step2": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bend both knees and reach back to clasp your outer ankles."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Согните колени и захватите руками внешние стороны щиколоток."
-          }
-        }
-      }
-    },
-    "pose.bow_pose.step3": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inhale and press your feet gently into your hands."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На вдохе мягко толкните стопы назад в ладони."
-          }
-        }
-      }
-    },
-    "pose.bow_pose.step4": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lift your chest and thighs smoothly off the mat."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Плавно приподнимите грудную клетку и переднюю поверхность бёдер."
-          }
-        }
-      }
-    },
-    "pose.bow_pose.step5": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep your gaze soft and forward while breathing smoothly."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Смотрите мягко вперёд, сохраняя длинную шею и спокойное дыхание."
-          }
-        }
-      }
-    },
-    "pose.wide_legged_fold.name": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wide-Legged Fold"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Широкий наклон вперёд"
-          }
-        }
-      }
-    },
-    "pose.wide_legged_fold.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hamstrings & Inner Thighs"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заднее и внутреннее бедро"
-          }
-        }
-      }
-    },
-    "pose.wide_legged_fold.mantra": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I release weight and lengthen with ease."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Я отпускаю тяжесть и свободно вытягиваюсь."
-          }
-        }
-      }
-    },
-    "pose.wide_legged_fold.step1": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Step your feet wide apart along the mat with toes turned slightly in."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Широко расставьте стопы вдоль коврика, слегка завернув носки внутрь."
-          }
-        }
-      }
-    },
-    "pose.wide_legged_fold.step2": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inhale to lift your chest and lengthen your spine."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На вдохе раскройте грудную клетку и вытяните позвоночник."
-          }
-        }
-      }
-    },
-    "pose.wide_legged_fold.step3": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exhale and hinge forward from your hip creases."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На выдохе плавно наклонитесь вперёд от тазобедренных суставов."
-          }
-        }
-      }
-    },
-    "pose.wide_legged_fold.step4": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Place your palms flat on the mat beneath your shoulders."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Опустите ладони на коврик прямо под плечами."
-          }
-        }
-      }
-    },
-    "pose.wide_legged_fold.step5": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relax your head and neck, shifting slight weight toward your toes."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Расслабьте шею и голову, слегка перенеся вес к носкам."
-          }
-        }
-      }
-    },
-    "pose.eagle_pose.name": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eagle Pose"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Поза Орла"
-          }
-        }
-      }
-    },
-    "pose.eagle_pose.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Balance & Upper Back"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Баланс и верх спины"
-          }
-        }
-      }
-    },
-    "pose.eagle_pose.mantra": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stillness sharpens my clarity."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Спокойствие делает мой фокус кристально ясным."
-          }
-        }
-      }
-    },
-    "pose.eagle_pose.step1": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stand tall, bend both knees slightly, and shift weight to one foot."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Встаньте ровно, слегка согните колени и перенесите вес на одну стопу."
-          }
-        }
-      }
-    },
-    "pose.eagle_pose.step2": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cross your opposite thigh smoothly over your standing leg."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перекрестите сверху другое бедро и при желании зацепите стопу за голень."
-          }
-        }
-      }
-    },
-    "pose.eagle_pose.step3": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cross your arms at the elbows in front of your chest."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переплетите руки на уровне локтей перед грудной клеткой."
-          }
-        }
-      }
-    },
-    "pose.eagle_pose.step4": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Press your palms together and lift your elbows to shoulder height."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Соедините ладони и мягко приподнимите локти на уровень плеч."
-          }
-        }
-      }
-    },
-    "pose.eagle_pose.step5": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fix your gaze softly ahead and breathe into your upper back."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сфокусируйте спокойный взгляд перед собой и дышите между лопаток."
-          }
-        }
-      }
-    },
-    "workout.morning_wakeup.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morning Wake-Up Flow"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Утреннее пробуждение"
-          }
-        }
-      }
-    },
-    "workout.morning_wakeup.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gentle spine mobilization, hip wake-up & clear morning energy."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Мягкая разминка позвоночника, бёдер и заряд бодрости на день."
-          }
-        }
-      }
-    },
-    "workout.morning_wakeup.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morning Energy"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Утро и энергия"
-          }
-        }
-      }
-    },
-    "workout.healthy_back.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Healthy Back & Posture"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Здоровая спина и осанка"
-          }
-        }
-      }
-    },
-    "workout.healthy_back.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Decompress shoulders, thoracic spine & lower back tension."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Снятие зажимов в плечах, грудном отделе и пояснице."
-          }
-        }
-      }
-    },
-    "workout.healthy_back.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spine Care"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Спина и осанка"
-          }
-        }
-      }
-    },
-    "workout.deep_hips.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deep Hip Unlock"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Глубокое раскрытие бёдер"
-          }
-        }
-      }
-    },
-    "workout.deep_hips.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Release hip flexors, glutes & inner thighs safely."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Мягкое раскрытие тазобедренных суставов и снятие скованности."
-          }
-        }
-      }
-    },
-    "workout.deep_hips.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hip Mobility"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подвижность бёдер"
-          }
-        }
-      }
-    },
-    "workout.core_warrior.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Core & Warrior Strength"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сила кора и воина"
-          }
-        }
-      }
-    },
-    "workout.core_warrior.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build deep core stability, leg endurance & strong posture."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Глубокое укрепление пресса, сильных ног и устойчивого баланса."
-          }
-        }
-      }
-    },
-    "workout.core_warrior.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strength & Core"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сила и кор"
-          }
-        }
-      }
-    },
-    "workout.full_flexibility.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Full-Body Flexibility"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Гибкость всего тела"
-          }
-        }
-      }
-    },
-    "workout.full_flexibility.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Progressive full-body stretch from hamstrings to chest."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Полная глубокая растяжка ног, спины, плеч и грудного отдела."
-          }
-        }
-      }
-    },
-    "workout.full_flexibility.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flexibility"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Растяжка"
-          }
-        }
-      }
-    },
-    "workout.balance_focus.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Balance & Mindful Focus"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Баланс и фокус"
-          }
-        }
-      }
-    },
-    "workout.balance_focus.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Single-leg stability flows that quiet a racing mind."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Балансовые асаны на одной ноге для ясной концентрации."
-          }
-        }
-      }
-    },
-    "workout.balance_focus.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Balance"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Баланс"
-          }
-        }
-      }
-    },
-    "workout.desk_reset.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desk & Neck Reset"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перезагрузка после офиса"
-          }
-        }
-      }
-    },
-    "workout.desk_reset.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fast 7-minute release for neck, wrists & upper back."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Быстрая 7-минутная разгрузка шеи, плеч и спины после компьютера."
-          }
-        }
-      }
-    },
-    "workout.desk_reset.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Office Reset"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Шея и офис"
-          }
-        }
-      }
-    },
-    "workout.evening_sleep.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Evening Wind-Down"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вечернее расслабление"
-          }
-        }
-      }
-    },
-    "workout.evening_sleep.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Floor-based restorative sequence to quiet the nervous system."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Спокойная практика на коврике для глубокого восстановления и сна."
-          }
-        }
-      }
-    },
-    "workout.evening_sleep.focus": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sleep & Calm"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сон и отдых"
           }
         }
       }

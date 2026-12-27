@@ -24,10 +24,10 @@ nonisolated struct HealthReadinessSnapshot: Equatable, Sendable {
         var parts: [String] = []
         if let sleepHours {
             let totalMins = Int((sleepHours * 60).rounded())
-            parts.append("Sleep \(totalMins / 60)h \(totalMins % 60)m")
+            parts.append(L("health.readiness.sleep_hm", totalMins / 60, totalMins % 60))
         }
         if let hrvMilliseconds {
-            parts.append("HRV \(Int(hrvMilliseconds.rounded()))ms")
+            parts.append(L("health.readiness.hrv_ms", Int(hrvMilliseconds.rounded())))
         }
         return parts.joined(separator: " · ")
     }
@@ -172,8 +172,11 @@ final class HealthKitManager {
             return
         }
 
-        // FoodTracker pattern: don't over-request; respect prior denial.
-        if writeStatuses().contains(.notDetermined) {
+        let authRequestStatus = try? await healthStore.statusForAuthorizationRequest(
+            toShare: typesToWrite,
+            read: typesToRead
+        )
+        if authRequestStatus == .shouldRequest || writeStatuses().contains(.notDetermined) {
             do {
                 try await healthStore.requestAuthorization(toShare: typesToWrite, read: typesToRead)
             } catch {
@@ -208,7 +211,7 @@ final class HealthKitManager {
                 sleepHours: sleepHours,
                 hrvMilliseconds: hrvMilliseconds,
                 recommendedIntensity: .restore,
-                headline: "Light recovery today — a gentle restorative flow is recommended.",
+                headline: L("health.readiness.restore"),
                 fetchedAt: now
             )
         } else if highSleep && strongHRV {
@@ -216,7 +219,7 @@ final class HealthKitManager {
                 sleepHours: sleepHours,
                 hrvMilliseconds: hrvMilliseconds,
                 recommendedIntensity: .energize,
-                headline: "Well rested — your body is ready for an energizing practice.",
+                headline: L("health.readiness.energize"),
                 fetchedAt: now
             )
         } else {
@@ -224,7 +227,7 @@ final class HealthKitManager {
                 sleepHours: sleepHours,
                 hrvMilliseconds: hrvMilliseconds,
                 recommendedIntensity: .balanced,
-                headline: "Steady recovery — a balanced flow matches your rhythm today.",
+                headline: L("health.readiness.balanced"),
                 fetchedAt: now
             )
         }

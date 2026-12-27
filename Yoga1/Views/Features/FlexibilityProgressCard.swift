@@ -1,10 +1,8 @@
 internal import SwiftUI
 internal import Charts
-import UIKit
 
-/// Private on-device Flexibility Progress Tracker: compares how deeply you stretched
-/// earlier vs recently across 7 Days, Month, or Year — with real camera photos, joint angles,
-/// accuracy delta, and an interactive Before/After split-curtain comparison sheet.
+/// On-device Flexibility Progress Tracker: compares your AI pose accuracy and joint angles
+/// across 7 Days, Month, or Year — processed strictly on device with zero camera photos saved.
 struct FlexibilityProgressCard: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(\.colorScheme) private var colorScheme
@@ -16,7 +14,6 @@ struct FlexibilityProgressCard: View {
     @State private var store = FlexibilitySnapshotStore.shared
     @State private var selectedTimeframe: FlexibilityTimeframe = .month
     @State private var selectedPoseKey: String = "downward_dog"
-    @State private var showingSplitCompare = false
 
     private var poseKeys: [String] {
         store.availablePoseKeys(sessions: sessions)
@@ -63,40 +60,20 @@ struct FlexibilityProgressCard: View {
                 emptyBaselineView(palette: palette)
             }
 
-            HStack(spacing: 10) {
-                Button {
-                    HapticsManager.shared.playLightImpact()
-                    onRecordPose(activePose)
-                } label: {
-                    Label("Record Today's Stretch", systemImage: "camera.viewfinder")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(palette.onPrimaryAccent)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 44)
-                        .background(palette.primaryAccent, in: Capsule())
-                }
-                .buttonStyle(.tactile)
-
-                if let activeComparison,
-                   activeComparison.hasDistinctPair,
-                   activeComparison.earlier.snapshot?.imageFilename != nil,
-                   activeComparison.recent.snapshot?.imageFilename != nil {
-                    Button {
-                        HapticsManager.shared.playLightImpact()
-                        showingSplitCompare = true
-                    } label: {
-                        Image(systemName: "rectangle.split.2x1")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(palette.primaryAccent)
-                            .frame(width: 44, height: 44)
-                            .background(palette.accentSurface, in: Circle())
-                    }
-                    .buttonStyle(.tactile)
-                    .accessibilityLabel("Compare Before and After")
-                }
+            Button {
+                HapticsManager.shared.playLightImpact()
+                onRecordPose(activePose)
+            } label: {
+                Label("Practice with AI Camera", systemImage: "camera.viewfinder")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.onPrimaryAccent)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 44)
+                    .background(palette.primaryAccent, in: Capsule())
             }
+            .buttonStyle(.tactile)
 
-            Label("Stretch photos stay 100% private on this iPhone", systemImage: "lock.fill")
+            Label("Processed on device — camera video is never saved", systemImage: "lock.fill")
                 .font(.caption2)
                 .foregroundStyle(palette.textSecondary)
         }
@@ -107,21 +84,6 @@ struct FlexibilityProgressCard: View {
                 selectedPoseKey = first
             }
         }
-        .sheet(isPresented: $showingSplitCompare) {
-            if let activeComparison,
-               let earlierSnap = activeComparison.earlier.snapshot,
-               let recentSnap = activeComparison.recent.snapshot,
-               let beforeImg = store.image(for: earlierSnap),
-               let afterImg = store.image(for: recentSnap) {
-                FlexibilitySplitCompareSheet(
-                    poseName: activePose.name,
-                    earlierSample: activeComparison.earlier,
-                    recentSample: activeComparison.recent,
-                    beforeImage: beforeImg,
-                    afterImage: afterImg
-                )
-            }
-        }
     }
 
     private func headerSection(comparison: FlexibilityComparison?, palette: SanctuaryPalette) -> some View {
@@ -130,7 +92,7 @@ struct FlexibilityProgressCard: View {
                 Text("Flexibility Progress")
                     .font(SanctuaryFont.sectionTitle)
                     .foregroundStyle(palette.textPrimary)
-                Text("Compare how deeply you stretched then vs now")
+                Text("Track your pose accuracy and joint angles over time")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -187,7 +149,7 @@ struct FlexibilityProgressCard: View {
     private func beforeAfterComparisonSection(_ comparison: FlexibilityComparison, palette: SanctuaryPalette) -> some View {
         HStack(spacing: 10) {
             comparisonTile(
-                badge: comparison.hasDistinctPair ? "Earlier" : "Baseline",
+                badge: comparison.hasDistinctPair ? L("Earlier") : L("Baseline"),
                 sample: comparison.earlier,
                 isRecent: false,
                 palette: palette
@@ -195,7 +157,7 @@ struct FlexibilityProgressCard: View {
 
             if comparison.hasDistinctPair {
                 comparisonTile(
-                    badge: Calendar.current.isDateInToday(comparison.recent.date) ? "Today" : "Recent",
+                    badge: Calendar.current.isDateInToday(comparison.recent.date) ? L("Today") : L("Recent"),
                     sample: comparison.recent,
                     isRecent: true,
                     palette: palette
@@ -203,10 +165,10 @@ struct FlexibilityProgressCard: View {
             } else {
                 VStack(spacing: 8) {
                     Spacer(minLength: 0)
-                    Image(systemName: "camera.viewfinder")
+                    Image(systemName: "chart.line.uptrend.xyaxis")
                         .font(.system(size: 24, weight: .medium))
                         .foregroundStyle(palette.primaryAccent)
-                    Text("Record another stretch to see your delta")
+                    Text("Complete another AI session to see your delta")
                         .font(.caption)
                         .foregroundStyle(palette.textSecondary)
                         .multilineTextAlignment(.center)
@@ -225,25 +187,14 @@ struct FlexibilityProgressCard: View {
         isRecent: Bool,
         palette: SanctuaryPalette
     ) -> some View {
-        let photo: UIImage? = sample.snapshot.flatMap { store.image(for: $0) }
-
-        return VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .topLeading) {
-                if let photo {
-                    Image(uiImage: photo)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 118)
-                        .clipped()
-                } else {
-                    ZStack {
-                        palette.elevatedSurface
-                        AnimatedPoseView(pose: activePose, size: 78, animateFrames: false)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 118)
+                ZStack {
+                    palette.elevatedSurface
+                    AnimatedPoseView(pose: activePose, size: 78, animateFrames: false)
                 }
+                .frame(maxWidth: .infinity)
+                .frame(height: 118)
 
                 Text(badge)
                     .font(.caption2.weight(.semibold))
@@ -282,7 +233,7 @@ struct FlexibilityProgressCard: View {
 
     private func progressionChart(samples: [FlexibilityTrendSample], palette: SanctuaryPalette) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("\(selectedTimeframe.title) Trend · \(samples.count) check-ins")
+            Text(L("flexibility.trend_caption", selectedTimeframe.title, samples.count))
                 .font(.caption.weight(.medium))
                 .foregroundStyle(palette.textSecondary)
 
@@ -338,10 +289,10 @@ struct FlexibilityProgressCard: View {
             AnimatedPoseView(pose: activePose, size: 68, animateFrames: false)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Start your \(activePose.name) baseline")
+                Text(L("flexibility.baseline_title", activePose.name))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(palette.textPrimary)
-                Text("Practice with AI Camera to save your first stretch snapshot and compare depth over 7 days, a month, or a year.")
+                Text("Practice with AI Camera to record your first baseline and track progress over 7 days, a month, or a year.")
                     .font(.caption)
                     .foregroundStyle(palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -350,126 +301,5 @@ struct FlexibilityProgressCard: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.subtleFill, in: RoundedRectangle(cornerRadius: SanctuaryRadius.card, style: .continuous))
-    }
-}
-
-// MARK: - Interactive Before/After Split Curtain Comparison Sheet
-
-private struct FlexibilitySplitCompareSheet: View {
-    @Environment(ThemeManager.self) private var themeManager
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dismiss) private var dismiss
-
-    let poseName: String
-    let earlierSample: FlexibilityTrendSample
-    let recentSample: FlexibilityTrendSample
-    let beforeImage: UIImage
-    let afterImage: UIImage
-
-    @State private var splitRatio: CGFloat = 0.5
-
-    var body: some View {
-        let palette = themeManager.palette(for: colorScheme)
-
-        NavigationStack {
-            VStack(spacing: 18) {
-                GeometryReader { geo in
-                    let width = max(1, geo.size.width)
-                    let height = max(1, geo.size.height)
-                    let dividerX = width * splitRatio
-
-                    ZStack(alignment: .leading) {
-                        Image(uiImage: afterImage)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: width, height: height)
-                            .clipped()
-
-                        Image(uiImage: beforeImage)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: width, height: height)
-                            .clipped()
-                            .mask(
-                                HStack(spacing: 0) {
-                                    Rectangle().frame(width: dividerX)
-                                    Spacer(minLength: 0)
-                                }
-                            )
-
-                        Rectangle()
-                            .fill(.white)
-                            .frame(width: 2, height: height)
-                            .offset(x: dividerX - 1)
-
-                        Circle()
-                            .fill(.white)
-                            .frame(width: 34, height: 34)
-                            .overlay {
-                                Image(systemName: "arrow.left.and.right")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(.black)
-                            }
-                            .offset(x: dividerX - 17, y: 0)
-                            .frame(maxHeight: .infinity, alignment: .center)
-
-                        VStack {
-                            HStack {
-                                compareLabel(
-                                    title: "Earlier · \(earlierSample.accuracy)%",
-                                    date: earlierSample.date
-                                )
-                                Spacer()
-                                compareLabel(
-                                    title: "Recent · \(recentSample.accuracy)%",
-                                    date: recentSample.date,
-                                    accent: palette.primaryAccent
-                                )
-                            }
-                            .padding(12)
-                            Spacer()
-                        }
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { value in
-                                splitRatio = min(max(value.location.x / width, 0.08), 0.92)
-                            }
-                    )
-                }
-                .frame(maxHeight: 480)
-
-                Text("Drag left or right to compare your stretch depth")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(palette.background.ignoresSafeArea())
-            .navigationTitle(poseName)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                        .foregroundStyle(palette.primaryAccent)
-                }
-            }
-        }
-    }
-
-    private func compareLabel(title: String, date: Date, accent: Color? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(title)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(accent == nil ? .white : .black)
-            Text(date.formatted(date: .abbreviated, time: .omitted))
-                .font(.caption2)
-                .foregroundStyle((accent == nil ? Color.white : Color.black).opacity(0.75))
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(accent ?? Color.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

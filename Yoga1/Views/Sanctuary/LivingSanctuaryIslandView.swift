@@ -25,9 +25,9 @@ enum SanctuaryTimeAtmosphere: Sendable, Equatable {
 
     var label: String {
         switch self {
-        case .morningDew: return "Morning Dew"
-        case .daylight: return "Daylight Calm"
-        case .eveningLanterns: return "Evening Lanterns"
+        case .morningDew: return L("Morning Dew")
+        case .daylight: return L("Daylight Calm")
+        case .eveningLanterns: return L("Evening Lanterns")
         }
     }
 

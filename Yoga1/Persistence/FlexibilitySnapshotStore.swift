@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import UIKit
 
 nonisolated enum FlexibilityTimeframe: String, CaseIterable, Identifiable, Sendable {
     case sevenDays
@@ -11,9 +10,9 @@ nonisolated enum FlexibilityTimeframe: String, CaseIterable, Identifiable, Senda
 
     var title: String {
         switch self {
-        case .sevenDays: return "7 Days"
-        case .month: return "Month"
-        case .year: return "Year"
+        case .sevenDays: return L("7 Days")
+        case .month: return L("Month")
+        case .year: return L("Year")
         }
     }
 
@@ -36,22 +35,19 @@ nonisolated struct FlexibilitySnapshot: Codable, Identifiable, Equatable, Sendab
     let date: Date
     let accuracy: Int
     let primaryAngleDegrees: Int?
-    let imageFilename: String?
 
     init(
         id: UUID = UUID(),
         poseKey: String,
         date: Date = Date(),
         accuracy: Int,
-        primaryAngleDegrees: Int? = nil,
-        imageFilename: String? = nil
+        primaryAngleDegrees: Int? = nil
     ) {
         self.id = id
         self.poseKey = poseKey
         self.date = date
         self.accuracy = min(100, max(0, accuracy))
         self.primaryAngleDegrees = primaryAngleDegrees
-        self.imageFilename = imageFilename
     }
 }
 
@@ -82,8 +78,8 @@ nonisolated struct FlexibilityComparison: Equatable, Sendable {
     }
 }
 
-/// 100% private on-device store for Flexibility Stretch Snapshots (local JPEG photos + angles + AI scores).
-/// Zero cloud upload; wiped completely when the user deletes their Yoga data.
+/// On-device numeric store for Flexibility Progress metrics (AI accuracy % and joint angle °).
+/// Never stores camera video or photos; wiped completely when the user deletes their Yoga data.
 @MainActor
 @Observable
 final class FlexibilitySnapshotStore {
@@ -116,6 +112,7 @@ final class FlexibilitySnapshotStore {
         self.baseDirectory = root
         self.metadataURL = root.appendingPathComponent("snapshots_v1.json")
         ensureDirectory()
+        purgeLegacyImageFiles()
         load()
     }
 
@@ -126,31 +123,15 @@ final class FlexibilitySnapshotStore {
         poseKey: String,
         accuracy: Int,
         primaryAngleDegrees: Int? = nil,
-        image: UIImage? = nil,
         date: Date = Date()
     ) -> FlexibilitySnapshot {
         ensureDirectory()
-        let id = UUID()
-        var savedFilename: String?
-
-        if let image, let jpeg = Self.compressedJPEG(from: image) {
-            let filename = "stretch_\(id.uuidString).jpg"
-            let fileURL = baseDirectory.appendingPathComponent(filename)
-            do {
-                try jpeg.write(to: fileURL, options: [.atomic, .completeFileProtection])
-                savedFilename = filename
-            } catch {
-                savedFilename = nil
-            }
-        }
-
         let record = FlexibilitySnapshot(
-            id: id,
+            id: UUID(),
             poseKey: poseKey,
             date: date,
             accuracy: accuracy,
-            primaryAngleDegrees: primaryAngleDegrees,
-            imageFilename: savedFilename
+            primaryAngleDegrees: primaryAngleDegrees
         )
 
         snapshots.append(record)
@@ -160,17 +141,7 @@ final class FlexibilitySnapshotStore {
         return record
     }
 
-    func image(for snapshot: FlexibilitySnapshot) -> UIImage? {
-        guard let filename = snapshot.imageFilename else { return nil }
-        let fileURL = baseDirectory.appendingPathComponent(filename)
-        guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return UIImage(data: data)
-    }
-
     func deleteSnapshot(_ snapshot: FlexibilitySnapshot) {
-        if let filename = snapshot.imageFilename {
-            try? FileManager.default.removeItem(at: baseDirectory.appendingPathComponent(filename))
-        }
         snapshots.removeAll { $0.id == snapshot.id }
         persistMetadata()
     }
@@ -181,8 +152,8 @@ final class FlexibilitySnapshotStore {
         ensureDirectory()
     }
 
-    /// Returns chronological flexibility samples (merging local camera snapshots + SessionRecord AI accuracy)
-    /// and resolves the best Earlier vs Recent comparison inside the chosen `7 Days / Month / Year` window.
+    /// Returns chronological flexibility samples (merging local numeric check-ins + SessionRecord AI accuracy)
+    /// and resolves the Earlier vs Recent comparison inside the chosen `7 Days / Month / Year` window.
     func comparison(
         for poseKey: String,
         timeframe: FlexibilityTimeframe,
@@ -200,7 +171,6 @@ final class FlexibilitySnapshotStore {
             .compactMap { session in
                 guard let acc = session.accuracy else { return nil }
                 let pct = min(100, max(0, Int((acc * 100).rounded())))
-                // Skip duplicating a session if a camera snapshot was saved within 90s of it.
                 let hasNearbySnapshot = windowSnapshots.contains { abs($0.date.timeIntervalSince(session.date)) < 90 }
                 guard !hasNearbySnapshot else { return nil }
                 return FlexibilityTrendSample(
@@ -225,18 +195,6 @@ final class FlexibilitySnapshotStore {
         let combined = (snapshotSamples + sessionSamples).sorted { $0.date < $1.date }
         guard let latest = combined.last else { return nil }
 
-        // Prefer comparing photo-backed snapshots if at least two exist in this window.
-        let photoSamples = snapshotSamples.filter { $0.snapshot?.imageFilename != nil }
-        if photoSamples.count >= 2, let firstPhoto = photoSamples.first, let lastPhoto = photoSamples.last {
-            return FlexibilityComparison(
-                poseKey: poseKey,
-                timeframe: timeframe,
-                earlier: firstPhoto,
-                recent: lastPhoto,
-                allSamples: combined
-            )
-        }
-
         let earliest = combined.first ?? latest
         return FlexibilityComparison(
             poseKey: poseKey,
@@ -247,7 +205,7 @@ final class FlexibilitySnapshotStore {
         )
     }
 
-    /// Returns ordered pose keys prioritizing poses with real snapshots/AI history, followed by core benchmarks.
+    /// Returns ordered pose keys prioritizing poses with recorded AI history, followed by core benchmarks.
     func availablePoseKeys(sessions: [SessionRecord]) -> [String] {
         var ordered: [String] = []
         var seen: Set<String> = []
@@ -280,6 +238,14 @@ final class FlexibilitySnapshotStore {
         try? FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true)
     }
 
+    private func purgeLegacyImageFiles() {
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(at: baseDirectory, includingPropertiesForKeys: nil) else { return }
+        for url in items where url.pathExtension.lowercased() == "jpg" || url.pathExtension.lowercased() == "jpeg" {
+            try? fm.removeItem(at: url)
+        }
+    }
+
     private func load() {
         guard let data = try? Data(contentsOf: metadataURL),
               let decoded = try? JSONDecoder().decode([FlexibilitySnapshot].self, from: data) else {
@@ -298,24 +264,6 @@ final class FlexibilitySnapshotStore {
     private func trimOverflowIfNeeded() {
         guard snapshots.count > maxStoredSnapshots else { return }
         let overflow = snapshots.count - maxStoredSnapshots
-        let removed = snapshots.prefix(overflow)
-        for snap in removed {
-            if let filename = snap.imageFilename {
-                try? FileManager.default.removeItem(at: baseDirectory.appendingPathComponent(filename))
-            }
-        }
         snapshots.removeFirst(overflow)
-    }
-
-    private static func compressedJPEG(from image: UIImage) -> Data? {
-        let maxDimension: CGFloat = 720
-        let size = image.size
-        let scale = min(1.0, maxDimension / max(1, max(size.width, size.height)))
-        let targetSize = CGSize(width: max(1, size.width * scale), height: max(1, size.height * scale))
-        let renderer = UIGraphicsImageRenderer(size: targetSize)
-        let resized = renderer.image { _ in
-            image.draw(in: CGRect(origin: .zero, size: targetSize))
-        }
-        return resized.jpegData(compressionQuality: 0.78)
     }
 }

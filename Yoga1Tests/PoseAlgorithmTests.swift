@@ -275,8 +275,8 @@ final class Wave4PoseAlgorithmTests: XCTestCase {
     }
 
     @MainActor
-    func testAll32LibraryPosesSupportLiveFormCheck() {
-        XCTAssertEqual(YogaLibrary.poses.count, 32)
+    func testAll38LibraryPosesSupportLiveFormCheck() {
+        XCTAssertEqual(YogaLibrary.poses.count, 38)
         for pose in YogaLibrary.poses {
             let algo = YogaPoseAnalyzer.getAlgorithm(for: pose.key)
             XCTAssertTrue(algo.supportsLiveFormCheck, "Missing live analyzer for \(pose.key)")
@@ -570,5 +570,86 @@ final class Wave4PoseAlgorithmTests: XCTestCase {
             .leftKnee: pt(0.65, 0.80), .leftAnkle: pt(0.85, 0.80)
         ]
         XCTAssertTrue(ThreadTheNeedleAlgorithm().analyze(joints: needleNoArms).isCorrect)
+    }
+
+    @MainActor
+    func testWave5PoseAlgorithmsValidAndInvalidCases() {
+        // Butterfly
+        let butterflyValid: Joints = [
+            .leftShoulder: pt(0.50, 0.30), .leftHip: pt(0.50, 0.62),
+            .leftKnee: pt(0.34, 0.72), .leftAnkle: pt(0.46, 0.82)
+        ]
+        let butterflyInvalid: Joints = [
+            .leftShoulder: pt(0.50, 0.30), .leftHip: pt(0.50, 0.62),
+            .leftKnee: pt(0.65, 0.62), .leftAnkle: pt(0.85, 0.62)
+        ]
+        XCTAssertTrue(ButterflyAlgorithm().analyze(joints: butterflyValid).isCorrect)
+        XCTAssertFalse(ButterflyAlgorithm().analyze(joints: butterflyInvalid).isCorrect)
+
+        // Side Plank
+        let sidePlankValid: Joints = [
+            .leftWrist: pt(0.25, 0.80), .leftElbow: pt(0.25, 0.60), .leftShoulder: pt(0.25, 0.40),
+            .leftHip: pt(0.52, 0.56), .leftKnee: pt(0.70, 0.66), .leftAnkle: pt(0.86, 0.76)
+        ]
+        let sidePlankSagging: Joints = [
+            .leftWrist: pt(0.25, 0.80), .leftElbow: pt(0.25, 0.60), .leftShoulder: pt(0.25, 0.40),
+            .leftHip: pt(0.52, 0.86), .leftKnee: pt(0.70, 0.78), .leftAnkle: pt(0.86, 0.70)
+        ]
+        XCTAssertTrue(SidePlankAlgorithm().analyze(joints: sidePlankValid).isCorrect)
+        XCTAssertFalse(SidePlankAlgorithm().analyze(joints: sidePlankSagging).isCorrect)
+
+        // Bow Pose
+        let bowValid: Joints = [
+            .leftShoulder: pt(0.30, 0.54), .leftHip: pt(0.50, 0.72),
+            .leftKnee: pt(0.68, 0.74), .leftAnkle: pt(0.68, 0.50)
+        ]
+        let bowFlat: Joints = [
+            .leftShoulder: pt(0.25, 0.72), .leftHip: pt(0.50, 0.72),
+            .leftKnee: pt(0.72, 0.72), .leftAnkle: pt(0.92, 0.72)
+        ]
+        XCTAssertTrue(BowPoseAlgorithm().analyze(joints: bowValid).isCorrect)
+        XCTAssertFalse(BowPoseAlgorithm().analyze(joints: bowFlat).isCorrect)
+
+        // Warrior III
+        let w3Valid: Joints = [
+            .leftShoulder: pt(0.25, 0.48), .leftHip: pt(0.50, 0.50),
+            .leftKnee: pt(0.68, 0.50), .leftAnkle: pt(0.86, 0.50),
+            .rightHip: pt(0.50, 0.50), .rightKnee: pt(0.50, 0.72), .rightAnkle: pt(0.50, 0.94)
+        ]
+        let w3Standing: Joints = [
+            .leftShoulder: pt(0.45, 0.22), .leftHip: pt(0.45, 0.52),
+            .leftKnee: pt(0.45, 0.74), .leftAnkle: pt(0.45, 0.94),
+            .rightHip: pt(0.55, 0.52), .rightKnee: pt(0.55, 0.74), .rightAnkle: pt(0.55, 0.94)
+        ]
+        XCTAssertTrue(WarriorIIIAlgorithm().analyze(joints: w3Valid).isCorrect)
+        XCTAssertFalse(WarriorIIIAlgorithm().analyze(joints: w3Standing).isCorrect)
+
+        // Wide-Legged Fold
+        let wideValid: Joints = [
+            .leftShoulder: pt(0.46, 0.74), .leftHip: pt(0.46, 0.48),
+            .leftKnee: pt(0.36, 0.70), .leftAnkle: pt(0.26, 0.92),
+            .rightHip: pt(0.56, 0.48), .rightKnee: pt(0.66, 0.70), .rightAnkle: pt(0.76, 0.92)
+        ]
+        let wideUpright: Joints = [
+            .leftShoulder: pt(0.45, 0.20), .leftHip: pt(0.45, 0.50),
+            .leftKnee: pt(0.44, 0.72), .leftAnkle: pt(0.43, 0.92),
+            .rightHip: pt(0.55, 0.50), .rightKnee: pt(0.56, 0.72), .rightAnkle: pt(0.57, 0.92)
+        ]
+        XCTAssertTrue(WideLeggedFoldAlgorithm().analyze(joints: wideValid).isCorrect)
+        XCTAssertFalse(WideLeggedFoldAlgorithm().analyze(joints: wideUpright).isCorrect)
+
+        // Eagle Pose
+        let eagleValid: Joints = [
+            .leftHip: pt(0.48, 0.52), .leftKnee: pt(0.42, 0.68), .leftAnkle: pt(0.50, 0.80),
+            .rightHip: pt(0.52, 0.52), .rightKnee: pt(0.59, 0.72), .rightAnkle: pt(0.50, 0.92),
+            .leftWrist: pt(0.48, 0.36), .rightWrist: pt(0.52, 0.36)
+        ]
+        let eagleStandingWide: Joints = [
+            .leftHip: pt(0.35, 0.52), .leftKnee: pt(0.35, 0.72), .leftAnkle: pt(0.35, 0.92),
+            .rightHip: pt(0.65, 0.52), .rightKnee: pt(0.65, 0.72), .rightAnkle: pt(0.65, 0.92),
+            .leftWrist: pt(0.20, 0.36), .rightWrist: pt(0.80, 0.36)
+        ]
+        XCTAssertTrue(EaglePoseAlgorithm().analyze(joints: eagleValid).isCorrect)
+        XCTAssertFalse(EaglePoseAlgorithm().analyze(joints: eagleStandingWide).isCorrect)
     }
 }

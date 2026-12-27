@@ -224,9 +224,17 @@ final class YogaAudioEngineTests: XCTestCase {
         for sfx in YogaSFX.allCases {
             assertBundled(sfx.rawValue)
         }
+        let wave5GuideOnlyKeys: Set<String> = [
+            "butterfly", "side_plank", "warrior_iii",
+            "bow_pose", "wide_legged_fold", "eagle_pose"
+        ]
         for pose in YogaLibrary.poses {
-            assertBundled(AudioLocaleResolver.resourceName(for: .pose(pose.key), preferredLanguages: ["en-US"]))
-            assertBundled(AudioLocaleResolver.resourceName(for: .pose(pose.key), preferredLanguages: ["ru-RU"]))
+            if !wave5GuideOnlyKeys.contains(pose.key) {
+                assertBundled(AudioLocaleResolver.resourceName(for: .pose(pose.key), preferredLanguages: ["en-US"]))
+                assertBundled(AudioLocaleResolver.resourceName(for: .pose(pose.key), preferredLanguages: ["ru-RU"]))
+            }
+            assertBundled(AudioLocaleResolver.resourceName(for: .poseGuide(pose.key), preferredLanguages: ["en-US"]))
+            assertBundled(AudioLocaleResolver.resourceName(for: .poseGuide(pose.key), preferredLanguages: ["ru-RU"]))
         }
 
         let flowCues: [YogaVoiceCue] = [
@@ -251,7 +259,7 @@ final class YogaAudioEngineTests: XCTestCase {
             assertBundled(AudioLocaleResolver.resourceName(for: .meditationIntro(key), preferredLanguages: ["ru-RU"]))
         }
 
-        XCTAssertEqual(verifiedResources.count, 124)
+        XCTAssertEqual(verifiedResources.count, 200)
     }
 
     @MainActor

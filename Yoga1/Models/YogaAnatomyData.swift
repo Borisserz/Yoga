@@ -41,11 +41,17 @@ nonisolated enum YogaSVGPathParser: Sendable {
 
     private static func parse(_ string: String) -> Path {
         var path = Path()
-        let formatted = string
+        let spaced = string
             .replacingOccurrences(of: "([a-zA-Z])", with: " $1 ", options: .regularExpression)
             .replacingOccurrences(of: "-", with: " -")
             .replacingOccurrences(of: ",", with: " ")
-
+        // Split chained decimals like "37.02.75" -> "37.02 .75" and compact arc flags like "a.31.31 0 01.48.35"
+        var formatted = spaced
+        formatted = formatted.replacingOccurrences(
+            of: "(\\.\\d+)(?=\\.)",
+            with: "$1 ",
+            options: .regularExpression
+        )
         let scanner = Scanner(string: formatted)
         scanner.charactersToBeSkipped = .whitespacesAndNewlines
 

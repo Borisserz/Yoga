@@ -39,7 +39,13 @@ final class AssetCatalogIntegrityTests: XCTestCase {
         "seated_side_stretch",
         "low_lunge",
         "sphinx",
-        "standing_forward_fold"
+        "standing_forward_fold",
+        "butterfly",
+        "side_plank",
+        "warrior_iii",
+        "bow_pose",
+        "wide_legged_fold",
+        "eagle_pose"
     ]
 
     private static let deferredWave4PoseKeys: Set<String> = []
@@ -72,11 +78,11 @@ final class AssetCatalogIntegrityTests: XCTestCase {
     }
 
     @MainActor
-    func testAll32PosesHave20BundledBaseImages12FallbackAndLegacy8AnimationFrames() {
-        XCTAssertEqual(YogaLibrary.poses.count, 32)
+    func testAll38PosesHaveBundledBaseImagesAudioGuidesAndCuratedWorkouts() {
+        XCTAssertEqual(YogaLibrary.poses.count, 38)
         XCTAssertEqual(YogaLibrary.originalBundledPoseKeys.count, 20)
-        XCTAssertEqual(YogaLibrary.wave4MobilityPoseKeys.count, 12)
-        XCTAssertEqual(Self.bundledWave4PoseKeys.count, 12)
+        XCTAssertEqual(YogaLibrary.wave4MobilityPoseKeys.count, 18)
+        XCTAssertEqual(Self.bundledWave4PoseKeys.count, 18)
         XCTAssertEqual(Self.deferredWave4PoseKeys.count, 0)
         XCTAssertEqual(Self.bundledWave4PoseKeys.union(Self.deferredWave4PoseKeys), YogaLibrary.wave4MobilityPoseKeys)
         XCTAssertTrue(YogaLibrary.originalBundledPoseKeys.isDisjoint(with: YogaLibrary.wave4MobilityPoseKeys))
@@ -90,6 +96,19 @@ final class AssetCatalogIntegrityTests: XCTestCase {
             XCTAssertNotNil(YogaPoseAIContent.enData[pose.key], "Missing EN AI content for \(pose.key)")
             XCTAssertNotNil(YogaPoseAIContent.ruData[pose.key], "Missing RU AI content for \(pose.key)")
             XCTAssertNotEqual(pose.name, "pose.\(pose.key).name", "Missing localized name for \(pose.key)")
+            XCTAssertNotNil(
+                AudioResourceLocator.url(forResource: "voice_en_guide_\(pose.key)"),
+                "Missing EN guide audio for \(pose.key)"
+            )
+            XCTAssertNotNil(
+                AudioResourceLocator.url(forResource: "voice_ru_guide_\(pose.key)"),
+                "Missing RU guide audio for \(pose.key)"
+            )
+        }
+
+        XCTAssertEqual(CuratedWorkoutCatalog.all.count, 8)
+        for workout in CuratedWorkoutCatalog.all {
+            XCTAssertFalse(workout.poses.isEmpty, "Workout \(workout.id) must resolve poses")
         }
 
         for poseKey in YogaLibrary.originalBundledPoseKeys.union(Self.bundledWave4PoseKeys).sorted() {

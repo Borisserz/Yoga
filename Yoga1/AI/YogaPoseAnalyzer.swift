@@ -32,33 +32,39 @@ struct GenericPoseAlgorithm: YogaPoseAlgorithm {
 
 final class YogaPoseAnalyzer {
     private static let factories: [String: @Sendable () -> YogaPoseAlgorithm] = [
-        // Standing & Balance (11)
+        // Standing & Balance (14)
         "tadasana": { TadasanaAlgorithm() },
         "vrksasana": { TreePoseAlgorithm() },
         "warrior_i": { WarriorIAlgorithm() },
         "warrior_ii": { VirabhadrasanaIIAlgorithm() },
+        "warrior_iii": { WarriorIIIAlgorithm() },
         "triangle": { TriangleAlgorithm() },
         "utkatasana": { UtkatasanaAlgorithm() },
         "half_moon": { HalfMoonAlgorithm() },
+        "eagle_pose": { EaglePoseAlgorithm() },
         "standing_forward_fold": { StandingForwardFoldAlgorithm() },
+        "wide_legged_fold": { WideLeggedFoldAlgorithm() },
         "malasana": { MalasanaAlgorithm() },
         "low_lunge": { LowLungeAlgorithm() },
         "lizard_lunge": { LizardLungeAlgorithm() },
 
-        // Core, Inversion & Backbend (9)
+        // Core, Inversion & Backbend (11)
         "downward_dog": { DownwardDogAlgorithm() },
         "plank": { PlankAlgorithm() },
+        "side_plank": { SidePlankAlgorithm() },
         "boat": { BoatAlgorithm() },
         "bakasana": { BakasanaAlgorithm() },
         "bridge": { BridgeAlgorithm() },
         "camel": { CamelAlgorithm() },
         "cobra": { CobraAlgorithm() },
+        "bow_pose": { BowPoseAlgorithm() },
         "sphinx": { SphinxAlgorithm() },
         "puppy_pose": { PuppyPoseAlgorithm() },
 
-        // Floor, Mobility & Restorative (12)
+        // Floor, Mobility & Restorative (13)
         "balasana": { BalasanaAlgorithm() },
         "seated_forward_bend": { SeatedForwardBendAlgorithm() },
+        "butterfly": { ButterflyAlgorithm() },
         "corpse": { CorpsePoseAlgorithm() },
         "cat_cow": { CatCowAlgorithm() },
         "seated_twist": { SeatedTwistAlgorithm() },

@@ -419,3 +419,80 @@ struct PuppyPoseAlgorithm: YogaPoseAlgorithm {
         return eval.build(successFeedback: L("Open shoulders — breathe into the stretch."))
     }
 }
+
+// MARK: - Side Plank (Vasisthasana)
+
+struct SidePlankAlgorithm: YogaPoseAlgorithm {
+    let targetPoseName = "side_plank"
+
+    func analyzeDetailed(
+        joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        guard let s = bestSide(joints, context: context) else {
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Turn so your full body is visible in side plank"))
+        }
+        let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
+        var eval = PoseEvaluationBuilder()
+        let isDiagonalOrHorizontal = abs(s.ankle.x - s.shoulder.x) > abs(s.ankle.y - s.shoulder.y) * 0.75
+        let supportingArm = s.wrist.y > s.shoulder.y + (0.06 - offPad)
+        eval.checkCondition(
+            isDiagonalOrHorizontal && supportingArm,
+            joints: [s.names.shoulder, s.names.wrist, s.names.ankle],
+            feedback: L("Stack your shoulder over your supporting hand")
+        )
+        let bodyLine = s.shoulder.angle(to: s.hip, p3: s.ankle, aspectRatio: context.aspectRatio)
+        eval.checkAngle(
+            from: s.names.shoulder, vertex: s.names.hip, to: s.names.ankle,
+            degrees: bodyLine, min: 155 - pad, max: 180,
+            failBelow: L("Lift your hips into one straight diagonal line"),
+            isPrimary: true
+        )
+        let armAngle = s.shoulder.angle(to: s.elbow, p3: s.wrist, aspectRatio: context.aspectRatio)
+        eval.checkAngle(
+            from: s.names.shoulder, vertex: s.names.elbow, to: s.names.wrist,
+            degrees: armAngle, min: 150 - pad, max: 180,
+            failBelow: L("Press through your supporting arm")
+        )
+        return eval.build(successFeedback: L("Strong side plank — keep lifting your waist."))
+    }
+}
+
+// MARK: - Bow Pose (Dhanurasana)
+
+struct BowPoseAlgorithm: YogaPoseAlgorithm {
+    let targetPoseName = "bow_pose"
+
+    func analyzeDetailed(
+        joints: [VNHumanBodyPoseObservation.JointName: CGPoint],
+        tolerance: PoseToleranceLevel,
+        context: PoseAnalysisContext
+    ) -> PoseAnalysisResult {
+        guard let s = bestLegTorso(joints, context: context) else {
+            return PoseEvaluationBuilder.missingJoints(feedback: L("Lie on your belly, sideways to the camera"))
+        }
+        let pad = tolerance.anglePaddingDegrees, offPad = tolerance.offsetPadding
+        var eval = PoseEvaluationBuilder()
+        let chestLifted = s.shoulder.y < s.hip.y - (0.06 - offPad)
+        let feetLifted = s.ankle.y < s.knee.y - (0.06 - offPad)
+        eval.checkCondition(
+            chestLifted,
+            joints: [s.names.shoulder, s.names.hip],
+            feedback: L("Lift your chest gently off the mat")
+        )
+        eval.checkCondition(
+            feetLifted,
+            joints: [s.names.ankle, s.names.knee],
+            feedback: L("Kick your feet up and back toward the ceiling")
+        )
+        let kneeAngle = s.hip.angle(to: s.knee, p3: s.ankle, aspectRatio: context.aspectRatio)
+        eval.checkAngle(
+            from: s.names.hip, vertex: s.names.knee, to: s.names.ankle,
+            degrees: kneeAngle, min: 25, max: 125 + pad,
+            failAbove: L("Bend your knees and hold your ankles"),
+            isPrimary: true
+        )
+        return eval.build(successFeedback: L("Graceful bow pose — breathe steadily."))
+    }
+}
